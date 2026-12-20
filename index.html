@@ -56,11 +56,12 @@ textarea{width:100%;min-height:90px;resize:vertical;line-height:1.45}
 /* шапка */
 header{position:sticky;top:0;z-index:10;background:var(--panel);box-shadow:0 2px 8px rgba(0,0,0,.35);padding:calc(8px + env(safe-area-inset-top)) 12px 10px}
 /* iOS 26 Safari размывает край экрана под строкой состояния: в браузере отодвигаем содержимое ниже */
-@media (display-mode: browser){ @supports (-webkit-touch-callout:none){ header{padding-top:calc(34px + env(safe-area-inset-top))} .welcome{padding-top:80px} } }
+@supports (-webkit-touch-callout:none){ header{padding-top:calc(env(safe-area-inset-top) + 38px)} .welcome{padding-top:calc(env(safe-area-inset-top) + 70px)} }
 .done{background:var(--heal);color:#fff;border-radius:16px;padding:5px 14px;font-size:13px;font-weight:700}
 .done.alt{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
 .top{display:flex;align-items:center;gap:10px}
-.avatar{width:40px;height:40px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel2);display:grid;place-items:center;font-family:"PT Serif",serif;font-weight:700;color:var(--accent);flex:none}
+.avatar.big{width:120px;height:120px;font-size:40px;border-radius:14px}
+.avatar{overflow:hidden;background-size:cover;background-position:center;width:40px;height:40px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel2);display:grid;place-items:center;font-family:"PT Serif",serif;font-weight:700;color:var(--accent);flex:none}
 .who{flex:1;min-width:0}
 .who b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who span{font-size:12px;color:var(--muted)}
@@ -118,7 +119,7 @@ h2 .act{order:3;font-weight:600;color:var(--accent);text-transform:none;font-siz
 .attack.open .why{display:block}
 .why b{color:var(--text)}
 .why .desc p{margin:6px 0 0}.why .desc{color:var(--dim)}.why .desc table{border-collapse:collapse;font-size:11px}.why .desc td,.why .desc th{border:1px solid var(--line);padding:2px 4px}
-.attack:has(.pin.on) .name{border-left:3px solid var(--accent)}
+.attack:has(.pin.on) .name,.attack.pinned .name{border-left:3px solid var(--accent)}
 .attack.unknown .name{border-left:3px solid var(--temp)}
 .mk{display:inline-grid;place-items:center;width:16px;height:16px;font-size:10px;font-weight:800;vertical-align:1px;margin-left:3px}
 .mk.c{background:var(--text);color:var(--bg);border-radius:3px}
@@ -139,7 +140,9 @@ h2 .act{order:3;font-weight:600;color:var(--accent);text-transform:none;font-siz
 .slots{display:flex;align-items:center;gap:8px;padding:8px 10px;margin-bottom:6px;flex-wrap:wrap}
 .slots .lv{font-family:"PT Serif",serif;font-weight:700;font-size:18px;width:46px;font-size:12px;color:var(--muted)}
 .slots .lv b{font-size:18px;color:var(--text)}
-.dot{width:26px;height:26px;border-radius:50%;border:2px solid var(--accent);background:var(--accent)}
+.slots{gap:12px}
+.slots .dotrow{display:flex;gap:14px;flex-wrap:wrap}
+.dot{width:36px;height:36px;border-radius:50%;border:2px solid var(--accent);background:var(--accent)}
 .dot.used{background:transparent;border-color:var(--line)}
 
 /* ресурсы */
@@ -311,7 +314,7 @@ nav button.on svg{color:var(--accent)}
 <div id="app" class="hidden">
 <header>
   <div class="top">
-    <div class="avatar" id="avatar"></div>
+    <button class="avatar" id="avatar" onclick="openAvatar()"></button>
     <div class="who"><b id="hName"></b><span id="hSub"></span></div>
     <button class="icon-btn" title="Поиск" onclick="openSearch()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
     <button class="icon-btn" title="Отдых" onclick="openRest()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
@@ -483,9 +486,14 @@ function start(){
   render();
 }
 function render(){ renderHeader(); renderFight(); renderSkills(); renderMagic(); renderFeats(); renderItems(); renderChar(); applyCollapse(); }
+function initials(c){ return (c.d.name?.value||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase(); }
+function avaSet(el,c){ const a=c.ui?.avatar; el.style.backgroundImage=a?'url('+a+')':''; el.textContent=a?'':initials(c); }
+function avaHtml(c,big){ const a=c.ui?.avatar; return '<div class="avatar'+(big?' big':'')+'" style="'+(a?'background-image:url('+a+')':'')+'">'+(a?'':esc(initials(c)))+'</div>'; }
+function openAvatar(){ openSheet('<h3>Портрет персонажа <button class="done" onclick="closeSheet()">Готово</button></h3><div style="display:flex;justify-content:center;margin:6px 0 14px">'+avaHtml(C,1)+'</div><div class="grid2"><label class="btn pri">Выбрать фото<input type="file" accept="image/*" class="hidden" onchange="loadAvatar(this.files[0])"></label><button class="btn danger" onclick="C.ui.avatar=null;save();render();openAvatar()">Убрать</button></div><div class="note">Фото уменьшается и хранится только на этом устройстве.</div>'); }
+function loadAvatar(f){ if(!f) return; const img=new Image(); img.onload=()=>{ const n=256, cv=document.createElement('canvas'); cv.width=cv.height=n; const k=Math.min(img.width,img.height); cv.getContext('2d').drawImage(img,(img.width-k)/2,(img.height-k)/2,k,k,0,0,n,n); C.ui.avatar=cv.toDataURL('image/jpeg',.82); URL.revokeObjectURL(img.src); save(); render(); openAvatar(); }; img.src=URL.createObjectURL(f); }
 function renderHeader(){
   const d=C.d, name=d.name?.value||'Без имени';
-  $('avatar').textContent=name.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  avaSet($('avatar'),C);
   $('hName').textContent=name;
   $('hSub').textContent=[d.info?.race?.value,[d.info?.charClass?.value,d.info?.charSubclass?.value].filter(Boolean).join(' · ')].filter(Boolean).join(' — ');
   const L=lvl(), xp=+(d.info?.experience?.value||0), nx=XP[L]||XP[19], pv=XP[L-1]||0;
@@ -519,7 +527,7 @@ function spellRow(s,opts={}){
   const prep=opts.prep!=null?'<span class="prep'+(opts.prep?' on':'')+'" data-prep="'+s.id+'" title="Подготовлено"></span>':'';
   const sub=opts.sub||[s.r,s.t,s.d].filter(Boolean).join(' · ');
   const why=(s.kind==='atk'?'<b>Атака '+sg(at)+'</b> = '+AB_RU[ab]+' '+sg(mod(ab))+' + бонус владения +'+prof()+'<br>':'')+(s.kind==='save'?'<b>Сл '+dc+'</b> = 8 + '+AB_RU[ab]+' '+sg(mod(ab))+' + бонус владения +'+prof()+' · спасбросок '+AB_RU[s.save]+'<br>':'')+'<span class="muted">'+[s.l===0?'Заговор':s.l?s.l+' круг':'',s.sch,s.t,s.r,s.d,s.comp?'Компоненты: '+s.comp:''].filter(Boolean).map(esc).join(' · ')+'</span><br>'+(s.html?'<div class="desc">'+s.html+'</div>':esc(s.txt||''))+(s.up?'<br>+'+esc(s.up)+' за каждый круг ячейки выше '+s.l+'-го':'')+(s.rit?'<br><b>Ритуал</b>':'')+(s.en?'<br><span class="muted">'+esc(s.en)+(s.src?' · '+esc(s.src):'')+'</span>':'');
-  return '<div class="attack'+(s.unknown?' unknown':'')+'" onclick="this.classList.toggle(\'open\')"><button class="name"><b>'+prep+esc(s.n)+marks+pin+'</b><small>'+esc(sub)+'</small></button><div class="'+cl1+'">'+v1+'</div><div class="'+cl2+'">'+v2+'</div><div class="why">'+why+'</div></div>';
+  return '<div class="attack'+(s.unknown?' unknown':'')+(opts.pinned?' pinned':'')+'" onclick="this.classList.toggle(\'open\')"><button class="name"><b>'+prep+esc(s.n)+marks+pin+'</b><small>'+esc(sub)+'</small></button><div class="'+cl1+'">'+v1+'</div><div class="'+cl2+'">'+v2+'</div><div class="why">'+why+'</div></div>';
 }
 function spellState(){
   const S=C.lss.spells||{}, granted=(S.granted||[]), gIds=granted.map(g=>g.id), pins=C.ui.pins;
@@ -537,9 +545,9 @@ function spellState(){
 function grantedSrc(st,id){ const g=st.granted.find(x=>x.id===id); if(!g) return 'закреплено вручную'; if(g.source==='manual') return 'закреплено вручную'; const m=String(g.source).replace(/^srd-2024:/,''); return 'от: '+m; }
 function slotRows(){
   const sl=slots(); const ks=Object.keys(sl); if(!ks.length) return '<div class="empty">Ячеек нет</div>';
-  return ks.map(k=>{ const used=C.ui.slotsUsed[k]||0; let dots=''; for(let i=0;i<sl[k];i++) dots+='<button class="dot'+(i<used?' used':'')+'" onclick="slotTap('+k+','+i+')"></button>'; return '<div class="card slots"><span class="lv"><b>'+k+'</b> круг</span>'+dots+'</div>'; }).join('');
+  return ks.map(k=>{ const used=C.ui.slotsUsed[k]||0; let dots=''; for(let i=0;i<sl[k];i++) dots+='<button class="dot'+(i<used?' used':'')+'" onclick="slotTap('+k+','+i+')"></button>'; return '<div class="card slots"><span class="lv"><b>'+k+'</b> круг</span><span class="dotrow">'+dots+'</span><span class="muted" style="margin-left:auto;font-size:12px">'+(sl[k]-used)+'/'+sl[k]+'</span></div>'; }).join('');
 }
-function slotTap(k,i){ const u=C.ui.slotsUsed[k]||0; C.ui.slotsUsed[k]=i<u?i:i+1; save(); renderFight(); renderMagic(); applyCollapse(); }
+function slotTap(k,i){ const u=C.ui.slotsUsed[k]||0, n=slots()[k]||0; C.ui.slotsUsed[k]=i<u?Math.max(0,u-1):Math.min(n,u+1); save(); renderFight(); renderMagic(); applyCollapse(); }
 const rmax=r=>r.max!=null&&r.max!==''?+r.max:evalX(r.maxExpr);
 function resRows(){
   const R=Object.values(C.d.resources||{}).filter(r=>!r.isDeleted); if(!R.length) return '<div class="empty">Ресурсов нет</div>';
@@ -560,10 +568,10 @@ function renderFight(){
   if(st.cantrips.length) h+=sec('Заговоры',st.cantrips.map(s=>spellRow(s)).join(''),' <span class="cnt">'+st.cantrips.length+'</span>');
   if(st.leveled.length||st.lim){
     const lim=st.lim?'<div class="limit'+(st.counted>st.lim?' over':'')+'"><span>Подготовлено <b>'+st.counted+' / '+st.lim+'</b></span><span class="muted">📌 вне лимита: '+st.leveled.filter(s=>st.isPinned(s.id)).length+'</span></div>':'';
-    const legend='<div class="legend"><span class="mk c">К</span> концентрация &nbsp;<span class="mk r">Р</span> ритуал &nbsp;📌 закреплено</div>';
+    const legend='<div class="legend"><span class="mk c">К</span> концентрация &nbsp;<span class="mk r">Р</span> ритуал &nbsp;<span style="display:inline-block;width:3px;height:12px;background:var(--accent);vertical-align:-1px"></span> вне лимита</div>';
     const byL={}; st.leveled.forEach(s=>(byL[s.l]=byL[s.l]||[]).push(s));
     const sl=slots();
-    const body=Object.keys(byL).sort().map(L=>{ const used=C.ui.slotsUsed[L]||0, n=sl[L]||0; return '<div class="lvl-h">'+(L==='?'?'Круг неизвестен':L+' круг')+(n?' · ячейки <span class="mini">'+'●'.repeat(n-used)+'○'.repeat(used)+'</span>':'')+'</div>'+byL[L].map(s=>spellRow(s,{pin:1,pinned:st.isPinned(s.id),sub:st.isPinned(s.id)?grantedSrc(st,s.id):null})).join(''); }).join('');
+    const body=Object.keys(byL).sort().map(L=>{ const used=C.ui.slotsUsed[L]||0, n=sl[L]||0; return '<div class="lvl-h">'+(L==='?'?'Круг неизвестен':L+' круг')+(n?' · ячейки <span class="mini">'+'●'.repeat(n-used)+'○'.repeat(used)+'</span>':'')+'</div>'+byL[L].map(s=>spellRow(s,{pinned:st.isPinned(s.id),sub:st.isPinned(s.id)?grantedSrc(st,s.id):null})).join(''); }).join('');
     h+=sec('Заклинания',legend+lim+body,' <span class="cnt">'+st.leveled.length+'</span>');
   }
   if(Object.keys(slots()).length){ const ab=spellAb(); h+=sec('Ячейки · Сл '+spellDC()+' · атака '+sg(spellAtk()),slotRows()); }
@@ -608,7 +616,7 @@ function renderMagic(){
   const cl=st.cLim?' <span class="cnt">'+st.cCount+' / '+st.cLim+'</span>':'';
   h+=sec('Заговоры',st.all.filter(s=>s.l===0).map(s=>spellRow(s)).join('')||'<div class="empty">Нет</div>',cl);
   const lim=st.lim?'<div class="limit'+(st.counted>st.lim?' over':'')+'"><span>Подготовлено <b>'+st.counted+' / '+st.lim+'</b></span><span class="muted">📌 вне лимита: '+st.leveled.filter(s=>st.isPinned(s.id)).length+'</span></div>':'';
-  h+=sec('Подготовленные',lim+byLevel(st.leveled,s=>spellRow(s,{pin:1,pinned:st.isPinned(s.id),sub:st.isPinned(s.id)?grantedSrc(st,s.id):null}))||'<div class="empty">Ничего не подготовлено</div>',' <span class="cnt">'+st.leveled.length+'</span>');
+  h+=sec('Подготовленные',lim+byLevel(st.leveled,s=>spellRow(s,{pinned:st.isPinned(s.id),sub:st.isPinned(s.id)?grantedSrc(st,s.id):null}))||'<div class="empty">Ничего не подготовлено</div>',' <span class="cnt">'+st.leveled.length+'</span>');
   if(isWiz()){
     const book=(C.lss.spells.book||[]).map(spell).filter(s=>s.l!==0);
     h+=sec('Книга заклинаний',byLevel(book,s=>spellRow(s,{sub:(st.prepIds.has(s.id)||st.isPinned(s.id)?'✔ подготовлено · ':'не подготовлено · ')+[s.r,s.t].filter(Boolean).join(' · ')}))||'<div class="empty">Книга пуста</div>',' <span class="cnt">'+book.length+'</span>');
@@ -625,10 +633,10 @@ function openSpellEdit(){ const S=C.lss.spells=C.lss.spells||{}; S.prepared=S.pr
   const row=s=>{ const g=st.gIds.includes(s.id)&&!(C.lss.spells.granted||[]).some(x=>x.id===s.id&&x.source==='manual'); const on=st.prepIds.has(s.id)||g;
     return '<div class="card res"><div class="t"><b>'+esc(s.n)+(s.c?' <span class="mk c">К</span>':'')+(s.rit?' <span class="mk r">Р</span>':'')+'</b><small>'+(s.l===0?'заговор':s.l+' круг')+(g?' · даёт '+esc(grantedSrc(st,s.id).replace('от: ','')):'')+'</small></div>'+
     (g?'<span class="muted" style="font-size:12px">всегда</span>':s.l===0?'':'<button class="btn'+(on?' pri':'')+'" style="min-width:118px" onclick="togglePrep(\''+s.id+'\')">'+(on?'✔ Подготовлено':'Подготовить')+'</button>')+
-    (g?'':'<button class="x" onclick="removeSpell(\''+s.id+'\')" title="Убрать">✕</button>')+'</div>'; };
+    (g||s.l===0?'':'<span class="pin'+(st.isPinned(s.id)?' on':'')+'" data-pin="'+s.id+'" title="Вне лимита">📌</span>')+(g?'':'<button class="x" onclick="removeSpell(\''+s.id+'\')" title="Убрать">✕</button>')+'</div>'; };
   openSheet('<h3>Набор заклинаний <button class="done" onclick="closeSheet()">Готово</button></h3>'+(st.lim?'<div class="limit'+(st.counted>st.lim?' over':'')+'"><span>Подготовлено <b>'+st.counted+' / '+st.lim+'</b></span></div>':'')+
     '<div class="grid2" style="margin-bottom:10px"><button class="btn pri" onclick="openPicker()">+ Из справочника'+(isWiz()?' в книгу':'')+'</button><button class="btn" onclick="addCustomSpell()">+ Своё</button></div>'+
-    (list.map((s,i)=>(i===0||list[i-1].l!==s.l?'<div class="lvsep">'+(s.l===0?'Заговоры':s.l==='?'?'Круг неизвестен':s.l+' круг')+'<span>'+list.filter(x=>x.l===s.l).length+'</span></div>':'')+row(s)).join('')||'<div class="empty">Пока пусто</div>')+'<div class="note">'+(isWiz()?'Сначала добавьте заклинание в книгу, затем подготовьте. Заговоры всегда готовы. ✕ — убрать из книги.':'✕ — убрать заклинание из списка.')+'</div>'); }
+    (list.map((s,i)=>(i===0||list[i-1].l!==s.l?'<div class="lvsep">'+(s.l===0?'Заговоры':s.l==='?'?'Круг неизвестен':s.l+' круг')+'<span>'+list.filter(x=>x.l===s.l).length+'</span></div>':'')+row(s)).join('')||'<div class="empty">Пока пусто</div>')+'<div class="note">📌 — подготовлено вне лимита (не считается). '+(isWiz()?'Сначала добавьте заклинание в книгу, затем подготовьте. Заговоры всегда готовы. ✕ — убрать из книги.':'✕ — убрать заклинание из списка.')+'</div>'); }
 function togglePrep(id){ const S=C.lss.spells; const i=S.prepared.indexOf(id); i<0?S.prepared.push(id):S.prepared.splice(i,1); save(); renderFight(); renderMagic(); applyCollapse(); openSpellEdit(); }
 function removeSpell(id){ const S=C.lss.spells; S.prepared=S.prepared.filter(x=>x!==id); S.book=(S.book||[]).filter(x=>x!==id); C.ui.pins=C.ui.pins.filter(x=>x!==id); save(); renderFight(); renderMagic(); applyCollapse(); openSpellEdit(); }
 let PK={q:'',l:'all',all:false};
@@ -711,7 +719,7 @@ function editable(key,ph){ const v=C.ui[key]||(C.d.text?.[key]?textOf(C.d.text[k
 function renderChar(){
   const d=C.d, i=d.info||{}, s=d.subInfo||{}, T=d.text||{};
   const kv=(rows)=>'<div class="card kv">'+rows.filter(r=>r[1]!==undefined).map(r=>'<span>'+r[0]+'</span><b>'+esc(r[1]||'—')+'</b>').join('')+'</div>';
-  let h='<div class="card" style="margin-top:12px;padding:10px 12px;display:flex;align-items:center;gap:10px"><div class="avatar">'+$('avatar').textContent+'</div><div style="flex:1"><b>'+esc(d.name?.value)+'</b><br><small class="muted">'+chars.length+' '+(chars.length===1?'персонаж':'персонажа')+' на устройстве</small></div><button class="btn pri" onclick="openChars()">Сменить</button></div>';
+  let h='<div class="card" style="margin-top:12px;padding:10px 12px;display:flex;align-items:center;gap:10px"><button onclick="openAvatar()" style="padding:0">'+avaHtml(C)+'</button><div style="flex:1"><b>'+esc(d.name?.value)+'</b><br><small class="muted">'+chars.length+' '+(chars.length===1?'персонаж':'персонажа')+' на устройстве</small></div><button class="btn pri" onclick="openChars()">Сменить</button></div>';
   h+=sec('Основное',kv([['Класс',[i.charClass?.value,i.charSubclass?.value].filter(Boolean).join(' · ')],['Уровень',String(lvl())],['Опыт',String(i.experience?.value??0)],['Вид',[i.race?.value,i.subrace?.value].filter(Boolean).join(' · ')],['Предыстория',i.background?.value],['Мировоззрение',i.alignment?.value],['Игрок',i.playerName?.value],['Кость хитов',d.vitality?.['hit-die']?.value+' × '+(d.vitality?.['hp-dice-current']?.value??lvl())]]));
   h+=sec('Внешность',kv([['Возраст',s.age?.value],['Рост',s.height?.value],['Вес',s.weight?.value],['Глаза',s.eyes?.value],['Кожа',s.skin?.value],['Волосы',s.hair?.value]])+(T.appearance?'<div style="margin-top:6px">'+doc(T.appearance)+'</div>':''));
   h+=sec('Характер',[['Черты характера','personality'],['Идеалы','ideals'],['Привязанности','bonds'],['Слабости','flaws']].map(([t,k])=>'<div class="lvl-h">'+t+'</div>'+doc(T[k])).join(''));
@@ -764,12 +772,24 @@ function openFx(){ const has=n=>(C.ui.fx||[]).some(f=>f[0]===n);
   openSheet('<h3>Состояния и эффекты <button class="done" onclick="closeSheet()">Готово</button></h3><div class="pick"><h4>Эффекты на вас</h4>'+it(BUFFS,'buff')+'<h4>Состояния</h4>'+it(CONDS,'cond')+'<h4>Истощение</h4><button onclick="exh(1);closeSheet()"><b>Истощение +1</b><small>−2 к к20 и −5 фт скорости за уровень, на 6 — смерть</small></button></div>'); }
 function addFx(n,t,k){ C.ui.fx=C.ui.fx||[]; if(!C.ui.fx.some(f=>f[0]===n)) C.ui.fx.push([n,t,k]); save(); renderHeader(); renderFight(); applyCollapse(); openFx(); }
 
-function openRest(){ openSheet('<h3>Отдых <button class="done alt" onclick="closeSheet()">Закрыть</button></h3><div class="grid2"><button class="big t" onclick="rest(\'s\')">☀ Короткий</button><button class="big h" onclick="rest(\'l\')">☾ Долгий</button></div><div class="note">Короткий: восстанавливает ресурсы «☀». Долгий: все хиты, ячейки, ресурсы, половину Костей хитов, снимает 1 уровень истощения.</div>'); }
+function hdLeft(){ const v=C.d.vitality['hp-dice-current']; return v&&v.value!==''&&v.value!=null?+v.value:lvl(); }
+function hdSize(){ return String(C.d.vitality['hit-die']?.value||('d'+(HIT_DIE[cls()]||8))); }
+function openRest(){ openSheet('<h3>Отдых <button class="done alt" onclick="closeSheet()">Закрыть</button></h3><div class="grid2"><button class="big t" onclick="shortRest()">☀ Короткий</button><button class="big h" onclick="rest(\'l\')">☾ Долгий</button></div><div class="note">Короткий (1 час): можно потратить Кости хитов на лечение, восстанавливаются ресурсы «☀». Долгий (8 часов): все хиты, все Кости хитов, ячейки и ресурсы, −1 уровень истощения.</div>'); }
+let SR={n:1,roll:''};
+function shortRest(){ if(hp()>=hpMax()||hdLeft()<=0){ rest('s'); return; } SR.n=Math.min(SR.n||1,hdLeft()); const c=mod('con');
+  openSheet('<h3>Короткий отдых <button class="done alt" onclick="openRest()">Назад</button></h3><div class="bignum" style="color:var(--hp);font-size:30px">'+hp()+'/'+hpMax()+'</div>'+
+  '<div class="lvl-h">Кости хитов: осталось '+hdLeft()+' × '+hdSize()+' · Телосложение '+sg(c)+'</div>'+
+  '<div class="row" style="justify-content:center">Потратить: <button class="pm" onclick="SR.n=Math.max(1,SR.n-1);shortRest()">−</button><span class="count">'+SR.n+' '+hdSize()+'</span><button class="pm" onclick="SR.n=Math.min(hdLeft(),SR.n+1);shortRest()">+</button></div>'+
+  '<div class="lvl-h">Сколько выпало на костях (сумма)</div><input class="num" id="srroll" type="number" inputmode="numeric" placeholder="1–'+SR.n*parseInt(hdSize().slice(1))+'" value="'+SR.roll+'" oninput="SR.roll=this.value;srPrev()">'+
+  '<div id="srprev" class="note" style="font-size:14px"></div><div class="grid2" style="margin-top:8px"><button class="big h" onclick="srApply()">Лечиться и отдохнуть</button><button class="big t" onclick="SR.roll=\'\';rest(\'s\')">Без лечения</button></div>'+
+  '<div class="note">Бросьте '+SR.n+hdSize()+' по-настоящему и впишите сумму — к каждой кости добавится Телосложение.</div>'); srPrev(); }
+function srPrev(){ const r=+SR.roll||0, add=r?Math.max(SR.n,r+SR.n*mod('con')):0; if($('srprev')) $('srprev').innerHTML=r?'Восстановится <b>'+Math.min(add,hpMax()-hp())+'</b> хитов ('+r+' '+(mod('con')>=0?'+':'−')+' '+SR.n+'×'+Math.abs(mod('con'))+')':''; }
+function srApply(){ const r=+SR.roll||0; if(!r){ toast('Впишите сумму на костях'); return; } const add=Math.max(SR.n,r+SR.n*mod('con'));
+  C.d.vitality['hp-current']={value:Math.min(hpMax(),hp()+add)}; C.d.vitality['hp-dice-current']={value:hdLeft()-SR.n}; SR.roll=''; rest('s'); }
 function rest(k){ const R=C.d.resources||{}; Object.values(R).forEach(r=>{ if(r.isShortRest||k==='l') r.current=rmax(r); });
-  if(k==='l'){ C.d.vitality['hp-current']={value:hpMax()}; C.d.vitality['hp-temp']={value:0}; C.ui.slotsUsed={}; C.ui.exh=Math.max(0,(C.ui.exh||0)-1); const hd=C.d.vitality['hp-dice-current']; if(hd) hd.value=Math.min(lvl(),(+hd.value||0)+Math.max(1,Math.floor(lvl()/2))); }
-  save(); render(); closeSheet(); toast(k==='l'?'Долгий отдых завершён':'Короткий отдых завершён'); }
-
-function openChars(){ openSheet('<h3>Мои персонажи <button class="done alt" onclick="closeSheet()">Закрыть</button></h3><div class="chars">'+chars.map(c=>{ const d=c.d; return '<div class="card ch'+(c.id===C?.id?' cur':'')+'"><div class="avatar">'+esc((d.name?.value||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2))+'</div><button class="t" onclick="pick(\''+c.id+'\')"><b>'+esc(d.name?.value||'Без имени')+'</b><small>'+esc([d.info?.race?.value,d.info?.charClass?.value].filter(Boolean).join(' — '))+' · '+(d.info?.level?.value||1)+' ур. · '+(d.vitality?.['hp-current']?.value??'?')+'/'+(d.vitality?.['hp-max']?.value??'?')+'</small></button><button class="x" onclick="delChar(\''+c.id+'\')" title="Удалить">✕</button></div>'; }).join('')+'</div><div class="grid2" style="margin-top:10px"><label class="btn pri">Загрузить JSON<input type="file" accept=".json,application/json" multiple class="hidden" onchange="closeSheet();importFiles(this.files)"></label><button class="btn" onclick="newChar()">Создать нового</button></div>'); }
+  if(k==='l'){ C.d.vitality['hp-current']={value:hpMax()}; C.d.vitality['hp-temp']={value:0}; C.ui.slotsUsed={}; C.ui.exh=Math.max(0,(C.ui.exh||0)-1); C.d.vitality['hp-dice-current']={value:lvl()}; }
+  save(); render(); closeSheet(); toast(k==='l'?'Долгий отдых завершён':'Короткий отдых завершён'+(k==='s'?' · хиты '+hp()+'/'+hpMax():'')); }
+function openChars(){ openSheet('<h3>Мои персонажи <button class="done alt" onclick="closeSheet()">Закрыть</button></h3><div class="chars">'+chars.map(c=>{ const d=c.d; return '<div class="card ch'+(c.id===C?.id?' cur':'')+'">'+avaHtml(c)+'<button class="t" onclick="pick(\''+c.id+'\')"><b>'+esc(d.name?.value||'Без имени')+'</b><small>'+esc([d.info?.race?.value,d.info?.charClass?.value].filter(Boolean).join(' — '))+' · '+(d.info?.level?.value||1)+' ур. · '+(d.vitality?.['hp-current']?.value??'?')+'/'+(d.vitality?.['hp-max']?.value??'?')+'</small></button><button class="x" onclick="delChar(\''+c.id+'\')" title="Удалить">✕</button></div>'; }).join('')+'</div><div class="grid2" style="margin-top:10px"><label class="btn pri">Загрузить JSON<input type="file" accept=".json,application/json" multiple class="hidden" onchange="closeSheet();importFiles(this.files)"></label><button class="btn" onclick="newChar()">Создать нового</button></div>'); }
 function pick(id){ C=chars.find(c=>c.id===id); save(); render(); closeSheet(); window.scrollTo(0,0); }
 function delChar(id){ const c=chars.find(x=>x.id===id); if(!confirm('Удалить «'+(c.d.name?.value||'персонажа')+'» с этого устройства? Файл на LSS не пострадает.')) return; chars=chars.filter(x=>x.id!==id); localStorage.setItem('dnd.chars',JSON.stringify(chars)); if(C?.id===id){ C=chars[0]||null; } save(); closeSheet(); start(); }
 
@@ -797,7 +817,7 @@ function go(tab){ document.querySelectorAll('nav button').forEach(b=>b.classList
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
 document.addEventListener('click',e=>{
   const g=e.target.closest('.gl'); if(g){ e.stopPropagation(); const k=GLOSS[g.dataset.g]; toast('<b>'+esc(k?k[0]:g.dataset.t)+'</b>'+(k?k[1]:'Подсказка к этому термину появится в справочнике.')); return; }
-  const p=e.target.closest('[data-pin]'); if(p){ e.stopPropagation(); const id=p.dataset.pin; if((C.lss.spells?.granted||[]).some(g=>g.id===id&&g.source!=='manual')){ toast('Это заклинание даёт черта, вид или предыстория — оно всегда подготовлено.'); return; } const i=C.ui.pins.indexOf(id); i<0?C.ui.pins.push(id):C.ui.pins.splice(i,1); save(); renderFight(); renderMagic(); applyCollapse(); return; }
+  const p=e.target.closest('[data-pin]'); if(p){ e.stopPropagation(); const id=p.dataset.pin; if((C.lss.spells?.granted||[]).some(g=>g.id===id&&g.source!=='manual')){ toast('Это заклинание даёт черта, вид или предыстория — оно всегда подготовлено.'); return; } const i=C.ui.pins.indexOf(id); i<0?C.ui.pins.push(id):C.ui.pins.splice(i,1); save(); renderFight(); renderMagic(); applyCollapse(); if($('sheet').classList.contains('show')&&$('sheetBody').innerText.startsWith('Набор')) openSpellEdit(); return; }
 },true);
 document.addEventListener('input',e=>{ const k=e.target.dataset?.ui; if(k&&C){ C.ui[k]=e.target.innerHTML; save(); } });
 setTheme(localStorage.getItem('dnd.theme')||'');
