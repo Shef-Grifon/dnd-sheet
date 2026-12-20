@@ -203,6 +203,9 @@ h2 .act{order:3;font-weight:600;color:var(--accent);text-transform:none;font-siz
 .pkbody b{font-size:13px}.pkbody small{display:block;color:var(--muted);font-size:12px}
 .pkdesc{margin-top:8px;font-size:12.5px;line-height:1.5;color:var(--dim)}
 .pkdesc>div{margin-bottom:4px}.pkdesc .desc p{margin:4px 0}
+.lvsep{display:flex;align-items:center;gap:8px;margin:14px 2px 6px;font-family:"PT Serif",serif;font-weight:700;font-size:15px;color:var(--text)}
+.lvsep::after{content:"";flex:1;height:2px;background:var(--accent);opacity:.55;border-radius:1px}
+.lvsep span{order:2;font-family:"Open Sans";font-size:11px;font-weight:600;color:var(--muted)}
 /* навыки списком */
 .seg{display:grid;grid-template-columns:1fr 1fr;margin-top:12px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 .seg button{padding:8px 0;text-align:center;font-size:12px;font-weight:600;color:var(--muted)}
@@ -625,7 +628,7 @@ function openSpellEdit(){ const S=C.lss.spells=C.lss.spells||{}; S.prepared=S.pr
     (g?'':'<button class="x" onclick="removeSpell(\''+s.id+'\')" title="Убрать">✕</button>')+'</div>'; };
   openSheet('<h3>Набор заклинаний <button class="done" onclick="closeSheet()">Готово</button></h3>'+(st.lim?'<div class="limit'+(st.counted>st.lim?' over':'')+'"><span>Подготовлено <b>'+st.counted+' / '+st.lim+'</b></span></div>':'')+
     '<div class="grid2" style="margin-bottom:10px"><button class="btn pri" onclick="openPicker()">+ Из справочника'+(isWiz()?' в книгу':'')+'</button><button class="btn" onclick="addCustomSpell()">+ Своё</button></div>'+
-    (list.map(row).join('')||'<div class="empty">Пока пусто</div>')+'<div class="note">'+(isWiz()?'Сначала добавьте заклинание в книгу, затем подготовьте. Заговоры всегда готовы. ✕ — убрать из книги.':'✕ — убрать заклинание из списка.')+'</div>'); }
+    (list.map((s,i)=>(i===0||list[i-1].l!==s.l?'<div class="lvsep">'+(s.l===0?'Заговоры':s.l==='?'?'Круг неизвестен':s.l+' круг')+'<span>'+list.filter(x=>x.l===s.l).length+'</span></div>':'')+row(s)).join('')||'<div class="empty">Пока пусто</div>')+'<div class="note">'+(isWiz()?'Сначала добавьте заклинание в книгу, затем подготовьте. Заговоры всегда готовы. ✕ — убрать из книги.':'✕ — убрать заклинание из списка.')+'</div>'); }
 function togglePrep(id){ const S=C.lss.spells; const i=S.prepared.indexOf(id); i<0?S.prepared.push(id):S.prepared.splice(i,1); save(); renderFight(); renderMagic(); applyCollapse(); openSpellEdit(); }
 function removeSpell(id){ const S=C.lss.spells; S.prepared=S.prepared.filter(x=>x!==id); S.book=(S.book||[]).filter(x=>x!==id); C.ui.pins=C.ui.pins.filter(x=>x!==id); save(); renderFight(); renderMagic(); applyCollapse(); openSpellEdit(); }
 let PK={q:'',l:'all',all:false};
@@ -634,8 +637,8 @@ function pickList(){ const S=C.lss.spells=C.lss.spells||{}; const have=new Set(i
   document.querySelectorAll('[data-l]').forEach(b=>b.style.borderColor=b.dataset.l===String(PK.l)?'var(--accent)':'');
   let L=Object.values(CAT).map(fromLss).filter(s=>(PK.all||!cls()||s.cls.includes(cls()))&&(PK.l==='all'||s.l==+PK.l)&&(!q||(s.n+' '+s.en).toLowerCase().includes(q))).sort((a,b)=>a.l-b.l||a.n.localeCompare(b.n,'ru'));
   PK.open=PK.open||{};
-  $('plist').innerHTML=L.slice(0,150).map(s=>{ const on=have.has(s.id), op=PK.open[s.id];
-    return '<div class="pkrow'+(on?' on':'')+(op?' op':'')+'"><button class="pkbox" onclick="togglePick(\''+s.id+'\')" aria-label="Добавить"><span>'+(on?'✔':'')+'</span></button><button class="pkbody" onclick="pkOpen(\''+s.id+'\')"><b>'+esc(s.n)+(s.c?' <span class="mk c">К</span>':'')+(s.rit?' <span class="mk r">Р</span>':'')+'</b><small>'+(s.l?s.l+' круг':'заговор')+' · '+esc(s.sch)+' · '+esc(s.en)+(s.src.startsWith('PHB')?' · Книга игрока':'')+'</small>'+(op?'<div class="pkdesc">'+spellInfo(s)+'</div>':'')+'</button></div>'; }).join('')+(L.length>150?'<div class="empty">Показаны первые 150 из '+L.length+' — уточните поиск</div>':'')+(L.length?'':'<div class="empty">Ничего не найдено</div>'); }
+  let lastL=null; $('plist').innerHTML=L.slice(0,500).map(s=>{ const on=have.has(s.id), op=PK.open[s.id]; const hd=s.l!==lastL?'<div class="lvsep">'+(s.l===0?'Заговоры':s.l+' круг')+'<span>'+L.filter(x=>x.l===s.l).length+'</span></div>':''; lastL=s.l;
+    return hd+'<div class="pkrow'+(on?' on':'')+(op?' op':'')+'"><button class="pkbox" onclick="togglePick(\''+s.id+'\')" aria-label="Добавить"><span>'+(on?'✔':'')+'</span></button><button class="pkbody" onclick="pkOpen(\''+s.id+'\')"><b>'+esc(s.n)+(s.c?' <span class="mk c">К</span>':'')+(s.rit?' <span class="mk r">Р</span>':'')+'</b><small>'+(s.l?s.l+' круг':'заговор')+' · '+esc(s.sch)+' · '+esc(s.en)+(s.src.startsWith('PHB')?' · Книга игрока':'')+'</small>'+(op?'<div class="pkdesc">'+spellInfo(s)+'</div>':'')+'</button></div>'; }).join('')+(L.length?'':'<div class="empty">Ничего не найдено</div>'); }
 function pkOpen(id){ PK.open=PK.open||{}; PK.open[id]=!PK.open[id]; const y=$('sheet').scrollTop; pickList(); $('sheet').scrollTop=y; }
 function spellInfo(s){ const ab=spellAb();
   return '<div class="muted">'+[s.l===0?'Заговор':s.l+' круг',s.sch,s.t,s.r,s.d,s.comp?'Компоненты: '+s.comp:''].filter(Boolean).map(esc).join(' · ')+'</div>'+
