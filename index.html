@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#20222C">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -46,7 +46,7 @@ body[data-theme="midnight"] .tile, body[data-theme="graphite"] .tile{border-colo
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:"Open Sans",system-ui,sans-serif;font-size:14px}
 body{max-width:520px;margin:0 auto;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0;text-align:inherit}
-input,textarea,select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:8px}
+input,textarea,select{font:inherit;font-size:16px!important;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:8px}
 textarea{width:100%;min-height:90px;resize:vertical;line-height:1.45}
 .mono{font-family:"PT Mono",monospace}
 .up{text-transform:uppercase;letter-spacing:.02em}
@@ -207,6 +207,8 @@ h2 .act{order:3;font-weight:600;color:var(--accent);text-transform:none;font-siz
 .pkdesc{margin-top:8px;font-size:12.5px;line-height:1.5;color:var(--dim)}
 .pkdesc>div{margin-bottom:4px}.pkdesc .desc p{margin:4px 0}
 .sb p{margin:6px 0}.sbh{font-family:'PT Serif',serif;font-weight:700;border-bottom:2px solid var(--accent);margin:10px 0 4px}.sbab{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:8px 0;text-align:center}.sbab span{border:1px solid var(--line);border-radius:8px;padding:3px 0}.sbab small{display:block;font-size:10px;color:var(--muted)}.sbab em{display:block;font-style:normal;font-size:11px;color:var(--muted)}.wildb{border-left:4px solid var(--accent)}
+.xhint{margin-top:8px;font-size:14px;min-height:20px}.card .pkbox.att{width:40px;flex:none;display:grid;place-items:center;border:0;background:none}.pkbox.att.on span{background:var(--accent);border-color:var(--accent)}
+.lusteps{display:flex;gap:4px;margin:0 0 12px}.lusteps span{flex:1;height:4px;border-radius:2px;background:var(--line)}.lusteps .ok{background:var(--accent);opacity:.5}.lusteps .on{background:var(--accent)}.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.seg3 button{border:1px solid var(--line);border-radius:var(--r);padding:9px 4px;font-size:13px;background:var(--bg)}.seg3 button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}.pick button.on{background:var(--accent-soft)}.lul{margin:6px 0 0;padding-left:18px}.lul li{margin:3px 0}
 .lvsep{display:flex;align-items:center;gap:8px;margin:14px 2px 6px;font-family:"PT Serif",serif;font-weight:700;font-size:15px;color:var(--text)}
 .lvsep::after{content:"";flex:1;height:2px;background:var(--accent);opacity:.55;border-radius:1px}
 .lvsep span{order:2;font-family:"Open Sans";font-size:11px;font-weight:600;color:var(--muted)}
@@ -320,7 +322,7 @@ nav button.on svg{color:var(--accent)}
     <button class="icon-btn" title="Поиск" onclick="openSearch()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
     <button class="icon-btn" title="Отдых" onclick="openRest()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
   </div>
-  <div class="xp mono"><div class="lvl" id="hLvl"></div><div class="bar"><div class="fill" id="hXpFill"></div><span id="hXp"></span></div></div>
+  <div class="xp mono" onclick="openXp()" style="cursor:pointer"><div class="lvl" id="hLvl"></div><div class="bar"><div class="fill" id="hXpFill"></div><span id="hXp"></span></div></div>
   <div class="stats">
     <div class="shield" onclick="openAc()" style="cursor:pointer"><svg viewBox="0 0 46 52" fill="var(--bg)" stroke="var(--line)" stroke-width="1.5"><path d="M23 2 43 9v15c0 13-9 22-20 26C12 46 3 37 3 24V9z"/></svg><b id="hAc"></b><small>КЗ</small></div>
     <div class="stat"><b id="hInit"></b><small class="up">Инициатива</small></div>
@@ -687,7 +689,7 @@ function renderItems(){
   let h=sec('Монеты','<div class="coins">'+COIN_ORDER.slice().reverse().map(k=>'<button class="coin '+k+'" onclick="openCoins(\''+k+'\')"><b>'+(+co[k]?.value||0)+'</b><small>'+COIN[k][0]+'</small></button>').join('')+'</div><div class="total"><span>Всего ≈ '+(tot/100).toLocaleString('ru')+' зм</span><span>нажмите на монету: добавить, потратить, обменять</span></div>');
   h+=sec('Снаряжение',doc(C.d.text?.equipment));
   const att=(C.d.attunementsList||[]).filter(a=>a.value);
-  h+=sec('Настройка на предметы',att.length?att.map(a=>'<div class="card res"><div class="t"><b>'+esc(a.value)+'</b></div>'+(a.checked?'✔':'')+'</div>').join(''):'<div class="empty">Нет предметов с настройкой (максимум 3)</div>');
+  h+=sec('Настройка на магические предметы',attRows(),' <span class="cnt">'+att.filter(a=>a.checked).length+' / 3</span>');
   h+=sec('Предметы и сокровища',treasureRows(),' <span class="cnt">'+(C.ui.loot||[]).length+'</span>');
   $('tab-items').innerHTML=h;
 }
@@ -722,6 +724,7 @@ function renderChar(){
   const kv=(rows)=>'<div class="card kv">'+rows.filter(r=>r[1]!==undefined).map(r=>'<span>'+r[0]+'</span><b>'+esc(r[1]||'—')+'</b>').join('')+'</div>';
   let h='<div class="card" style="margin-top:12px;padding:10px 12px;display:flex;align-items:center;gap:10px"><button onclick="openAvatar()" style="padding:0">'+avaHtml(C)+'</button><div style="flex:1"><b>'+esc(d.name?.value)+'</b><br><small class="muted">'+chars.length+' '+(chars.length===1?'персонаж':'персонажа')+' на устройстве</small></div><button class="btn pri" onclick="openChars()">Сменить</button></div>';
   h+=sec('Основное',kv([['Класс',[i.charClass?.value,i.charSubclass?.value].filter(Boolean).join(' · ')],['Уровень',String(lvl())],['Опыт',String(i.experience?.value??0)],['Вид',[i.race?.value,i.subrace?.value].filter(Boolean).join(' · ')],['Предыстория',i.background?.value],['Мировоззрение',i.alignment?.value],['Игрок',i.playerName?.value],['Кость хитов',d.vitality?.['hit-die']?.value+' × '+(d.vitality?.['hp-dice-current']?.value??lvl())]]));
+  h+='<div class="grid2" style="margin-top:8px"><button class="btn pri" onclick="openXp()">✦ Опыт и уровень</button>'+(lvl()<20?'<button class="btn" onclick="openLevelUp()">⬆ Повысить до '+(lvl()+1)+'</button>':'')+'</div>';
   h+=sec('Внешность',kv([['Возраст',s.age?.value],['Рост',s.height?.value],['Вес',s.weight?.value],['Глаза',s.eyes?.value],['Кожа',s.skin?.value],['Волосы',s.hair?.value]])+(T.appearance?'<div style="margin-top:6px">'+doc(T.appearance)+'</div>':''));
   h+=sec('Характер',[['Черты характера','personality'],['Идеалы','ideals'],['Привязанности','bonds'],['Слабости','flaws']].map(([t,k])=>'<div class="lvl-h">'+t+'</div>'+doc(T[k])).join(''));
   h+=sec('Предыстория персонажа',doc(T.background));
@@ -757,12 +760,23 @@ function hpApply(k){ let n=+$('amt').value||0; if(!n) return; const v=C.d.vitali
   if(k==='d'){ const a=Math.min(t,n); t-=a; n-=a; cur=Math.max(0,cur-n); } if(k==='h') cur=Math.min(hpMax(),cur+n); if(k==='t') t=Math.max(t,n);
   v['hp-current']={value:cur}; v['hp-temp']={value:t}; save(); renderHeader(); closeSheet(); }
 
+function attRows(){ const L=(C.d.attunementsList||[]); const on=L.filter(a=>a.value&&a.checked).length;
+  return '<div class="note" style="margin-top:0">Некоторые магические предметы (кольца, плащи, посохи, амулеты) работают, только если на них <b>настроиться</b>: провести короткий отдых, держа предмет. Одновременно можно быть настроенным максимум на <b>3</b> предмета. Зелья, свитки и обычные вещи настройки не требуют — им место в «Предметах и сокровищах».</div>'+
+   L.map((a,i)=>a.value?'<div class="card res"><button class="pkbox att'+(a.checked?' on':'')+'" onclick="attTog('+i+')" title="Настроен"><span>'+(a.checked?'✔':'')+'</span></button><button class="t" style="text-align:left" onclick="attEdit('+i+')"><b>'+esc(a.value)+'</b><small>'+(a.checked?'настроен — работает':'не настроен — свойства не действуют')+'</small></button><button class="x" onclick="attDel('+i+')">✕</button></div>':'').join('')+
+   (on>3?'<div class="note" style="color:var(--dmg)">Настроено больше 3 предметов — по правилам так нельзя.</div>':'')+'<button class="addbtn" onclick="attEdit(-1)">+ предмет, требующий настройки</button>'; }
+function attTog(i){ const a=C.d.attunementsList[i]; a.checked=!a.checked; save(); renderItems(); applyCollapse(); }
+function attDel(i){ if(!confirm('Убрать «'+C.d.attunementsList[i].value+'»?')) return; C.d.attunementsList.splice(i,1); save(); renderItems(); applyCollapse(); }
+function attEdit(i){ const a=i>=0?C.d.attunementsList[i]:{value:'',checked:true}; openSheet('<h3>'+(i>=0?'Предмет':'Новый предмет')+' <button class="done" onclick="attSave('+i+')">Готово</button></h3><input id="attn" style="width:100%" placeholder="например, Плащ защиты" value="'+esc(a.value)+'"><label class="chk" style="margin-top:10px;display:block"><input type="checkbox" id="attc" '+(a.checked?'checked':'')+'> настроен</label>'); }
+function attSave(i){ const v=$('attn').value.trim(); if(!v){ closeSheet(); return; } const L=C.d.attunementsList=C.d.attunementsList||[]; if(i>=0){ L[i].value=v; L[i].checked=$('attc').checked; } else L.push({id:'a'+Date.now(),value:v,checked:$('attc').checked}); save(); renderItems(); applyCollapse(); closeSheet(); }
 function openCoins(k){ const co=C.d.coins=C.d.coins||{};
   openSheet('<h3>Монеты <button class="done" onclick="closeSheet()">Готово</button></h3><div class="coins">'+COIN_ORDER.slice().reverse().map(c=>'<button class="coin'+(c===k?' gp':'')+'" onclick="openCoins(\''+c+'\')"><b>'+(+co[c]?.value||0)+'</b><small>'+COIN[c][0]+'</small></button>').join('')+'</div>'+
   '<div class="lvl-h">'+COIN[k][0]+': добавить или потратить</div><input class="num" id="camt" type="number" inputmode="numeric" placeholder="сколько">'+
   '<div class="grid2"><button class="big h" onclick="coinOp(\''+k+'\',1)">+ Добавить</button><button class="big d" onclick="coinOp(\''+k+'\',-1)">− Потратить</button></div>'+
-  '<div class="lvl-h" style="margin-top:16px">Обмен</div><div class="row"><input id="xamt" type="number" inputmode="numeric" placeholder="кол-во" style="width:80px"><select id="xfrom">'+COIN_ORDER.map(c=>'<option value="'+c+'"'+(c===k?' selected':'')+'>'+COIN[c][0]+'</option>').join('')+'</select><span>→</span><select id="xto">'+COIN_ORDER.map(c=>'<option value="'+c+'"'+(c===(k==='gp'?'sp':'gp')?' selected':'')+'>'+COIN[c][0]+'</option>').join('')+'</select><button class="btn pri" onclick="coinX()">Обменять</button></div>'+
+  '<div class="lvl-h" style="margin-top:16px">Обмен</div><div class="row"><input id="xamt" type="number" inputmode="numeric" placeholder="кол-во" style="width:80px" oninput="xHint()"><select id="xfrom" onchange="xHint()">'+COIN_ORDER.map(c=>'<option value="'+c+'"'+(c===k?' selected':'')+'>'+COIN[c][0]+'</option>').join('')+'</select><span>→</span><select id="xto" onchange="xHint()">'+COIN_ORDER.map(c=>'<option value="'+c+'"'+(c===(k==='gp'?'sp':'gp')?' selected':'')+'>'+COIN[c][0]+'</option>').join('')+'</select><button class="btn pri" onclick="coinX()">Обменять</button></div><div id="xhint" class="xhint"></div>'+
   '<div class="note">1 пм = 10 зм · 1 зм = 2 эм = 10 см = 100 мм. Остаток, который не делится нацело, остаётся в исходной монете.</div>'); }
+function xHint(){ const n=+$('xamt').value||0, f=$('xfrom').value, t=$('xto').value, el=$('xhint'); if(!n||f===t){ el.textContent=''; return; } const have=+C.d.coins[f]?.value||0;
+  const cp=n*COIN[f][1], got=Math.floor(cp/COIN[t][1]), rest=(cp-got*COIN[t][1])/COIN[f][1];
+  el.innerHTML=got?'Получится <b>'+got+' '+COIN[t][0]+'</b>'+(rest?' · '+rest+' '+COIN[f][0]+' останется (не делится нацело)':'')+(n>have?'<br><span style="color:var(--dmg)">Не хватает: есть только '+have+' '+COIN[f][0]+'</span>':''):'Слишком мало: 1 '+COIN[t][0]+' = '+(COIN[t][1]/COIN[f][1])+' '+COIN[f][0]; }
 function coinOp(k,s){ const n=+$('camt').value||0; if(!n) return; const co=C.d.coins; const cur=+co[k]?.value||0; if(s<0&&n>cur){ toast('<b>Не хватает</b>Есть '+cur+' '+COIN[k][0]+'. Обменяйте другие монеты.'); return; } co[k]={value:cur+s*n}; save(); renderItems(); applyCollapse(); openCoins(k); }
 function coinX(){ const n=+$('xamt').value||0, f=$('xfrom').value, t=$('xto').value; if(!n||f===t) return; const co=C.d.coins; const have=+co[f]?.value||0; if(n>have){ toast('<b>Не хватает</b>Есть '+have+' '+COIN[f][0]); return; }
   const cp=n*COIN[f][1], got=Math.floor(cp/COIN[t][1]), rest=cp-got*COIN[t][1]; if(!got){ toast('Слишком мало для обмена'); return; }
@@ -882,5 +896,6 @@ function wildBanner(){ const id=C.ui.wild?.form, c=id&&crById(id); if(!c) return
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).finally(start);
 </script>
+<script src="levelup.js"></script>
 </body>
 </html>
