@@ -209,6 +209,7 @@ h2 .act{order:3;font-weight:600;color:var(--accent);text-transform:none;font-siz
 .sb p{margin:6px 0}.sbh{font-family:'PT Serif',serif;font-weight:700;border-bottom:2px solid var(--accent);margin:10px 0 4px}.sbab{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:8px 0;text-align:center}.sbab span{border:1px solid var(--line);border-radius:8px;padding:3px 0}.sbab small{display:block;font-size:10px;color:var(--muted)}.sbab em{display:block;font-style:normal;font-size:11px;color:var(--muted)}.wildb{border-left:4px solid var(--accent)}
 .xhint{margin-top:8px;font-size:14px;min-height:20px}.card .pkbox.att{width:40px;flex:none;display:grid;place-items:center;border:0;background:none}.pkbox.att.on span{background:var(--accent);border-color:var(--accent)}
 .lusteps{display:flex;gap:4px;margin:0 0 12px}.lusteps span{flex:1;height:4px;border-radius:2px;background:var(--line)}.lusteps .ok{background:var(--accent);opacity:.5}.lusteps .on{background:var(--accent)}.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.seg3 button{border:1px solid var(--line);border-radius:var(--r);padding:9px 4px;font-size:13px;background:var(--bg)}.seg3 button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}.pick button.on{background:var(--accent-soft)}.lul{margin:6px 0 0;padding-left:18px}.lul li{margin:3px 0}
+details.rule{border-bottom:1px solid color-mix(in srgb,var(--line) 50%,transparent);padding:9px 4px}details.rule summary{font-weight:700;cursor:pointer}details.rule div{margin-top:6px;font-size:14px}
 .lvsep{display:flex;align-items:center;gap:8px;margin:14px 2px 6px;font-family:"PT Serif",serif;font-weight:700;font-size:15px;color:var(--text)}
 .lvsep::after{content:"";flex:1;height:2px;background:var(--accent);opacity:.55;border-radius:1px}
 .lvsep span{order:2;font-family:"Open Sans";font-size:11px;font-weight:600;color:var(--muted)}
@@ -580,6 +581,7 @@ function renderFight(){
   if(Object.keys(slots()).length){ const ab=spellAb(); h+=sec('Ячейки · Сл '+spellDC()+' · атака '+sg(spellAtk()),slotRows()); }
   h+=sec('Ресурсы',resRows(),' <span class="cnt">'+Object.values(C.d.resources||{}).filter(r=>!r.isDeleted).length+'</span>');
   h+=sec('Спасброски','<div class="grid3">'+AB.map(a=>'<div class="chk'+(saveP(a)?' p':'')+'">'+AB_MID[a]+' <b>'+sg(saveV(a))+'</b></div>').join('')+'</div>');
+  h+='<button class="btn" style="width:100%;margin:16px 0 6px" onclick="openRules()">📜 Памятка по правилам</button>';
   $('tab-fight').innerHTML=h;
 }
 function renderSkills(){
@@ -682,7 +684,7 @@ function textOf(t){ const d=t?.value?.data; return d?d.content.map(node).join(''
 
 function renderFeats(){
   const T=C.d.text||{};
-  $('tab-feats').innerHTML=sec('Умения и способности',doc(T.traits))+sec('Черты',doc(T.feats))+sec('Дополнительные способности',doc(T.features))+creatureSec();
+  $('tab-feats').innerHTML=sec('Умения и способности',doc(T.traits))+sec('Черты',doc(T.feats))+sec('Дополнительные способности',doc(T.features))+creatureSec()+'<button class="btn" style="width:100%;margin:16px 0 6px" onclick="openRules()">📜 Памятка по правилам</button>';
 }
 function renderItems(){
   const co=C.d.coins||{}; const tot=COIN_ORDER.reduce((a,k)=>a+(+co[k]?.value||0)*COIN[k][1],0);
@@ -897,5 +899,6 @@ fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>{CR=x;if(C){renderFeat
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).finally(start);
 </script>
 <script src="levelup.js"></script>
+<script src="rules.js"></script>
 </body>
 </html>
