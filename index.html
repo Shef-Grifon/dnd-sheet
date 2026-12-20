@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#20222C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Лист D&D">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Лист персонажа D&D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&family=PT+Mono&family=PT+Serif:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#20222C; --panel:#272E43; --panel2:#283351; --line:#606B85;
+  --text:rgba(255,255,255,.9); --muted:rgba(255,255,255,.62); --dim:#C9CBD0;
+  --accent:#8E54E9; --accent-soft:rgba(142,84,233,.25); --on-accent:#fff;
+  --prof:rgba(71,118,230,.3); --hp:#629393;
+  --tag-species:#86BB8E; --tag-class:#7FA9D4; --tag-feat:#D9A65B; --tag-bg:#C98BC2; --tag-other:#A9AEBB;
+  --dmg:#E0685A; --heal:#57B98A; --temp:#E6C55A; --link:#7FA9F0; --r:6px;
+}
+body[data-theme="copper"]{
+  --bg:#16181D; --panel:#1F232B; --panel2:#272C36; --line:#4A5263;
+  --text:#ECEEF2; --muted:rgba(236,238,242,.68); --dim:#CDD1D8;
+  --accent:#D8904A; --accent-soft:rgba(216,144,74,.22); --on-accent:#1A1408;
+  --prof:rgba(216,144,74,.15); --hp:#6FBF9F; --tag-class:#8DB4E2; --tag-feat:#E3B266; --link:#9CC3F5;
+}
+body[data-theme="midnight"]{
+  --bg:#0E1621; --panel:#17212B; --panel2:#202B36; --line:#2B3A4A;
+  --text:#F5F7FA; --muted:#8B9DAF; --dim:#D5DCE3;
+  --accent:#5288C1; --accent-soft:rgba(82,136,193,.22); --on-accent:#fff;
+  --prof:rgba(82,136,193,.2); --hp:#6AB3F3; --tag-class:#6AB3F3; --tag-feat:#E9B96A; --link:#6AB3F3; --r:10px;
+}
+body[data-theme="graphite"]{
+  --bg:#141414; --panel:#222222; --panel2:#2C2D2E; --line:#363738;
+  --text:#E1E3E6; --muted:#8E9193; --dim:#C9CCCF;
+  --accent:#71AAEB; --accent-soft:rgba(113,170,235,.18); --on-accent:#0B1A2B;
+  --prof:rgba(113,170,235,.14); --hp:#71AAEB; --tag-class:#71AAEB; --tag-feat:#E6B264; --link:#71AAEB;
+  --dmg:#E64646; --heal:#4BB34B; --temp:#FFC044; --r:12px;
+}
+body[data-theme="midnight"] .card, body[data-theme="graphite"] .card,
+body[data-theme="midnight"] .tile, body[data-theme="graphite"] .tile{border-color:transparent}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:"Open Sans",system-ui,sans-serif;font-size:14px}
+body{max-width:520px;margin:0 auto;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0;text-align:inherit}
+input,textarea,select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:8px}
+textarea{width:100%;min-height:90px;resize:vertical;line-height:1.45}
+.mono{font-family:"PT Mono",monospace}
+.up{text-transform:uppercase;letter-spacing:.02em}
+.muted{color:var(--muted)}
+.hidden{display:none!important}
+
+/* шапка */
+header{position:sticky;top:0;z-index:10;background:var(--panel);box-shadow:0 2px 8px rgba(0,0,0,.35);padding:calc(8px + env(safe-area-inset-top)) 12px 10px}
+.top{display:flex;align-items:center;gap:10px}
+.avatar{width:40px;height:40px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel2);display:grid;place-items:center;font-family:"PT Serif",serif;font-weight:700;color:var(--accent);flex:none}
+.who{flex:1;min-width:0}
+.who b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who span{font-size:12px;color:var(--muted)}
+.icon-btn{width:36px;height:36px;border:1px solid var(--line);border-radius:var(--r);display:grid;place-items:center;background:var(--panel2);flex:none}
+.xp{display:flex;margin-top:8px;height:16px;font-size:10px;font-weight:700}
+.xp .lvl{background:var(--accent);color:var(--on-accent);border-radius:10px 0 0 10px;padding:0 8px;display:flex;align-items:center;white-space:nowrap}
+.xp .bar{flex:1;border:1px solid var(--accent);border-radius:0 10px 10px 0;background:var(--panel2);position:relative;overflow:hidden}
+.xp .fill{position:absolute;inset:0 auto 0 0;background:var(--accent-soft)}
+.xp .bar span{position:relative;display:block;text-align:center;line-height:14px}
+.stats{display:grid;grid-template-columns:52px 1fr 1fr 1.4fr;gap:8px;margin-top:10px}
+.shield{display:grid;place-items:center;position:relative}
+.shield svg{width:46px;height:52px}
+.shield b{position:absolute;font-size:19px;top:13px}
+.shield small{position:absolute;bottom:-2px;font-size:8px;font-weight:700;color:var(--muted)}
+.stat{border:1px solid var(--line);border-radius:var(--r);background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px}
+.stat b{font-size:18px}
+.stat small{font-size:8px;font-weight:700;color:var(--muted)}
+.hpbox{border:2px solid var(--hp);border-radius:var(--r);color:var(--hp);display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--bg)}
+.hpbox b{font-family:"PT Mono",monospace;font-size:20px;font-weight:400}
+.hpbox small{font-size:8px;font-weight:700}
+.hpbox .temp{color:var(--temp);font-size:10px}
+.hpbox.zero{border-color:var(--dmg);color:var(--dmg)}
+
+/* разделы */
+main{padding:4px 12px 12px}
+h2{font-size:12px;font-weight:700;color:var(--muted);margin:18px 2px 8px;display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;text-transform:uppercase;letter-spacing:.02em}
+h2::after{content:"";flex:1;height:1px;background:color-mix(in srgb,var(--line) 60%,transparent)}
+h2 .chev{transition:transform .15s;font-size:12px}
+h2.closed .chev{transform:rotate(-90deg)}
+h2 .cnt{font-weight:400;text-transform:none}
+h2 .act{order:3;font-weight:600;color:var(--accent);text-transform:none;font-size:12px}
+.sec.closed{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+.empty{color:var(--muted);font-size:13px;padding:10px 4px}
+.addbtn{display:block;width:100%;text-align:center;padding:8px;border:1px dashed var(--line);border-radius:var(--r);color:var(--muted);font-size:12px;margin-top:4px}
+.btn{border:1px solid var(--line);border-radius:var(--r);padding:8px 12px;background:var(--panel2);font-weight:600;font-size:13px;text-align:center}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.danger{color:var(--dmg)}
+.row{display:flex;gap:8px;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+
+/* атаки */
+.attack{display:grid;grid-template-columns:1fr 56px 96px;gap:6px;margin-bottom:6px}
+.attack .name{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:7px 10px}
+.attack .name b{font-size:13px}
+.attack .name small{display:block;color:var(--muted);font-size:11px;margin-top:1px}
+.val{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:17px;text-align:center;line-height:1.15;padding:2px}
+.val small{font-weight:400;font-size:10px;color:var(--muted)}
+.val.sv{font-size:13px}
+.val.dmg{font-size:13px}
+.val.util{font-size:12px;font-weight:600}
+.val.heal{color:var(--heal)}
+.why{display:none;grid-column:1/-1;background:var(--bg);border:1px dashed var(--line);border-radius:var(--r);padding:8px 10px;font-size:12px;color:var(--dim);line-height:1.5}
+.attack.open .why{display:block}
+.why b{color:var(--text)}
+.why .desc p{margin:6px 0 0}.why .desc{color:var(--dim)}.why .desc table{border-collapse:collapse;font-size:11px}.why .desc td,.why .desc th{border:1px solid var(--line);padding:2px 4px}
+.attack:has(.pin.on) .name{border-left:3px solid var(--accent)}
+.attack.unknown .name{border-left:3px solid var(--temp)}
+.mk{display:inline-grid;place-items:center;width:16px;height:16px;font-size:10px;font-weight:800;vertical-align:1px;margin-left:3px}
+.mk.c{background:var(--text);color:var(--bg);border-radius:3px}
+.mk.r{border:1.5px solid var(--text);border-radius:50%}
+.pin{font-size:12px;opacity:.35;filter:grayscale(1);margin-left:3px;padding:0 2px}
+.pin.on{opacity:1;filter:none;background:var(--accent-soft);border:1px solid var(--accent);border-radius:4px;padding:0 3px}
+.prep{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);display:inline-block;vertical-align:-4px;margin-right:6px}
+.prep.on{background:var(--accent);border-color:var(--accent)}
+.legend{font-size:11px;color:var(--muted);margin:-2px 2px 8px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.limit{font-size:12px;margin:0 2px 8px;padding:6px 10px;border-radius:var(--r);background:var(--panel);display:flex;justify-content:space-between}
+.limit b{font-size:13px}
+.limit.over b{color:var(--dmg)}
+.limit.over{box-shadow:inset 0 0 0 1px var(--dmg)}
+.lvl-h{font-size:11px;font-weight:700;color:var(--muted);margin:10px 2px 6px;display:flex;gap:6px;align-items:center;text-transform:uppercase}
+.lvl-h .mini{color:var(--accent);letter-spacing:2px;font-size:13px}
+
+/* ячейки */
+.slots{display:flex;align-items:center;gap:8px;padding:8px 10px;margin-bottom:6px;flex-wrap:wrap}
+.slots .lv{font-family:"PT Serif",serif;font-weight:700;font-size:18px;width:46px;font-size:12px;color:var(--muted)}
+.slots .lv b{font-size:18px;color:var(--text)}
+.dot{width:26px;height:26px;border-radius:50%;border:2px solid var(--accent);background:var(--accent)}
+.dot.used{background:transparent;border-color:var(--line)}
+
+/* ресурсы */
+.res{display:flex;align-items:center;gap:8px;padding:6px 8px;margin-bottom:6px}
+.res .t{flex:1;min-width:0}
+.res .t b{display:block;font-size:13px}
+.res .t small{color:var(--muted);font-size:11px}
+.rest{font-size:12px;color:var(--muted);width:20px;text-align:center}
+.pm{width:32px;height:32px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg);font-size:18px;text-align:center}
+.count{min-width:44px;text-align:center;font-weight:700;font-size:16px}
+
+/* блоки текста */
+.blk{margin-bottom:6px}
+.blk .head{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;width:100%}
+.arrow{color:var(--muted);transition:transform .15s;margin-top:1px}
+.blk.open .arrow{transform:rotate(90deg)}
+.blk .ttl{flex:1;min-width:0}
+.blk .ttl b{font-size:13px;font-weight:600}
+.blk .ttl small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.blk.open .ttl small{display:none}
+.tag{font-size:9px;border:1px solid;border-radius:3px;padding:1px 5px;text-transform:uppercase;white-space:nowrap;color:var(--tag-other)}
+.tag.species{color:var(--tag-species)} .tag.class{color:var(--tag-class)} .tag.feat{color:var(--tag-feat)} .tag.bg{color:var(--tag-bg)}
+.blk .body{display:none;padding:0 12px 10px 30px;font-size:13px;line-height:1.5;color:var(--dim)}
+.blk.open .body{display:block}
+.body p{margin:0 0 6px}
+.gl{color:var(--link);text-decoration:underline dotted;cursor:pointer}
+.textcard{padding:10px 12px;font-size:13px;line-height:1.5;color:var(--dim)}
+.textcard p{margin:0 0 6px}
+.textcard:empty::before{content:"пусто — нажмите, чтобы написать";color:var(--muted)}
+[contenteditable]{outline:none}
+[contenteditable]:focus{box-shadow:inset 0 0 0 1px var(--accent)}
+
+/* навыки */
+.ability{padding:10px;margin-bottom:8px}
+.ability .hd{display:flex;align-items:baseline;justify-content:space-between}
+.ability .hd b{font-size:20px;font-weight:800;text-transform:uppercase}
+.ability .hd .sc{font-size:22px;font-weight:800}
+.ability .hd .sc small{font-size:13px;color:var(--muted);font-weight:600;margin-left:6px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.chk{display:flex;justify-content:space-between;align-items:center;gap:4px;border:1px solid var(--line);border-radius:var(--r);padding:6px 8px;font-size:11px;font-weight:700;background:var(--bg)}
+.chk b{font-size:16px}
+.chk.p{background:var(--prof)}
+.skill{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;margin-top:5px;border-radius:var(--r);font-size:12px;font-weight:700;text-transform:uppercase}
+.skill.p1{background:var(--prof)} .skill.p2{background:var(--prof);box-shadow:inset 3px 0 0 var(--accent)}
+.skill b{font-size:15px}
+.pdot{display:inline-block;width:9px;height:9px;border-radius:50%;border:1.5px solid var(--muted);margin-right:6px;vertical-align:0}
+.p1 .pdot{background:var(--text);border-color:var(--text)}
+.p2 .pdot{background:var(--accent);border-color:var(--accent);box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--accent)}
+
+/* магия */
+.spellhead{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px}
+.spellhead .tile{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:8px 6px;text-align:center}
+.spellhead .tile b{display:block;font-size:18px}
+.spellhead .tile small{font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase}
+.spellhead .tile em{display:block;font-style:normal;font-size:10px;color:var(--muted);margin-top:2px}
+
+/* монеты */
+.coins{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.coin{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:8px 2px;text-align:center}
+.coin b{display:block;font-size:17px}
+.coin small{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase}
+.coin.gp{border-color:color-mix(in srgb,var(--temp) 60%,var(--line))}
+.total{font-size:12px;color:var(--muted);margin:6px 2px 0;display:flex;justify-content:space-between}
+
+/* персонаж */
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;padding:10px 12px;font-size:13px}
+.kv span{color:var(--muted)}
+.kv input{padding:4px 6px}
+.chars .ch{display:flex;gap:10px;align-items:center;padding:8px 10px;margin-bottom:6px}
+.chars .ch .t{flex:1;min-width:0}
+.chars .ch .t b{display:block}
+.chars .ch .t small{color:var(--muted);font-size:12px}
+.chars .ch.cur{box-shadow:inset 3px 0 0 var(--accent)}
+.themes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.themes button{border:1px solid var(--line);border-radius:var(--r);padding:8px 0;font-size:12px;text-align:center}
+.themes button.on{border-color:var(--accent);background:var(--accent-soft)}
+.swatch{display:block;height:6px;border-radius:3px;margin:0 10px 6px}
+
+/* навигация */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--panel);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav .in{display:flex;max-width:520px;width:100%}
+nav button{flex:1;padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;color:var(--muted)}
+nav button svg{width:22px;height:22px}
+nav button.on{color:var(--text)}
+nav button.on svg{color:var(--accent)}
+
+/* нижние панели */
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:30}
+.sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:520px;max-height:85vh;overflow:auto;background:var(--panel);border-radius:14px 14px 0 0;border-top:1px solid var(--line);padding:10px 16px calc(18px + env(safe-area-inset-bottom));z-index:31;transform:translateY(110%);transition:transform .2s}
+.sheet.show{transform:none}
+.sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
+.sheet h3{margin:0 0 10px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.bignum{font-family:"PT Mono",monospace;font-size:38px;text-align:center}
+.num{width:100%;font:700 26px "Open Sans";text-align:center;margin:10px 0}
+.quick{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.quick button{border:1px solid var(--line);border-radius:var(--r);padding:5px 10px;font-size:13px;background:var(--bg)}
+.big{border-radius:8px;padding:12px 0;font-weight:700;font-size:14px;text-align:center}
+.big.d{background:var(--dmg);color:#fff} .big.h{background:var(--heal);color:#fff} .big.t{background:var(--temp);color:#222}
+.note{font-size:11px;color:var(--muted);text-align:center;margin-top:12px}
+.pick button{display:block;width:100%;padding:8px 10px;border-bottom:1px solid color-mix(in srgb,var(--line) 50%,transparent)}
+.pick button b{font-size:13px}.pick button small{display:block;color:var(--muted);font-size:12px}
+.pick h4{margin:12px 4px 6px;font-size:11px;color:var(--muted);text-transform:uppercase}
+.fx{display:flex;gap:8px;align-items:center;padding:6px 8px;margin-bottom:6px;border-left:3px solid var(--accent)}
+.fx.cond{border-left-color:var(--dmg)} .fx.buff{border-left-color:var(--heal)}
+.fx .t{flex:1;min-width:0}.fx .t b{font-size:13px}.fx .t small{display:block;color:var(--muted);font-size:12px}
+.x{width:28px;height:28px;border:1px solid var(--line);border-radius:var(--r);color:var(--muted);text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:92%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:13px;z-index:50;box-shadow:0 6px 20px rgba(0,0,0,.45);display:none;line-height:1.45}
+.toast b{display:block;margin-bottom:2px}
+.welcome{text-align:center;padding:40px 16px}
+.welcome h1{font-family:"PT Serif",serif;font-size:24px;margin:0 0 8px}
+.welcome p{color:var(--muted);line-height:1.5}
+.welcome .btn{display:block;width:100%;margin-top:10px;padding:12px}
+.report{font-size:12px;line-height:1.5}
+.report li{margin-bottom:2px}
+</style>
+</head>
+<body>
+
+<!-- экран без персонажа -->
+<section id="welcome" class="welcome hidden">
+  <h1>Лист персонажа D&D 2024</h1>
+  <p>Загрузите JSON-файл персонажа из Long Story Short или создайте нового. Всё хранится только на этом устройстве.</p>
+  <label class="btn pri">Загрузить JSON из LSS<input type="file" accept=".json,application/json" multiple class="hidden" onchange="importFiles(this.files)"></label>
+  <button class="btn" onclick="newChar()">Создать нового персонажа</button>
+  <p style="font-size:12px">Заклинания: SRD 5.2 (CC-BY-4.0), русский перевод — Long Story Short; дополнения из Книги игрока 2024 — кратко, своими словами.</p>
+  <button class="btn hidden" id="demoBtn" onclick="loadDemos()">Загрузить примеры из папки</button>
+</section>
+
+<div id="app" class="hidden">
+<header>
+  <div class="top">
+    <div class="avatar" id="avatar"></div>
+    <div class="who"><b id="hName"></b><span id="hSub"></span></div>
+    <button class="icon-btn" title="Поиск" onclick="openSearch()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+    <button class="icon-btn" title="Отдых" onclick="openRest()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+  <div class="xp mono"><div class="lvl" id="hLvl"></div><div class="bar"><div class="fill" id="hXpFill"></div><span id="hXp"></span></div></div>
+  <div class="stats">
+    <div class="shield"><svg viewBox="0 0 46 52" fill="var(--bg)" stroke="var(--line)" stroke-width="1.5"><path d="M23 2 43 9v15c0 13-9 22-20 26C12 46 3 37 3 24V9z"/></svg><b id="hAc"></b><small>КЗ</small></div>
+    <div class="stat"><b id="hInit"></b><small class="up">Инициатива</small></div>
+    <div class="stat"><b id="hSpeed"></b><small class="up">Скорость</small></div>
+    <button class="hpbox" id="hpBox" onclick="openHp()"><b id="hHp"></b><small class="up">Хиты</small><span class="temp" id="hTemp"></span></button>
+  </div>
+</header>
+
+<main id="tab-fight"></main>
+<main id="tab-skills" class="hidden"></main>
+<main id="tab-magic" class="hidden"></main>
+<main id="tab-feats" class="hidden"></main>
+<main id="tab-items" class="hidden"></main>
+<main id="tab-char" class="hidden"></main>
+
+<nav><div class="in">
+  <button class="on" data-tab="fight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6m-3 3 4 4m-1 1 2-2"/></svg>Бой</button>
+  <button data-tab="skills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10m6 10V4m6 16v-7m4 7H2"/></svg>Навыки</button>
+  <button data-tab="magic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 4 5 5L9 20H4v-5zM13 6l5 5"/><path d="M5 3v4M3 5h4"/></svg>Магия</button>
+  <button data-tab="feats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 15 9l7 .5-5.5 4.5L18 21l-6-4-6 4 1.5-7L2 9.5 9 9z"/></svg>Умения</button>
+  <button data-tab="items"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8h12l-1 13H7zM9 8V6a3 3 0 0 1 6 0v2"/></svg>Вещи</button>
+  <button data-tab="char"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Персонаж</button>
+</div></nav>
+</div>
+
+<div class="sheet-bg" id="sheetBg" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet"><div class="grab"></div><div id="sheetBody"></div></div>
+<div class="toast" id="toast" onclick="this.style.display='none'"></div>
+
+<script>
+"use strict";
+/* ================= справочные данные ================= */
+const AB=['str','dex','con','int','wis','cha'];
+const AB_RU={str:'Сила',dex:'Ловкость',con:'Телосложение',int:'Интеллект',wis:'Мудрость',cha:'Харизма'};
+const AB_SH={str:'СИЛ',dex:'ЛОВ',con:'ТЕЛ',int:'ИНТ',wis:'МДР',cha:'ХАР'};
+const AB_MID={str:'Сила',dex:'Ловкость',con:'Телосл.',int:'Интеллект',wis:'Мудрость',cha:'Харизма'};
+const SKILLS={acrobatics:['Акробатика','dex'],'animal handling':['Уход за животными','wis'],arcana:['Магия','int'],athletics:['Атлетика','str'],deception:['Обман','cha'],history:['История','int'],insight:['Проницательность','wis'],intimidation:['Запугивание','cha'],investigation:['Анализ','int'],medicine:['Медицина','wis'],nature:['Природа','int'],perception:['Восприятие','wis'],performance:['Выступление','cha'],persuasion:['Убеждение','cha'],religion:['Религия','int'],'sleight of hand':['Ловкость рук','dex'],stealth:['Скрытность','dex'],survival:['Выживание','wis']};
+const XP=[0,300,900,2700,6500,14000,23000,34000,48000,64000,85000,100000,120000,140000,165000,195000,225000,265000,305000,355000];
+const PREPARED={wizard:[4,5,6,7,9,10,11,12,14,15,16,16,17,18,19,21,22,23,24,25],cleric:[4,5,6,7,9,10,11,12,14,15,16,16,17,17,18,18,19,20,21,22],druid:[4,5,6,7,9,10,11,12,14,15,16,16,17,17,18,18,19,20,21,22],paladin:[2,3,4,5,6,6,7,7,9,9,10,10,11,11,12,12,14,14,15,15],ranger:[2,3,4,5,6,6,7,7,9,9,10,10,11,11,12,12,14,14,15,15],bard:[4,5,6,7,9,10,11,12,14,15,16,16,17,17,18,18,19,20,21,22],sorcerer:[2,4,6,7,9,10,11,12,14,15,16,16,17,17,18,18,19,20,21,22],warlock:[2,3,4,5,6,7,8,9,10,10,11,11,12,12,13,13,14,14,15,15]};
+const CANTRIPS={wizard:[3,4,10,5],cleric:[3,4,10,5],druid:[2,4,10,4],bard:[2,4,10,4],sorcerer:[4,4,10,6],warlock:[2,4,10,4]};
+function cantripLimit(cls,lvl){const c=CANTRIPS[cls]; if(!c) return null; if(cls==='wizard'||cls==='cleric') return lvl>=10?5:lvl>=4?4:3; if(cls==='sorcerer') return lvl>=10?6:lvl>=4?5:4; return lvl>=10?4:lvl>=4?3:2;}
+const CLASS_RU={wizard:'Волшебник',cleric:'Жрец',druid:'Друид',paladin:'Паладин',ranger:'Следопыт',bard:'Бард',sorcerer:'Чародей',warlock:'Колдун',fighter:'Воин',barbarian:'Варвар',monk:'Монах',rogue:'Плут'};
+const HIT_DIE={wizard:6,sorcerer:6,cleric:8,druid:8,bard:8,warlock:8,monk:8,rogue:8,fighter:10,paladin:10,ranger:10,barbarian:12};
+/* заклинания LSS: ключ — последние 4 символа id */
+const SP={
+ '8d3b':{n:'Магическая рука',en:'Mage Hand',l:0,t:'Действие',r:'30 фт',d:'1 минута',kind:'util',eff:'польза',txt:'Призрачная рука двигает предметы до 10 фунтов, открывает двери и сосуды; управление — действие Магия.'},
+ '8e4c':{n:'Огненный снаряд',en:'Fire Bolt',l:0,t:'Действие',r:'120 фт',d:'мгновенно',kind:'atk',dmg:'1d10',dt:'огонь',scale:true,txt:'Дальнобойная атака заклинанием. Урон растёт на 5, 11 и 17 уровнях.'},
+ '90ec':{n:'Свет',en:'Light',l:0,t:'Действие',r:'касание',d:'1 час',kind:'util',eff:'свет',txt:'Предмет светит ярко на 20 фт и тускло ещё на 20 фт.'},
+ '8b3c':{n:'Громовая волна',en:'Thunderwave',l:1,t:'Действие',r:'куб 15 фт',d:'мгновенно',kind:'save',save:'con',dmg:'2d8',dt:'гром',up:'1d8',txt:'Провал: урон и отталкивание на 10 фт; успех: половина урона.'},
+ '8d42':{n:'Магический доспех',en:'Mage Armor',l:1,t:'Действие',r:'касание',d:'8 часов',kind:'util',eff:'КЗ 13+Лов',txt:'Базовый КЗ цели без брони становится 13 + модификатор Ловкости.'},
+ '8d5e':{n:'Масло',en:'Grease',l:1,t:'Действие',r:'60 фт',d:'1 минута',kind:'save',save:'dex',eff:'ничком',txt:'Квадрат 10 фт — труднопроходимая местность; провал спасброска Ловкости — Опрокинут.'},
+ '91cc':{n:'Сон',en:'Sleep',l:1,t:'Действие',r:'60 фт',d:'до 1 минуты',c:1,kind:'save',save:'wis',eff:'усыпление',txt:'Провал — Недееспособен, второй провал — Без сознания. Существа без потребности во сне не подвержены.'},
+ '92dd':{n:'Хроматический шар',en:'Chromatic Orb',l:1,t:'Действие',r:'90 фт',d:'мгновенно',kind:'atk',dmg:'3d8',dt:'на выбор',up:'1d8',txt:'Гром, кислота, молния, огонь, холод или яд. Дубль на костях — шар перескакивает на другую цель.'},
+ '8e1b':{n:'Обнаружение магии',en:'Detect Magic',l:1,t:'Действие',r:'на себя',d:'до 10 минут',c:1,rit:1,kind:'util',eff:'поиск',txt:'Чувствуете магию в 30 фт; действием Магия видите ауру и школу.'},
+ '900c':{n:'Призыв фамильяра',en:'Find Familiar',l:1,t:'1 час',r:'10 фт',d:'мгновенно',rit:1,kind:'util',eff:'фамильяр',txt:'Дух в облике животного; телепатия в 100 фт; может передать заклинание «касание».'},
+ '9116':{n:'Сигнал тревоги',en:'Alarm',l:1,t:'1 минута',r:'30 фт',d:'8 часов',rit:1,kind:'util',eff:'охрана',txt:'Звуковой или мысленный сигнал, когда кто-то входит в охраняемую область.'},
+ '9266':{n:'Туманный шаг',en:'Misty Step',l:2,t:'Бонусное действие',r:'на себя',d:'мгновенно',kind:'util',eff:'телепорт 30 фт',txt:'Телепортация на 30 фт в видимое свободное место.'},
+ '8b82':{n:'Искусство друидов',en:'Druidcraft',l:0,t:'Действие',r:'30 фт',d:'мгновенно',kind:'util',eff:'польза',txt:'Мелкие природные эффекты: предсказание погоды, распускание цветка, искры.'},
+ '914e':{n:'Скороход',en:'Longstrider',l:1,t:'Действие',r:'касание',d:'1 час',kind:'util',eff:'+10 фт',txt:'Скорость цели +10 фт.'}
+};
+const CONDS=[['Бессознательный','Недееспособен, ничком, роняет вещи; атаки по нему с преимуществом, вблизи — крит'],['Испуганный','Помеха на проверки и атаки, пока виден источник; нельзя приближаться'],['Невидимый','Атаки по вам с помехой, ваши — с преимуществом'],['Недееспособный','Нет действий, бонусных действий и реакций'],['Оглохший','Ничего не слышит'],['Окаменевший','Недееспособен, сопротивление всему урону'],['Опрокинутый','Ползком; ваши атаки с помехой; по вам вблизи — преимущество'],['Опутанный','Скорость 0; ваши атаки и спасброски Лов с помехой'],['Ослеплённый','Атаки по вам с преимуществом, ваши — с помехой'],['Отравленный','Помеха на броски атаки и проверки характеристик'],['Очарованный','Нельзя атаковать очаровавшего'],['Ошеломлённый','Недееспособен; провал спасбросков Сил и Лов'],['Парализованный','Недееспособен, скорость 0; вблизи по вам — крит'],['Схваченный','Скорость 0; атаки по другим целям с помехой']];
+const BUFFS=[['Концентрация','При уроне — спасбросок Тел, Сл 10 или половина урона'],['Магический доспех','КЗ 13 + Ловкость без брони · 8 часов'],['Благословение','+1d4 к атакам и спасброскам'],['Ярость','+урон, сопротивление дробящему, колющему, рубящему'],['Ускорение','+2 КЗ, двойная скорость, доп. действие']];
+const GLOSS={'proficiency-bonus':['Бонус владения','Добавляется к броскам, где у вас есть владение. +2 на 1–4 уровнях, +3 на 5–8 и т. д.'],'long-rest':['Долгий отдых','8 часов. Восстанавливает все хиты, ячейки, половину Костей хитов и большинство способностей.'],'short-rest':['Короткий отдых','1 час. Можно потратить Кости хитов на лечение; восстанавливает часть способностей.'],'d20-test':['Тест к20','Бросок атаки, спасбросок или проверка характеристики.'],'advantage':['Преимущество','Бросьте два к20 и возьмите больший.'],'disadvantage':['Помеха','Бросьте два к20 и возьмите меньший.'],'attack-roll':['Бросок атаки','к20 + модификатор + бонус владения против КЗ цели.'],'incapacitated':['Недееспособный','Не может совершать действия, бонусные действия и реакции.'],'heroic-inspiration':['Героическое вдохновение','Позволяет перебросить один к20.'],'initiative':['Инициатива','Проверка Ловкости в начале боя, задаёт порядок ходов.']};
+const COIN={cp:['мм',1],sp:['см',10],ep:['эм',50],gp:['зм',100],pp:['пм',1000]};
+const COIN_ORDER=['cp','sp','ep','gp','pp'];
+
+/* ================= хранилище ================= */
+let chars=JSON.parse(localStorage.getItem('dnd.chars')||'[]');
+let curId=localStorage.getItem('dnd.cur');
+let C=null; // текущий персонаж {id, lss, d(data), ui}
+function save(){ chars=chars.map(c=>c.id===C?.id?C:c); localStorage.setItem('dnd.chars',JSON.stringify(chars)); if(C) localStorage.setItem('dnd.cur',C.id); }
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+
+/* ================= импорт ================= */
+function importLss(obj){
+  if(!obj || !obj.data) throw new Error('Это не файл персонажа LSS');
+  const d=typeof obj.data==='string'?JSON.parse(obj.data):obj.data;
+  return {id:'c'+Date.now()+Math.random().toString(36).slice(2,6), lss:obj, d, ui:{slotsUsed:{},pins:[],fx:[],exh:d.exhaustion||0,goals:'',treasure:'',notes:'',favs:[]}};
+}
+async function importFiles(files){
+  const rep=[];
+  for(const f of files){ try{ const c=importLss(JSON.parse(await f.text())); chars.push(c); C=c; rep.push('✔ '+(c.d.name?.value||f.name)); }catch(e){ rep.push('✖ '+f.name+': '+e.message); } }
+  save(); start(); toast('<b>Импорт</b>'+rep.join('<br>'));
+  if(C) showReport();
+}
+async function loadDemos(){ for(const n of ['kyle','solaria','roggar']){ try{ const r=await fetch('примеры/'+n+'.json'); if(r.ok){ const c=importLss(await r.json()); chars.push(c); C=c; } }catch(e){} } C=chars[0]; save(); start(); }
+function newChar(){
+  const name=prompt('Имя персонажа','Новый герой'); if(!name) return;
+  const d={name:{value:name},info:{charClass:{value:'',id:''},level:{value:1},race:{value:'',id:''},background:{value:'',id:''},experience:{value:0},alignment:{value:''}},subInfo:{},stats:Object.fromEntries(AB.map(a=>[a,{score:10}])),saves:{},skills:{},vitality:{'hp-max':{value:8},'hp-current':{value:8},'hp-temp':{value:0},ac:{value:'10+[DEX]'},'hit-die':{value:'d8'}},bonuses:[],weaponsList:[],text:{},coins:{},resources:{},spellsInfo:{base:{code:''}}};
+  const c={id:'c'+Date.now(),lss:{jsonType:'character',version:'2',spells:{prepared:[],book:[],granted:[]},data:''},d,ui:{slotsUsed:{},pins:[],fx:[],exh:0,goals:'',treasure:'',notes:'',favs:[]}};
+  chars.push(c); C=c; save(); start(); closeSheet(); go('char');
+}
+
+/* ================= вычисления ================= */
+const lvl=()=>+(C.d.info?.level?.value||1);
+const prof=()=>+(C.d.proficiency||Math.ceil(lvl()/4)+1);
+const B=()=>(C.d.bonuses||[]).filter(b=>!b.disabled);
+function score(a){ let s=+(C.d.stats?.[a]?.score||10); B().filter(b=>b.target==='stat.'+a+'.score').forEach(b=>{ if(b.mode==='add') s+=+(b.value??evalX(b.expr)); if(b.mode==='set') s=+b.value; }); return s; }
+const mod=a=>Math.floor((score(a)-10)/2);
+const sg=n=>(n>=0?'+':'')+n;
+function evalX(x){ if(x==null||x==='') return 0; if(typeof x==='number') return x;
+  let s=String(x).replace(/\[(STR|DEX|CON|INT|WIS|CHA)\]/g,(m,a)=>'('+mod(a.toLowerCase())+')').replace(/\[PROF\]/g,'('+prof()+')').replace(/\[LVL\]/g,'('+lvl()+')');
+  if(!/^[\d\s+\-*/().]+$/.test(s)) return 0; try{ return Math.floor(Function('return '+s)()); }catch(e){ return 0; } }
+function dice(x){ // "1d4+[DEX]" -> "1d4+2"
+  let s=String(x||'').replace(/\[(STR|DEX|CON|INT|WIS|CHA)\]/g,(m,a)=>mod(a.toLowerCase())).replace(/\[PROF\]/g,prof()).replace(/\[LVL\]/g,lvl());
+  s=s.replace(/\+\s*-/g,'-').replace(/\s/g,'');
+  const m=s.match(/^(\d*d\d+)((?:[+\-]\d+)*)$/); if(m){ const add=(m[2].match(/[+\-]\d+/g)||[]).reduce((a,b)=>a+ +b,0); return m[1]+(add?sg(add):''); }
+  return s; }
+function bsum(t){ return B().filter(b=>b.target===t&&b.mode==='add').reduce((a,b)=>a+ +(b.value??evalX(b.expr)),0); }
+function bset(t){ const x=B().filter(b=>b.target===t&&b.mode==='set'); return x.length?+(x[x.length-1].value??evalX(x[x.length-1].expr)):null; }
+function profLv(t,base){ let p=+(base===true?1:base||0); B().filter(b=>b.target===t&&b.mode==='upgrade').forEach(b=>p=Math.max(p,+b.value)); return p; }
+const saveP=a=>profLv('prof.save.'+a,C.d.saves?.[a]?.isProf);
+const saveV=a=>mod(a)+(saveP(a)?prof():0)+bsum('save.'+a);
+const skillP=k=>profLv('prof.skill.'+k,C.d.skills?.[k]?.isProf);
+const skillV=k=>mod(SKILLS[k][1])+skillP(k)*prof()+bsum('skill.'+k);
+const init=()=>mod('dex')+bsum('initiative');
+function ac(){ const v=C.d.vitality?.ac?.value; return evalX(v===''||v==null?'10+[DEX]':v)+bsum('ac'); }
+const speed=()=>bset('speed.walk')??+(C.d.vitality?.speed?.value||30);
+const hpMax=()=>+(C.d.vitality?.['hp-max']?.value||0)+bsum('hp.max');
+function hp(){ const v=C.d.vitality?.['hp-current']?.value; return v==null||v===''?hpMax():+v; }
+const cls=()=>C.d.info?.charClass?.id||'';
+const spellAb=()=>C.d.spellsInfo?.base?.code||({wizard:'int',cleric:'wis',druid:'wis',ranger:'wis',paladin:'cha',bard:'cha',sorcerer:'cha',warlock:'cha'})[cls()]||'';
+function slots(){ const r={}; for(let i=1;i<=9;i++){ const v=bset('spellSlot.'+i); if(v) r[i]=v; } return r; }
+let CAT={}; // полный каталог заклинаний: id -> объект в формате LSS
+const SCH={abj:'Ограждение',con:'Вызов',div:'Прорицание',enc:'Очарование',evo:'Воплощение',ill:'Иллюзия',nec:'Некромантия',trs:'Преобразование'};
+const DT={fire:'огонь',cold:'холод',acid:'кислота',lightning:'молния',thunder:'звук',poison:'яд',necrotic:'некротика',radiant:'излучение',force:'силовое поле',psychic:'психика',bludgeoning:'дробящий',piercing:'колющий',slashing:'рубящий',healing:'лечение',temphp:'врем. хиты'};
+const ACT={action:'Действие',bonus:'Бонусное действие',reaction:'Реакция',minute:'мин.',hour:'ч.',special:'особое'};
+const DUR={inst:'мгновенно',round:'раунд',minute:'мин.',hour:'ч.',day:'дн.',perm:'пока не рассеется',spec:'особая',disp:'пока не рассеется',month:'мес.',year:'г.'};
+function fmtRange(r){ if(!r) return ''; const u=r.units; if(u==='self') return 'на себя'; if(u==='touch') return 'касание'; if(u==='any') return 'любая'; if(u==='spec') return 'особая'; if(u==='mi') return r.value+' миль'; return r.value?r.value+' фт':''; }
+function fmtAct(a){ if(!a) return ''; const t=ACT[a.type]||a.type||''; return (a.type==='minute'||a.type==='hour')?(a.cost||1)+' '+t:t; }
+function fmtDur(d){ if(!d) return ''; const t=DUR[d.units]||d.units||''; return d.value?d.value+' '+t:t; }
+function fromLss(o){ const y=o.system||{}, nm=String(o.name||''), m=nm.match(/^(.*?)\s*\[(.*)\]\s*$/);
+  const parts=y.damage?.parts||[], heal=y.actionType==='heal'||parts.some(p=>p[1]==='healing');
+  const kind=(y.actionType==='rsak'||y.actionType==='msak')?'atk':y.actionType==='save'?'save':heal?'heal':'util';
+  const dmg=parts.map(p=>p[0]).filter(Boolean).join(' + ');
+  return {id:o._id,n:m?m[1]:nm,en:m?m[2]:'',l:+y.level||0,sch:SCH[y.school]||'',t:fmtAct(y.activation),r:fmtRange(y.range),d:fmtDur(y.duration),c:y.components?.concentration?1:0,rit:y.components?.ritual?1:0,
+    comp:[y.components?.vocal?'В':'',y.components?.somatic?'С':'',y.components?.material?'М':''].filter(Boolean).join(', ')+(y.materials?.value?' ('+y.materials.value+')':''),
+    kind,save:y.save?.ability||'',dmg:dmg.replace(/\s*\+\s*@mod/g,'+MOD'),dt:parts.map(p=>DT[p[1]]||p[1]||'').filter(Boolean).join(', '),scale:y.scaling?.mode==='cantrip'&&!!dmg,up:y.scaling?.mode==='level'?y.scaling.formula:'',
+    html:y.description?.value||'',cls:o.classes||[],src:(y.source?.book||'')+(y.source?.rules?' '+y.source.rules:''),
+    eff:kind==='util'?(fmtDur(y.duration)||'—'):''}; }
+function spell(id){ const o=CAT[id]; if(o) return fromLss(o); const k=String(id).slice(-4); const s=SP[k]; if(s) return {...s,id}; const cu=(C?.ui?.custom||[]).find(x=>x.id===id); if(cu) return {id,n:cu.n,l:cu.l,kind:'util',eff:'своё',txt:cu.txt||'Своё заклинание.'};
+  return {id,n:'Заклинание не найдено',l:'?',unknown:1,kind:'util',eff:'?',txt:'Номер '+id+' не найден в справочнике LSS. Вероятно, это homebrew-заклинание, созданное на LSS вручную: его текст в JSON не сохраняется.'}; }
+
+/* ================= рендер ================= */
+function start(){
+  if(!C){ C=chars.find(c=>c.id===curId)||chars[0]||null; }
+  $('welcome').classList.toggle('hidden',!!C); $('app').classList.toggle('hidden',!C);
+  if(!C){ fetch('примеры/kyle.json',{method:'HEAD'}).then(r=>{ if(r.ok) $('demoBtn').classList.remove('hidden'); }).catch(()=>{}); return; }
+  render();
+}
+function render(){ renderHeader(); renderFight(); renderSkills(); renderMagic(); renderFeats(); renderItems(); renderChar(); applyCollapse(); }
+function renderHeader(){
+  const d=C.d, name=d.name?.value||'Без имени';
+  $('avatar').textContent=name.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  $('hName').textContent=name;
+  $('hSub').textContent=[d.info?.race?.value,[d.info?.charClass?.value,d.info?.charSubclass?.value].filter(Boolean).join(' · ')].filter(Boolean).join(' — ');
+  const L=lvl(), xp=+(d.info?.experience?.value||0), nx=XP[L]||XP[19], pv=XP[L-1]||0;
+  $('hLvl').textContent=L+' уровень'; $('hXp').textContent=xp+' / '+nx; $('hXpFill').style.width=Math.min(100,Math.max(0,(xp-pv)/(nx-pv)*100))+'%';
+  $('hAc').textContent=ac(); $('hInit').textContent=sg(init()); $('hSpeed').textContent=speed();
+  const h=hp(), t=+(d.vitality?.['hp-temp']?.value||0);
+  $('hHp').textContent=h+'/'+hpMax(); $('hTemp').textContent=t?'+'+t+' врем.':''; $('hpBox').classList.toggle('zero',h===0);
+}
+function H(title,extra=''){ return '<h2 data-k="'+esc(title)+'"><span class="chev">▾</span>'+esc(title)+extra+'</h2>'; }
+function sec(title,html,extra=''){ return H(title,extra)+'<div class="sec">'+html+'</div>'; }
+
+function weaponRows(){
+  const W=C.d.weaponsList||[]; if(!W.length) return '<div class="empty">Оружия нет</div>';
+  return W.map(w=>{ const a=w.ability||'str', m=mod(a), p=w.isProf?prof():0, atk=m+p+bsum('attack.weapon');
+    const dm=dice(w.dmg?.value);
+    return '<div class="attack" onclick="this.classList.toggle(\'open\')"><button class="name"><b>'+esc(w.name?.value||'Оружие')+'</b><small>'+esc(w.notes?.value||'')+'</small></button><div class="val">'+sg(atk)+'</div><div class="val dmg">'+esc(dm||'—')+'<small>'+esc((w.dmgType?.value||'').toLowerCase())+'</small></div><div class="why"><b>Атака '+sg(atk)+'</b> = '+AB_RU[a]+' '+sg(m)+(p?' + бонус владения +'+p:' (нет владения)')+'<br><b>Урон</b> '+esc(w.dmg?.value||'')+' → '+esc(dm)+'</div></div>'; }).join('');
+}
+function spellRow(s,opts={}){
+  const ab=spellAb(), dc=8+prof()+(ab?mod(ab):0), at=prof()+(ab?mod(ab):0);
+  const marks=(s.c?'<span class="mk c">К</span>':'')+(s.rit?'<span class="mk r">Р</span>':'');
+  let v1='—',v2=s.eff||'',cl1='val util',cl2='val dmg util';
+  if(s.kind==='atk'){ v1=sg(at); cl1='val'; }
+  if(s.kind==='save'){ v1='Сл '+dc+'<small>'+AB_SH[s.save]+'</small>'; cl1='val sv'; }
+  let dm=s.dmg; if(dm&&s.scale){ const L=lvl(), n=L>=17?4:L>=11?3:L>=5?2:1; dm=dm.replace(/^1/,n); }
+  if(dm){ dm=dm.replace(/\+MOD/g,(ab?sg(mod(ab)):'')); v2=esc(dm)+'<small>'+esc(s.dt||'')+'</small>'; cl2='val dmg'+(s.kind==='heal'?' heal':''); }
+  if(s.kind==='heal'&&v1==='—'){ v1='лечение'; } else if(s.eff){ v2=esc(s.eff)+'<small>'+(s.html?'длительность':'без урона')+'</small>'; }
+  const pin=opts.pin?'<span class="pin'+(opts.pinned?' on':'')+'" data-pin="'+s.id+'" title="Закрепить вне лимита">📎</span>':'';
+  const prep=opts.prep!=null?'<span class="prep'+(opts.prep?' on':'')+'" data-prep="'+s.id+'" title="Подготовлено"></span>':'';
+  const sub=opts.sub||[s.r,s.t,s.d].filter(Boolean).join(' · ');
+  const why=(s.kind==='atk'?'<b>Атака '+sg(at)+'</b> = '+AB_RU[ab]+' '+sg(mod(ab))+' + бонус владения +'+prof()+'<br>':'')+(s.kind==='save'?'<b>Сл '+dc+'</b> = 8 + '+AB_RU[ab]+' '+sg(mod(ab))+' + бонус владения +'+prof()+' · спасбросок '+AB_RU[s.save]+'<br>':'')+'<span class="muted">'+[s.l===0?'Заговор':s.l?s.l+' круг':'',s.sch,s.t,s.r,s.d,s.comp?'Компоненты: '+s.comp:''].filter(Boolean).map(esc).join(' · ')+'</span><br>'+(s.html?'<div class="desc">'+s.html+'</div>':esc(s.txt||''))+(s.up?'<br>+'+esc(s.up)+' за каждый круг ячейки выше '+s.l+'-го':'')+(s.rit?'<br><b>Ритуал:</b> +10 минут, ячейка не тратится':'')+(s.en?'<br><span class="muted">'+esc(s.en)+(s.src?' · '+esc(s.src):'')+'</span>':'');
+  return '<div class="attack'+(s.unknown?' unknown':'')+'" onclick="this.classList.toggle(\'open\')"><button class="name"><b>'+prep+esc(s.n)+marks+pin+'</b><small>'+esc(sub)+'</small></button><div class="'+cl1+'">'+v1+'</div><div class="'+cl2+'">'+v2+'</div><div class="why">'+why+'</div></div>';
+}
+function spellState(){
+  const S=C.lss.spells||{}, granted=(S.granted||[]), gIds=granted.map(g=>g.id), pins=C.ui.pins;
+  const prepared=(S.prepared||[]).map(spell), book=(S.book||[]).map(spell);
+  const all=[...new Map([...prepared,...book,...gIds.map(spell)].map(s=>[s.id,s])).values()];
+  const isPinned=id=>gIds.includes(id)||pins.includes(id);
+  const prepIds=new Set(S.prepared||[]);
+  const cantrips=all.filter(s=>s.l===0&&(prepIds.has(s.id)||gIds.includes(s.id)));
+  const leveled=all.filter(s=>s.l!==0&&(prepIds.has(s.id)||isPinned(s.id)));
+  const counted=leveled.filter(s=>!isPinned(s.id)&&prepIds.has(s.id)).length;
+  const lim=PREPARED[cls()]?.[lvl()-1]??null;
+  const cCount=cantrips.filter(s=>!gIds.includes(s.id)).length, cLim=cantripLimit(cls(),lvl());
+  return {all,cantrips,leveled,counted,lim,cCount,cLim,isPinned,gIds,granted,prepIds,book};
+}
+function grantedSrc(st,id){ const g=st.granted.find(x=>x.id===id); if(!g) return 'закреплено вручную'; if(g.source==='manual') return 'закреплено вручную'; const m=String(g.source).replace(/^srd-2024:/,''); return 'от: '+m; }
+function slotRows(){
+  const sl=slots(); const ks=Object.keys(sl); if(!ks.length) return '<div class="empty">Ячеек нет</div>';
+  return ks.map(k=>{ const used=C.ui.slotsUsed[k]||0; let dots=''; for(let i=0;i<sl[k];i++) dots+='<button class="dot'+(i<used?' used':'')+'" onclick="slotTap('+k+','+i+')"></button>'; return '<div class="card slots"><span class="lv"><b>'+k+'</b> круг</span>'+dots+'</div>'; }).join('');
+}
+function slotTap(k,i){ const u=C.ui.slotsUsed[k]||0; C.ui.slotsUsed[k]=i<u?i:i+1; save(); renderFight(); renderMagic(); applyCollapse(); }
+const rmax=r=>r.max!=null&&r.max!==''?+r.max:evalX(r.maxExpr);
+function resRows(){
+  const R=Object.values(C.d.resources||{}).filter(r=>!r.isDeleted); if(!R.length) return '<div class="empty">Ресурсов нет</div>';
+  return R.map(r=>'<div class="card res"><span class="rest" title="'+(r.isShortRest?'Короткий':'Долгий')+' отдых">'+(r.isShortRest?'☀':'☾')+'</span><div class="t"><b>'+esc(r.name)+'</b><small>'+(r.isShortRest?'короткий отдых':'долгий отдых')+'</small></div><button class="pm" onclick="resStep(\''+r.id+'\',-1)">−</button><span class="count">'+(r.current??rmax(r))+'/'+rmax(r)+'</span><button class="pm" onclick="resStep(\''+r.id+'\',1)">+</button></div>').join('');
+}
+function resStep(id,d){ const r=C.d.resources[id]; r.current=Math.max(0,Math.min(rmax(r),+(r.current??rmax(r))+d)); save(); renderFight(); renderFeats(); applyCollapse(); }
+function fxRows(){
+  let h=(C.ui.fx||[]).map((f,i)=>'<div class="card fx '+f[2]+'"><div class="t"><b>'+esc(f[0])+'</b><small>'+esc(f[1])+'</small></div><button class="x" onclick="C.ui.fx.splice('+i+',1);save();renderFight();applyCollapse()">✕</button></div>').join('');
+  const e=C.ui.exh||0; if(e) h+='<div class="card fx cond"><div class="t"><b>Истощение '+e+'</b><small>−'+2*e+' к каждому к20 · скорость −'+5*e+' фт</small></div><button class="pm" onclick="exh(-1)">−</button><button class="pm" onclick="exh(1)">+</button></div>';
+  return h+'<button class="addbtn" onclick="openFx()">+ добавить состояние или эффект</button>';
+}
+function exh(d){ C.ui.exh=Math.max(0,Math.min(6,(C.ui.exh||0)+d)); save(); renderFight(); applyCollapse(); }
+
+function renderFight(){
+  const st=spellState();
+  let h=sec('Состояния и эффекты',fxRows());
+  h+=sec('Оружие',weaponRows(),' <span class="cnt">'+(C.d.weaponsList||[]).length+'</span>');
+  if(st.cantrips.length) h+=sec('Заговоры',st.cantrips.map(s=>spellRow(s)).join(''),' <span class="cnt">'+st.cantrips.length+'</span>');
+  if(st.leveled.length||st.lim){
+    const lim=st.lim?'<div class="limit'+(st.counted>st.lim?' over':'')+'"><span>Подготовлено <b>'+st.counted+' / '+st.lim+'</b></span><span class="muted">📎 вне лимита: '+st.leveled.filter(s=>st.isPinned(s.id)).length+'</span></div>':'';
+    const legend='<div class="legend"><span class="mk c">К</span> концентрация &nbsp;<span class="mk r">Р</span> ритуал &nbsp;📎 закреплено</div>';
+    const byL={}; st.leveled.forEach(s=>(byL[s.l]=byL[s.l]||[]).push(s));
+    const sl=slots();
+    const body=Object.keys(byL).sort().map(L=>{ const used=C.ui.slotsUsed[L]||0, n=sl[L]||0; return '<div class="lvl-h">'+(L==='?'?'Круг неизвестен':L+' круг')+(n?' · ячейки <span class="mini">'+'●'.repeat(n-used)+'○'.repeat(used)+'</span>':'')+'</div>'+byL[L].map(s=>spellRow(s,{pin:1,pinned:st.isPinned(s.id),sub:st.isPinned(s.id)?grantedSrc(st,s.id):null})).join(''); }).join('');
+    h+=sec('Заклинания',legend+lim+body,' <span class="cnt">'+st.leveled.length+'</span>');
+  }
+  if(Object.keys(slots()).length){ const ab=spellAb(); h+=sec('Ячейки · Сл '+(8+prof()+mod(ab))+' · атака '+sg(prof()+mod(ab)),slotRows()); }
+  h+=sec('Ресурсы',resRows(),' <span class="cnt">'+Object.values(C.d.resources||{}).filter(r=>!r.isDeleted).length+'</span>');
+  h+=sec('Спасброски','<div class="grid3">'+AB.map(a=>'<div class="chk'+(saveP(a)?' p':'')+'">'+AB_MID[a]+' <b>'+sg(saveV(a))+'</b></div>').join('')+'</div>');
+  $('tab-fight').innerHTML=h;
+}
+function renderSkills(){
+  let h='';
+  AB.forEach(a=>{
+    const sk=Object.keys(SKILLS).filter(k=>SKILLS[k][1]===a);
+    h+='<div class="card ability"><div class="hd"><b>'+AB_RU[a]+'</b><span class="sc">'+score(a)+'<small>'+sg(mod(a))+'</small></span></div>'+
+      '<div class="pair"><div class="chk">Проверка <b>'+sg(mod(a))+'</b></div><div class="chk'+(saveP(a)?' p':'')+'">Спасбросок <b>'+sg(saveV(a))+'</b></div></div>'+
+      sk.map(k=>{const p=skillP(k); return '<div class="skill p'+p+'"><span><span class="pdot"></span>'+SKILLS[k][0]+'</span><b>'+sg(skillV(k))+'</b></div>';}).join('')+'</div>';
+  });
+  const pp=10+skillV('perception'), pi=10+skillV('investigation'), ps=10+skillV('insight');
+  h=sec('Характеристики и навыки','<div class="legend"><span class="pdot"></span>нет &nbsp; <span class="p1"><span class="pdot"></span></span>владение &nbsp; <span class="p2"><span class="pdot"></span></span>экспертность</div>'+h)+
+    sec('Пассивные чувства','<div class="grid3"><div class="chk">Восприятие <b>'+pp+'</b></div><div class="chk">Анализ <b>'+pi+'</b></div><div class="chk">Проница­тельность <b>'+ps+'</b></div></div>'+(C.d.vitality?.darkvision?.value?'<div class="empty">Тёмное зрение '+C.d.vitality.darkvision.value+' фт</div>':''))+
+    sec('Владения и языки',doc(C.d.text?.prof));
+  $('tab-skills').innerHTML=h;
+}
+function renderMagic(){
+  const ab=spellAb(); const st=spellState();
+  if(!ab && !st.all.length){ $('tab-magic').innerHTML='<div class="empty" style="padding:40px 10px;text-align:center">У этого персонажа нет заклинаний.<br><br><button class="btn" onclick="addCustomSpell()">+ своё заклинание</button></div>'; return; }
+  const m=mod(ab), dc=8+prof()+m, at=prof()+m;
+  let h='<div class="spellhead" style="margin-top:12px"><div class="tile"><b>'+(AB_RU[ab]||'—')+'</b><small>Базовая характеристика</small><em>модификатор '+sg(m)+'</em></div><div class="tile"><b>'+dc+'</b><small>Сл спасброска</small><em>8 + '+m+' + '+prof()+'</em></div><div class="tile"><b>'+sg(at)+'</b><small>Бонус атаки</small><em>'+m+' + '+prof()+'</em></div></div>';
+  h+=sec('Ячейки',slotRows());
+  const cl=st.cLim?' <span class="cnt">'+st.cCount+' / '+st.cLim+'</span>':'';
+  const allC=st.all.filter(s=>s.l===0);
+  h+=sec('Заговоры',allC.map(s=>spellRow(s)).join('')||'<div class="empty">Нет</div>',cl);
+  const lv=st.all.filter(s=>s.l!==0); const byL={}; lv.forEach(s=>(byL[s.l]=byL[s.l]||[]).push(s));
+  const lim=st.lim?'<div class="limit'+(st.counted>st.lim?' over':'')+'"><span>Подготовлено <b>'+st.counted+' / '+st.lim+'</b></span><span class="muted">кружок — подготовить, 📎 — вне лимита</span></div>':'';
+  const body=Object.keys(byL).sort().map(L=>'<div class="lvl-h">'+(L==='?'?'Круг неизвестен':L+' круг')+'</div>'+byL[L].map(s=>spellRow(s,{pin:1,pinned:st.isPinned(s.id),prep:st.prepIds.has(s.id)||st.isPinned(s.id),sub:st.gIds.includes(s.id)?grantedSrc(st,s.id):null})).join('')).join('');
+  h+=sec(cls()==='wizard'?'Книга заклинаний':'Заклинания',lim+body+'<button class="addbtn" onclick="openPicker()">+ добавить из справочника</button><button class="addbtn" onclick="addCustomSpell()">+ своё заклинание</button>',' <span class="cnt">'+lv.length+'</span>');
+  $('tab-magic').innerHTML=h;
+}
+let PK={q:'',l:'all',all:false};
+function openPicker(){ openSheet('<h3>Справочник заклинаний <button class="muted" onclick="closeSheet()">готово</button></h3><input id="pq" placeholder="название по-русски или по-английски" style="width:100%" value="'+esc(PK.q)+'" oninput="PK.q=this.value;pickList()"><div class="quick" style="margin:8px 0">'+['all',0,1,2,3,4,5,6,7,8,9].map(l=>'<button data-l="'+l+'" onclick="PK.l=\''+l+'\';pickList()">'+(l==='all'?'Все':l===0?'Заг.':l)+'</button>').join('')+'</div><label class="muted" style="font-size:12px"><input type="checkbox" '+(PK.all?'checked':'')+' onchange="PK.all=this.checked;pickList()" style="vertical-align:-2px"> все классы (не только '+(CLASS_RU[cls()]||'мой класс')+')</label><div id="plist" class="pick" style="margin-top:6px"></div>'); pickList(); }
+function pickList(){ const S=C.lss.spells=C.lss.spells||{}; const have=new Set([...(S.prepared||[]),...(S.book||[])]); const q=PK.q.trim().toLowerCase();
+  document.querySelectorAll('[data-l]').forEach(b=>b.style.borderColor=b.dataset.l===String(PK.l)?'var(--accent)':'');
+  let L=Object.values(CAT).map(fromLss).filter(s=>(PK.all||!cls()||s.cls.includes(cls()))&&(PK.l==='all'||s.l==+PK.l)&&(!q||(s.n+' '+s.en).toLowerCase().includes(q))).sort((a,b)=>a.l-b.l||a.n.localeCompare(b.n,'ru'));
+  $('plist').innerHTML=L.slice(0,150).map(s=>'<button onclick="togglePick(\''+s.id+'\')" style="'+(have.has(s.id)?'background:var(--accent-soft)':'')+'"><b>'+(have.has(s.id)?'✔ ':'')+esc(s.n)+(s.c?' <span class="mk c">К</span>':'')+(s.rit?' <span class="mk r">Р</span>':'')+'</b><small>'+(s.l?s.l+' круг':'заговор')+' · '+esc(s.sch)+' · '+esc(s.en)+(s.src.startsWith('PHB')?' · Книга игрока':'')+'</small></button>').join('')+(L.length>150?'<div class="empty">Показаны первые 150 из '+L.length+' — уточните поиск</div>':'')+(L.length?'':'<div class="empty">Ничего не найдено</div>'); }
+function togglePick(id){ const S=C.lss.spells; S.prepared=S.prepared||[]; S.book=S.book||[]; const i=S.prepared.indexOf(id);
+  if(i<0){ S.prepared.push(id); if(cls()==='wizard'&&!S.book.includes(id)) S.book.push(id); } else { S.prepared.splice(i,1); const j=S.book.indexOf(id); if(j>=0) S.book.splice(j,1); }
+  save(); renderFight(); renderMagic(); applyCollapse(); pickList(); }
+function addCustomSpell(){ const n=prompt('Название заклинания'); if(!n) return; const l=+prompt('Круг (0 — заговор)','1')||0; const id='custom'+Date.now().toString(16); SP[id.slice(-4)]={n,l,kind:'util',eff:'своё',txt:'Своё заклинание — описание можно дополнить.'}; C.ui.custom=(C.ui.custom||[]); C.ui.custom.push({id,n,l}); const S=C.lss.spells=C.lss.spells||{}; (S.prepared=S.prepared||[]).push(id); if(cls()==='wizard') (S.book=S.book||[]).push(id); save(); render(); }
+
+/* текстовые блоки TipTap */
+function inl(n){ if(n.type==='text'){ let t=esc(n.text); (n.marks||[]).forEach(m=>{ if(m.type==='bold') t='<b>'+t+'</b>'; if(m.type==='italic') t='<i>'+t+'</i>'; if(m.type==='link'){ const k=(m.attrs?.href||'').split('/').filter(Boolean).pop(); t='<span class="gl" data-g="'+esc(k)+'" data-t="'+esc(n.text)+'">'+t+'</span>'; } }); return t; } if(n.type==='hardBreak') return '<br>'; return (n.content||[]).map(inl).join(''); }
+function plain(n){ return n.type==='text'?n.text:(n.content||[]).map(plain).join(n.type==='paragraph'?' ':' '); }
+function tagOf(a){ const s=(a.source||'')+''; if(/race|species|origin/.test(s)) return 'species'; if(/class/.test(s)) return 'class'; if(/feat/.test(s)) return 'feat'; if(/background/.test(s)) return 'bg'; return ''; }
+function node(n){
+  if(n.type==='paragraph') return '<p>'+inl(n)+'</p>';
+  if(n.type==='spoiler'){ const sum=n.content?.find(c=>c.type==='spoilerSummary'), con=n.content?.find(c=>c.type==='spoilerContent'); const body=(con?.content||[]).map(node).join('');
+    const p=plain(con||{}).trim(); const short=(p.match(/^.{10,120}?[.!?](\s|$)/)||[p.slice(0,100)])[0];
+    const lab=n.attrs?.sourceLabel; return '<div class="card blk"><button class="head" onclick="this.parentElement.classList.toggle(\'open\')"><span class="arrow">›</span><span class="ttl"><b>'+inl(sum||{})+'</b><small>'+esc(short)+'</small></span>'+(lab?'<span class="tag '+tagOf(n.attrs)+'">'+esc(lab)+'</span>':'')+'</button><div class="body">'+(body||'<p class="muted">—</p>')+'</div></div>'; }
+  if(n.type==='resource'){ const r=C.d.resources?.[n.attrs?.id]; if(!r) return ''; return '<div class="card res"><span class="rest">'+(r.isShortRest?'☀':'☾')+'</span><div class="t"><b>'+esc(r.name)+'</b></div><button class="pm" onclick="resStep(\''+r.id+'\',-1)">−</button><span class="count">'+(r.current??rmax(r))+'/'+rmax(r)+'</span><button class="pm" onclick="resStep(\''+r.id+'\',1)">+</button></div>'; }
+  if(n.type==='bulletList'||n.type==='orderedList') return '<ul>'+(n.content||[]).map(li=>'<li>'+(li.content||[]).map(node).join('')+'</li>').join('')+'</ul>';
+  if(n.type==='heading') return '<p><b>'+inl(n)+'</b></p>';
+  return (n.content||[]).map(node).join('');
+}
+function doc(t){ const d=t?.value?.data; if(!d||!d.content?.length) return '<div class="empty">Пусто</div>'; const hasBlocks=d.content.some(c=>c.type==='spoiler'||c.type==='resource'); return hasBlocks?d.content.map(node).join(''):'<div class="card textcard">'+d.content.map(node).join('')+'</div>'; }
+function textOf(t){ const d=t?.value?.data; return d?d.content.map(node).join(''):''; }
+
+function renderFeats(){
+  const T=C.d.text||{};
+  $('tab-feats').innerHTML=sec('Умения и способности',doc(T.traits))+sec('Черты',doc(T.feats))+sec('Дополнительные способности',doc(T.features));
+}
+function renderItems(){
+  const co=C.d.coins||{}; const tot=COIN_ORDER.reduce((a,k)=>a+(+co[k]?.value||0)*COIN[k][1],0);
+  let h=sec('Монеты','<div class="coins">'+COIN_ORDER.slice().reverse().map(k=>'<button class="coin '+k+'" onclick="openCoins(\''+k+'\')"><b>'+(+co[k]?.value||0)+'</b><small>'+COIN[k][0]+'</small></button>').join('')+'</div><div class="total"><span>Всего ≈ '+(tot/100).toLocaleString('ru')+' зм</span><span>нажмите на монету: добавить, потратить, обменять</span></div>');
+  h+=sec('Снаряжение',doc(C.d.text?.equipment));
+  const att=(C.d.attunementsList||[]).filter(a=>a.value);
+  h+=sec('Настройка на предметы',att.length?att.map(a=>'<div class="card res"><div class="t"><b>'+esc(a.value)+'</b></div>'+(a.checked?'✔':'')+'</div>').join(''):'<div class="empty">Нет предметов с настройкой (максимум 3)</div>');
+  h+=sec('Сокровища',treasureRows(),' <span class="cnt">'+(C.ui.loot||[]).length+'</span>');
+  $('tab-items').innerHTML=h;
+}
+function money(cp){ const g=Math.floor(cp/100), r=cp%100; return (g?g+' зм':'')+(r>=10?' '+Math.floor(r/10)+' см':'')+(r%10?' '+r%10+' мм':'')||'0 зм'; }
+function treasureRows(){ const L=C.ui.loot=C.ui.loot||[]; const tot=L.reduce((a,x)=>a+Math.round((+x.price||0)*100)*(+x.qty||1),0);
+  return L.map((x,i)=>'<div class="card res"><div class="t"><b>'+esc(x.n)+(+x.qty>1?' ×'+x.qty:'')+'</b><small>'+(x.price?'цена '+esc(x.price)+' зм'+(+x.qty>1?' за шт.':''):'цена неизвестна')+(x.note?' · '+esc(x.note):'')+'</small></div><button class="btn" onclick="editLoot('+i+')">✎</button><button class="btn pri" onclick="sellLoot('+i+')">Продать</button></div>').join('')+
+  (L.length?'<div class="total"><span>Итого по ценам мастера: '+money(tot)+'</span></div>':'<div class="empty">Нашли трофеи? Запишите их и цену, которую назвал мастер.</div>')+'<button class="addbtn" onclick="editLoot(-1)">+ добавить сокровище</button>'+(C.ui.treasure?'<div class="lvl-h">Старые заметки</div>'+editable('treasure',''):''); }
+function editLoot(i){ const x=i>=0?C.ui.loot[i]:{n:'',qty:1,price:'',note:''};
+  openSheet('<h3>'+(i>=0?'Сокровище':'Новое сокровище')+' <button class="muted" onclick="closeSheet()">отмена</button></h3><div class="kv" style="padding:0"><span>Название</span><input id="ln" value="'+esc(x.n)+'" placeholder="Серебряный кубок"><span>Кол-во</span><input id="lq" type="number" inputmode="numeric" value="'+esc(x.qty)+'"><span>Цена, зм</span><input id="lp" type="number" inputmode="decimal" step="0.01" value="'+esc(x.price)+'" placeholder="за штуку, 0.5 = 5 см"><span>Заметка</span><input id="lt" value="'+esc(x.note)+'" placeholder="логово гоблинов"></div><div class="grid2" style="margin-top:12px">'+(i>=0?'<button class="btn danger" onclick="C.ui.loot.splice('+i+',1);save();renderItems();applyCollapse();closeSheet()">Удалить</button>':'<span></span>')+'<button class="btn pri" onclick="saveLoot('+i+')">Сохранить</button></div>'); setTimeout(()=>$('ln').focus(),100); }
+function saveLoot(i){ const x={n:$('ln').value.trim()||'Сокровище',qty:Math.max(1,+$('lq').value||1),price:$('lp').value,note:$('lt').value.trim()}; C.ui.loot=C.ui.loot||[]; i>=0?C.ui.loot[i]=x:C.ui.loot.push(x); save(); renderItems(); applyCollapse(); closeSheet(); }
+function sellLoot(i){ const x=C.ui.loot[i]; window._sell={i,qty:+x.qty||1,price:+x.price||0}; sellSheet(); }
+function sellSheet(){ const S=window._sell, x=C.ui.loot[S.i]; const tot=Math.round(S.price*100)*S.qty;
+  openSheet('<h3>Продать: '+esc(x.n)+' <button class="muted" onclick="closeSheet()">отмена</button></h3>'+(x.qty>1?'<div class="row" style="justify-content:center">Сколько: <button class="pm" onclick="_sell.qty=Math.max(1,_sell.qty-1);sellSheet()">−</button><span class="count">'+S.qty+' из '+x.qty+'</span><button class="pm" onclick="_sell.qty=Math.min('+x.qty+',_sell.qty+1);sellSheet()">+</button></div>':'')+
+  '<div class="lvl-h">Цена за штуку, зм (мастер: '+(x.price||'—')+')</div><div class="row"><button class="pm" onclick="_sell.price=Math.max(0,+(_sell.price-1).toFixed(2));sellSheet()">−1</button><input class="num" style="margin:0" type="number" inputmode="decimal" step="0.01" value="'+S.price+'" onchange="_sell.price=+this.value||0;sellSheet()"><button class="pm" onclick="_sell.price=+(_sell.price+1).toFixed(2);sellSheet()">+1</button></div><div class="quick" style="margin-top:8px">'+[-10,-5,5,10,25].map(p=>'<button onclick="_sell.price=Math.max(0,+(_sell.price*(1+'+p+'/100)).toFixed(2));sellSheet()">'+(p>0?'+':'')+p+'%</button>').join('')+'</div>'+
+  '<div class="bignum" style="font-size:26px;margin:12px 0;color:var(--heal)">+ '+money(tot)+'</div><button class="big h" style="width:100%" onclick="doSell()">Продать и положить в кошелёк</button><div class="note">Поторговались удачно — поднимите цену кнопками или впишите свою.</div>'); }
+function doSell(){ const S=window._sell, x=C.ui.loot[S.i]; let cp=Math.round(S.price*100)*S.qty; const co=C.d.coins=C.d.coins||{};
+  const g=Math.floor(cp/100); cp-=g*100; const sv=Math.floor(cp/10); cp-=sv*10; if(g) co.gp={value:(+co.gp?.value||0)+g}; if(sv) co.sp={value:(+co.sp?.value||0)+sv}; if(cp) co.cp={value:(+co.cp?.value||0)+cp};
+  x.qty-=S.qty; if(x.qty<=0) C.ui.loot.splice(S.i,1); save(); renderItems(); applyCollapse(); closeSheet(); toast('<b>Продано</b>'+esc(x.n)+' — '+money(Math.round(S.price*100)*S.qty)); }
+function editable(key,ph){ const v=C.ui[key]||(C.d.text?.[key]?textOf(C.d.text[key]):''); return '<div class="card textcard" contenteditable="true" data-ui="'+key+'" data-ph="'+esc(ph)+'">'+v+'</div>'; }
+function renderChar(){
+  const d=C.d, i=d.info||{}, s=d.subInfo||{}, T=d.text||{};
+  const kv=(rows)=>'<div class="card kv">'+rows.filter(r=>r[1]!==undefined).map(r=>'<span>'+r[0]+'</span><b>'+esc(r[1]||'—')+'</b>').join('')+'</div>';
+  let h='<div class="card" style="margin-top:12px;padding:10px 12px;display:flex;align-items:center;gap:10px"><div class="avatar">'+$('avatar').textContent+'</div><div style="flex:1"><b>'+esc(d.name?.value)+'</b><br><small class="muted">'+chars.length+' '+(chars.length===1?'персонаж':'персонажа')+' на устройстве</small></div><button class="btn pri" onclick="openChars()">Сменить</button></div>';
+  h+=sec('Основное',kv([['Класс',[i.charClass?.value,i.charSubclass?.value].filter(Boolean).join(' · ')],['Уровень',String(lvl())],['Опыт',String(i.experience?.value??0)],['Вид',[i.race?.value,i.subrace?.value].filter(Boolean).join(' · ')],['Предыстория',i.background?.value],['Мировоззрение',i.alignment?.value],['Игрок',i.playerName?.value],['Кость хитов',d.vitality?.['hit-die']?.value+' × '+(d.vitality?.['hp-dice-current']?.value??lvl())]]));
+  h+=sec('Внешность',kv([['Возраст',s.age?.value],['Рост',s.height?.value],['Вес',s.weight?.value],['Глаза',s.eyes?.value],['Кожа',s.skin?.value],['Волосы',s.hair?.value]])+(T.appearance?'<div style="margin-top:6px">'+doc(T.appearance)+'</div>':''));
+  h+=sec('Характер',[['Черты характера','personality'],['Идеалы','ideals'],['Привязанности','bonds'],['Слабости','flaws']].map(([t,k])=>'<div class="lvl-h">'+t+'</div>'+doc(T[k])).join(''));
+  h+=sec('Предыстория персонажа',doc(T.background));
+  h+=sec('Союзники и организации',doc(T.allies));
+  h+=sec('Цели и задачи',editable('goals','Текущий квест, цели, задачи…'));
+  const notes=Object.keys(T).filter(k=>/^notes-\d+$/.test(k)).sort();
+  h+=sec('Заметки',notes.map(k=>doc(T[k])).join('')+editable('notes','Имена, места, подсказки мастера…'),notes.length?' <span class="cnt">'+(notes.length+1)+'</span>':'');
+  if(T.attacks) h+=sec('Атаки и заклинания (текст из LSS)',doc(T.attacks));
+  h+=sec('Оформление','<div class="themes">'+[['','Аметист','#8E54E9'],['copper','Медь','#D8904A'],['midnight','Полночь','#5288C1'],['graphite','Графит','#71AAEB']].map(t=>'<button class="'+((localStorage.getItem('dnd.theme')||'')===t[0]?'on':'')+'" onclick="setTheme(\''+t[0]+'\')"><span class="swatch" style="background:'+t[2]+'"></span>'+t[1]+'</button>').join('')+'</div>');
+  h+=sec('Файл','<div class="grid2"><button class="btn" onclick="exportJson()">Сохранить JSON для LSS</button><button class="btn" onclick="showReport()">Что распознано</button></div>');
+  $('tab-char').innerHTML=h;
+}
+
+/* ================= сворачивание разделов ================= */
+function applyCollapse(){
+  const closed=JSON.parse(localStorage.getItem('dnd.closed')||'[]');
+  document.querySelectorAll('main h2').forEach(h=>{ const key=h.closest('main').id+':'+h.dataset.k, s=h.nextElementSibling; const c=closed.includes(key); h.classList.toggle('closed',c); s&&s.classList.toggle('closed',c);
+    h.onclick=()=>{ const cl=JSON.parse(localStorage.getItem('dnd.closed')||'[]'); const i=cl.indexOf(key); i<0?cl.push(key):cl.splice(i,1); localStorage.setItem('dnd.closed',JSON.stringify(cl)); applyCollapse(); }; });
+}
+
+/* ================= панели ================= */
+function openSheet(html){ $('sheetBody').innerHTML=html; $('sheetBg').style.display='block'; $('sheet').classList.add('show'); }
+function closeSheet(){ $('sheetBg').style.display='none'; $('sheet').classList.remove('show'); }
+function toast(html,ms=4000){ const t=$('toast'); t.innerHTML=html; t.style.display='block'; clearTimeout(t._t); t._t=setTimeout(()=>t.style.display='none',ms); }
+
+function openHp(){ const v=C.d.vitality; openSheet('<h3>Хиты <span class="muted" style="font-weight:400">макс. '+hpMax()+'</span></h3><div class="bignum" style="color:var(--hp)">'+hp()+'/'+hpMax()+(+v['hp-temp']?.value?' <span style="color:var(--temp);font-size:20px">+'+v['hp-temp'].value+'</span>':'')+'</div><input class="num" id="amt" type="number" inputmode="numeric" placeholder="0"><div class="quick">'+[1,2,5,10].map(n=>'<button onclick="$(\'amt\').value=(+$(\'amt\').value||0)+'+n+'">+'+n+'</button>').join('')+'</div><div class="grid3" style="margin-top:12px"><button class="big d" onclick="hpApply(\'d\')">Урон</button><button class="big h" onclick="hpApply(\'h\')">Лечение</button><button class="big t" onclick="hpApply(\'t\')">Врем. хиты</button></div><div class="note">Урон сначала снимает временные хиты.</div>'); }
+function hpApply(k){ let n=+$('amt').value||0; if(!n) return; const v=C.d.vitality; let cur=hp(), t=+(v['hp-temp']?.value||0);
+  if(k==='d'){ const a=Math.min(t,n); t-=a; n-=a; cur=Math.max(0,cur-n); } if(k==='h') cur=Math.min(hpMax(),cur+n); if(k==='t') t=Math.max(t,n);
+  v['hp-current']={value:cur}; v['hp-temp']={value:t}; save(); renderHeader(); closeSheet(); }
+
+function openCoins(k){ const co=C.d.coins=C.d.coins||{};
+  openSheet('<h3>Монеты <button class="muted" onclick="closeSheet()">готово</button></h3><div class="coins">'+COIN_ORDER.slice().reverse().map(c=>'<button class="coin'+(c===k?' gp':'')+'" onclick="openCoins(\''+c+'\')"><b>'+(+co[c]?.value||0)+'</b><small>'+COIN[c][0]+'</small></button>').join('')+'</div>'+
+  '<div class="lvl-h">'+COIN[k][0]+': добавить или потратить</div><input class="num" id="camt" type="number" inputmode="numeric" placeholder="сколько">'+
+  '<div class="grid2"><button class="big h" onclick="coinOp(\''+k+'\',1)">+ Добавить</button><button class="big d" onclick="coinOp(\''+k+'\',-1)">− Потратить</button></div>'+
+  '<div class="lvl-h" style="margin-top:16px">Обмен</div><div class="row"><input id="xamt" type="number" inputmode="numeric" placeholder="кол-во" style="width:80px"><select id="xfrom">'+COIN_ORDER.map(c=>'<option value="'+c+'"'+(c===k?' selected':'')+'>'+COIN[c][0]+'</option>').join('')+'</select><span>→</span><select id="xto">'+COIN_ORDER.map(c=>'<option value="'+c+'"'+(c===(k==='gp'?'sp':'gp')?' selected':'')+'>'+COIN[c][0]+'</option>').join('')+'</select><button class="btn pri" onclick="coinX()">Обменять</button></div>'+
+  '<div class="note">1 пм = 10 зм · 1 зм = 2 эм = 10 см = 100 мм. Остаток, который не делится нацело, остаётся в исходной монете.</div>'); }
+function coinOp(k,s){ const n=+$('camt').value||0; if(!n) return; const co=C.d.coins; const cur=+co[k]?.value||0; if(s<0&&n>cur){ toast('<b>Не хватает</b>Есть '+cur+' '+COIN[k][0]+'. Обменяйте другие монеты.'); return; } co[k]={value:cur+s*n}; save(); renderItems(); applyCollapse(); openCoins(k); }
+function coinX(){ const n=+$('xamt').value||0, f=$('xfrom').value, t=$('xto').value; if(!n||f===t) return; const co=C.d.coins; const have=+co[f]?.value||0; if(n>have){ toast('<b>Не хватает</b>Есть '+have+' '+COIN[f][0]); return; }
+  const cp=n*COIN[f][1], got=Math.floor(cp/COIN[t][1]), rest=cp-got*COIN[t][1]; if(!got){ toast('Слишком мало для обмена'); return; }
+  const back=rest/COIN[f][1]; co[f]={value:have-n+back}; co[t]={value:(+co[t]?.value||0)+got}; save(); renderItems(); applyCollapse(); openCoins(t); toast('Обменяно: '+(n-back)+' '+COIN[f][0]+' → '+got+' '+COIN[t][0]); }
+
+function openFx(){ const has=n=>(C.ui.fx||[]).some(f=>f[0]===n);
+  const it=(arr,kind)=>arr.map(c=>'<button onclick="addFx(\''+esc(c[0])+'\',\''+esc(c[1])+'\',\''+kind+'\')" style="'+(has(c[0])?'opacity:.4':'')+'"><b>'+c[0]+'</b><small>'+c[1]+'</small></button>').join('');
+  openSheet('<h3>Состояния и эффекты <button class="muted" onclick="closeSheet()">готово</button></h3><div class="pick"><h4>Эффекты на вас</h4>'+it(BUFFS,'buff')+'<h4>Состояния</h4>'+it(CONDS,'cond')+'<h4>Истощение</h4><button onclick="exh(1);closeSheet()"><b>Истощение +1</b><small>−2 к к20 и −5 фт скорости за уровень, на 6 — смерть</small></button></div>'); }
+function addFx(n,t,k){ C.ui.fx=C.ui.fx||[]; if(!C.ui.fx.some(f=>f[0]===n)) C.ui.fx.push([n,t,k]); save(); renderFight(); applyCollapse(); openFx(); }
+
+function openRest(){ openSheet('<h3>Отдых <button class="muted" onclick="closeSheet()">закрыть</button></h3><div class="grid2"><button class="big t" onclick="rest(\'s\')">☀ Короткий</button><button class="big h" onclick="rest(\'l\')">☾ Долгий</button></div><div class="note">Короткий: восстанавливает ресурсы «☀». Долгий: все хиты, ячейки, ресурсы, половину Костей хитов, снимает 1 уровень истощения.</div>'); }
+function rest(k){ const R=C.d.resources||{}; Object.values(R).forEach(r=>{ if(r.isShortRest||k==='l') r.current=rmax(r); });
+  if(k==='l'){ C.d.vitality['hp-current']={value:hpMax()}; C.d.vitality['hp-temp']={value:0}; C.ui.slotsUsed={}; C.ui.exh=Math.max(0,(C.ui.exh||0)-1); const hd=C.d.vitality['hp-dice-current']; if(hd) hd.value=Math.min(lvl(),(+hd.value||0)+Math.max(1,Math.floor(lvl()/2))); }
+  save(); render(); closeSheet(); toast(k==='l'?'Долгий отдых завершён':'Короткий отдых завершён'); }
+
+function openChars(){ openSheet('<h3>Мои персонажи <button class="muted" onclick="closeSheet()">закрыть</button></h3><div class="chars">'+chars.map(c=>{ const d=c.d; return '<div class="card ch'+(c.id===C?.id?' cur':'')+'"><div class="avatar">'+esc((d.name?.value||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2))+'</div><button class="t" onclick="pick(\''+c.id+'\')"><b>'+esc(d.name?.value||'Без имени')+'</b><small>'+esc([d.info?.race?.value,d.info?.charClass?.value].filter(Boolean).join(' — '))+' · '+(d.info?.level?.value||1)+' ур. · '+(d.vitality?.['hp-current']?.value??'?')+'/'+(d.vitality?.['hp-max']?.value??'?')+'</small></button><button class="x" onclick="delChar(\''+c.id+'\')" title="Удалить">✕</button></div>'; }).join('')+'</div><div class="grid2" style="margin-top:10px"><label class="btn pri">Загрузить JSON<input type="file" accept=".json,application/json" multiple class="hidden" onchange="closeSheet();importFiles(this.files)"></label><button class="btn" onclick="newChar()">Создать нового</button></div>'); }
+function pick(id){ C=chars.find(c=>c.id===id); save(); render(); closeSheet(); window.scrollTo(0,0); }
+function delChar(id){ const c=chars.find(x=>x.id===id); if(!confirm('Удалить «'+(c.d.name?.value||'персонажа')+'» с этого устройства? Файл на LSS не пострадает.')) return; chars=chars.filter(x=>x.id!==id); localStorage.setItem('dnd.chars',JSON.stringify(chars)); if(C?.id===id){ C=chars[0]||null; } save(); closeSheet(); start(); }
+
+function openSearch(){ openSheet('<h3>Поиск по листу <button class="muted" onclick="closeSheet()">закрыть</button></h3><input id="q" placeholder="заклинание, умение, предмет…" style="width:100%" oninput="doSearch(this.value)" autofocus><div id="qres" class="pick" style="margin-top:8px"></div>'); setTimeout(()=>$('q').focus(),100); }
+function doSearch(q){ q=q.trim().toLowerCase(); if(q.length<2){ $('qres').innerHTML=''; return; } const res=[];
+  document.querySelectorAll('main .attack .name b, main .blk .ttl b, main .res .t b').forEach(el=>{ const t=el.textContent.replace('📎',''); if(t.toLowerCase().includes(q)){ const tab=el.closest('main').id.replace('tab-',''); res.push([t,tab,el]); } });
+  Object.values(GLOSS).forEach(g=>{ if(g[0].toLowerCase().includes(q)) res.push([g[0]+' — '+g[1],'gloss']); });
+  window._res=res; $('qres').innerHTML=res.slice(0,30).map((r,i)=>'<button onclick="goRes('+i+')"><b>'+esc(r[0])+'</b><small>'+({fight:'Бой',skills:'Навыки',magic:'Магия',feats:'Умения',items:'Вещи',char:'Персонаж',gloss:'Глоссарий'})[r[1]]+'</small></button>').join('')||'<div class="empty">Ничего не найдено</div>'; }
+function goRes(i){ const r=window._res[i]; if(r[1]==='gloss') return; closeSheet(); go(r[1]); const box=r[2].closest('.attack,.blk,.res'); const s=box.closest('.sec'); if(s&&s.classList.contains('closed')) s.previousElementSibling.click(); box.classList.add('open'); box.scrollIntoView({block:'center'}); }
+
+function showReport(){ const d=C.d, S=C.lss.spells||{}; const ids=[...(S.prepared||[]),...(S.book||[]),...(S.granted||[]).map(g=>g.id)]; const unk=[...new Set(ids)].filter(id=>!SP[id.slice(-4)]);
+  const T=Object.keys(d.text||{});
+  openSheet('<h3>Что распознано <button class="muted" onclick="closeSheet()">закрыть</button></h3><ul class="report">'+
+  '<li>✔ Имя, класс, вид, предыстория, уровень, опыт</li><li>✔ Характеристики с бонусами: '+AB.map(a=>AB_SH[a]+' '+score(a)).join(', ')+'</li>'+
+  '<li>✔ Спасброски и навыки с владением ('+Object.keys(SKILLS).filter(k=>skillP(k)).length+' навыков)</li><li>✔ КЗ '+ac()+', инициатива '+sg(init())+', скорость '+speed()+', хиты '+hp()+'/'+hpMax()+'</li>'+
+  '<li>✔ Оружие: '+(d.weaponsList||[]).length+'</li><li>✔ Ячейки: '+(Object.entries(slots()).map(([k,v])=>k+' круг × '+v).join(', ')||'нет')+'</li>'+
+  '<li>✔ Заклинания: '+new Set(ids).size+(unk.length?' — <span style="color:var(--temp)">'+unk.length+' нет в справочнике приложения</span>':'')+'</li>'+
+  '<li>✔ Ресурсы: '+Object.keys(d.resources||{}).length+'</li><li>✔ Монеты: '+COIN_ORDER.filter(k=>d.coins?.[k]?.value).map(k=>d.coins[k].value+' '+COIN[k][0]).join(', ')+'</li>'+
+  '<li>✔ Текстовые разделы: '+T.length+' ('+T.join(', ')+')</li></ul>'); }
+function exportJson(){ const out=JSON.parse(JSON.stringify(C.lss)); out.data=JSON.stringify(C.d); const b=new Blob([JSON.stringify(out)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=(C.d.name?.value||'персонаж')+' — Long Story Short.json'; a.click(); }
+
+/* ================= прочее ================= */
+function setTheme(t){ localStorage.setItem('dnd.theme',t); if(t) document.body.dataset.theme=t; else delete document.body.dataset.theme; document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.body).getPropertyValue('--bg').trim(); if(C) renderChar(), applyCollapse(); }
+function go(tab){ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab)); document.querySelectorAll('#app main').forEach(m=>m.classList.toggle('hidden',m.id!=='tab-'+tab)); window.scrollTo(0,0); }
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
+document.addEventListener('click',e=>{
+  const g=e.target.closest('.gl'); if(g){ e.stopPropagation(); const k=GLOSS[g.dataset.g]; toast('<b>'+esc(k?k[0]:g.dataset.t)+'</b>'+(k?k[1]:'Подсказка к этому термину появится в справочнике.')); return; }
+  const p=e.target.closest('[data-pin]'); if(p){ e.stopPropagation(); const id=p.dataset.pin; if((C.lss.spells?.granted||[]).some(g=>g.id===id&&g.source!=='manual')){ toast('Это заклинание даёт черта, вид или предыстория — оно всегда подготовлено.'); return; } const i=C.ui.pins.indexOf(id); i<0?C.ui.pins.push(id):C.ui.pins.splice(i,1); save(); renderFight(); renderMagic(); applyCollapse(); return; }
+  const q=e.target.closest('[data-prep]'); if(q){ e.stopPropagation(); const S=C.lss.spells=C.lss.spells||{}; S.prepared=S.prepared||[]; const id=q.dataset.prep, i=S.prepared.indexOf(id); i<0?S.prepared.push(id):S.prepared.splice(i,1); save(); renderFight(); renderMagic(); applyCollapse(); }
+},true);
+document.addEventListener('input',e=>{ const k=e.target.dataset?.ui; if(k&&C){ C.ui[k]=e.target.innerHTML; save(); } });
+setTheme(localStorage.getItem('dnd.theme')||'');
+if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js');
+Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).finally(start);
+</script>
+</body>
+</html>
