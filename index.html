@@ -55,6 +55,10 @@ textarea{width:100%;min-height:90px;resize:vertical;line-height:1.45}
 
 /* шапка */
 header{position:sticky;top:0;z-index:10;background:var(--panel);box-shadow:0 2px 8px rgba(0,0,0,.35);padding:calc(8px + env(safe-area-inset-top)) 12px 10px}
+/* iOS 26 Safari размывает край экрана под строкой состояния: в браузере отодвигаем содержимое ниже */
+@media (display-mode: browser){ @supports (-webkit-touch-callout:none){ header{padding-top:calc(34px + env(safe-area-inset-top))} .welcome{padding-top:80px} } }
+.done{background:var(--heal);color:#fff;border-radius:16px;padding:5px 14px;font-size:13px;font-weight:700}
+.done.alt{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
 .top{display:flex;align-items:center;gap:10px}
 .avatar{width:40px;height:40px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel2);display:grid;place-items:center;font-family:"PT Serif",serif;font-weight:700;color:var(--accent);flex:none}
 .who{flex:1;min-width:0}
@@ -185,6 +189,29 @@ h2 .act{order:3;font-weight:600;color:var(--accent);text-transform:none;font-siz
 .p1 .pdot{background:var(--text);border-color:var(--text)}
 .p2 .pdot{background:var(--accent);border-color:var(--accent);box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--accent)}
 
+.ammo{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:11px}
+.pm.s{width:26px;height:24px;line-height:22px;font-size:15px;display:inline-block;border:1px solid var(--line);border-radius:var(--r);background:var(--bg);text-align:center}
+.ammo b{min-width:18px;text-align:center;font-size:14px}
+/* навыки списком */
+.seg{display:grid;grid-template-columns:1fr 1fr;margin-top:12px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.seg button{padding:8px 0;text-align:center;font-size:12px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--accent);color:var(--on-accent)}
+.sheetlist{display:grid;grid-template-columns:86px 1fr;gap:8px;margin-top:12px}
+.abcol{display:flex;flex-direction:column;gap:6px}
+.abt{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);text-align:center;padding:6px 2px 4px;position:relative}
+.abt small{display:block;font-size:8.5px;font-weight:700;text-transform:uppercase;color:var(--muted)}
+.abt b{display:block;font-size:22px;line-height:1.2}
+.abt i{display:inline-block;font-style:normal;font-size:12px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--bg)}
+.abt.pb b{font-size:18px}
+.lists{display:flex;flex-direction:column;gap:8px}
+.lbox{padding:6px 8px 4px}
+.ln{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 35%,transparent);font-size:13px}
+.ln b{width:28px;text-align:right;font-size:14px}
+.ln em{font-style:normal;color:var(--muted);font-size:11px}
+.pd{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--muted);flex:none}
+.pd.p1{background:var(--text);border-color:var(--text)}
+.pd.p2{background:var(--accent);border-color:var(--accent);box-shadow:0 0 0 2px var(--panel),0 0 0 3.5px var(--accent)}
+.lcap{text-align:center;font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase;padding-top:5px}
 /* магия */
 .spellhead{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px}
 .spellhead .tile{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:8px 6px;text-align:center}
@@ -226,7 +253,8 @@ nav button.on svg{color:var(--accent)}
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:30}
 .sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:520px;max-height:85vh;overflow:auto;background:var(--panel);border-radius:14px 14px 0 0;border-top:1px solid var(--line);padding:10px 16px calc(18px + env(safe-area-inset-bottom));z-index:31;transform:translateY(110%);transition:transform .2s}
 .sheet.show{transform:none}
-.sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
+.sheet .grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px;box-shadow:0 0 0 12px transparent}
+.sheet{overscroll-behavior:contain}
 .sheet h3{margin:0 0 10px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
 .bignum{font-family:"PT Mono",monospace;font-size:38px;text-align:center}
 .num{width:100%;font:700 26px "Open Sans";text-align:center;margin:10px 0}
@@ -274,7 +302,7 @@ nav button.on svg{color:var(--accent)}
   </div>
   <div class="xp mono"><div class="lvl" id="hLvl"></div><div class="bar"><div class="fill" id="hXpFill"></div><span id="hXp"></span></div></div>
   <div class="stats">
-    <div class="shield"><svg viewBox="0 0 46 52" fill="var(--bg)" stroke="var(--line)" stroke-width="1.5"><path d="M23 2 43 9v15c0 13-9 22-20 26C12 46 3 37 3 24V9z"/></svg><b id="hAc"></b><small>КЗ</small></div>
+    <div class="shield" onclick="openAc()" style="cursor:pointer"><svg viewBox="0 0 46 52" fill="var(--bg)" stroke="var(--line)" stroke-width="1.5"><path d="M23 2 43 9v15c0 13-9 22-20 26C12 46 3 37 3 24V9z"/></svg><b id="hAc"></b><small>КЗ</small></div>
     <div class="stat"><b id="hInit"></b><small class="up">Инициатива</small></div>
     <div class="stat"><b id="hSpeed"></b><small class="up">Скорость</small></div>
     <button class="hpbox" id="hpBox" onclick="openHp()"><b id="hHp"></b><small class="up">Хиты</small><span class="temp" id="hTemp"></span></button>
@@ -390,7 +418,21 @@ const saveV=a=>mod(a)+(saveP(a)?prof():0)+bsum('save.'+a);
 const skillP=k=>profLv('prof.skill.'+k,C.d.skills?.[k]?.isProf);
 const skillV=k=>mod(SKILLS[k][1])+skillP(k)*prof()+bsum('skill.'+k);
 const init=()=>mod('dex')+bsum('initiative');
-function ac(){ const v=C.d.vitality?.ac?.value; return evalX(v===''||v==null?'10+[DEX]':v)+bsum('ac'); }
+const ARMOR={none:['Без доспеха',10,'dex',0],padded:['Стёганый',11,'dex',1,'light'],leather:['Кожаный',11,'dex',0,'light'],studded:['Проклёпанная кожа',12,'dex',0,'light'],hide:['Шкурный',12,'dex2',0,'medium'],chainshirt:['Кольчужная рубаха',13,'dex2',0,'medium'],scale:['Чешуйчатый',14,'dex2',1,'medium'],breastplate:['Кираса',14,'dex2',0,'medium'],halfplate:['Полулаты',15,'dex2',1,'medium'],ring:['Колечный',14,'',1,'heavy'],chain:['Кольчуга',16,'',1,'heavy',13],splint:['Наборный',17,'',1,'heavy',15],plate:['Латы',18,'',1,'heavy',15]};
+function armorAc(){ const A=C.ui.armor; if(!A) return null; const a=ARMOR[A.id||'none']; let v=a[1]; const dx=mod('dex'); if(a[2]==='dex') v+=dx; if(a[2]==='dex2') v+=Math.min(2,dx);
+  if((A.id||'none')==='none'&&(C.ui.fx||[]).some(f=>f[0]==='Магический доспех')) v=13+dx; return v+(A.shield?2:0)+(+A.bonus||0); }
+function ac(){ const a=armorAc(); if(a!=null) return a+bsum('ac'); const v=C.d.vitality?.ac?.value; return evalX(v===''||v==null?'10+[DEX]':v)+bsum('ac'); }
+function hasProf(k){ return B().some(b=>b.target==='prof.'+k)||!!C.d.prof?.[k]?.value; }
+function openAc(){ const A=C.ui.armor||{id:'',shield:false,bonus:0}; const cur=A.id||'';
+  const opt=Object.entries(ARMOR).map(([k,a])=>{ const on=(C.ui.armor?(A.id||'none'):'')===k; const pk=a[4]?hasProf('armor-'+a[4]):true; return '<button onclick="setArmor(\''+k+'\')" style="'+(on?'background:var(--accent-soft)':'')+'"><b>'+(on?'✔ ':'')+a[0]+'</b><small>КЗ '+a[1]+(a[2]==='dex'?' + Лов':a[2]==='dex2'?' + Лов (макс. 2)':'')+(a[3]?' · помеха к Скрытности':'')+(a[5]?' · Сил '+a[5]:'')+(a[4]?' · '+({light:'лёгкий',medium:'средний',heavy:'тяжёлый'})[a[4]]:'')+(pk?'':' · <span style="color:var(--dmg)">нет владения</span>')+'</small></button>'; }).join('');
+  openSheet('<h3>Класс защиты <b style="font-size:22px">'+ac()+'</b><button class="done" onclick="closeSheet()">Готово</button></h3>'+
+  '<div class="grid2"><button class="btn'+(A.shield?' pri':'')+'" onclick="setShield()">'+(A.shield?'✔ Щит надет (+2)':'Надеть щит (+2)')+'</button><button class="btn" onclick="C.ui.armor=null;save();render();openAc()">Как в LSS ('+(C.d.vitality?.ac?.value||'10+Лов').replace('[DEX]','Лов')+')</button></div>'+
+  (A.shield&&!hasProf('shield')?'<div class="note" style="color:var(--dmg)">Нет владения щитами: нельзя колдовать и помеха на проверки, атаки и спасброски Сил/Лов.</div>':'')+
+  '<div class="lvl-h">Доспех</div><div class="pick">'+opt+'</div><div class="row" style="margin-top:10px"><span class="muted" style="flex:1">Магический бонус (+1 доспех, кольцо защиты…)</span><button class="pm" onclick="acBonus(-1)">−</button><span class="count">'+sg(+A.bonus||0)+'</span><button class="pm" onclick="acBonus(1)">+</button></div>'+
+  '<div class="note">Без владения доспехом — помеха на все проверки, спасброски и атаки Силы и Ловкости, нельзя колдовать. «Магический доспех» в эффектах даёт 13 + Лов без брони.</div>'); }
+function setArmor(k){ C.ui.armor=Object.assign({shield:false,bonus:0},C.ui.armor||{},{id:k}); save(); render(); openAc(); }
+function setShield(){ C.ui.armor=Object.assign({id:'none',bonus:0},C.ui.armor||{}); C.ui.armor.shield=!C.ui.armor.shield; save(); render(); openAc(); }
+function acBonus(d){ C.ui.armor=Object.assign({id:'none',shield:false,bonus:0},C.ui.armor||{}); C.ui.armor.bonus=(+C.ui.armor.bonus||0)+d; save(); render(); openAc(); }
 const speed=()=>bset('speed.walk')??+(C.d.vitality?.speed?.value||30);
 const hpMax=()=>+(C.d.vitality?.['hp-max']?.value||0)+bsum('hp.max');
 function hp(){ const v=C.d.vitality?.['hp-current']?.value; return v==null||v===''?hpMax():+v; }
@@ -443,10 +485,13 @@ function weaponRows(){
   const W=C.d.weaponsList||[]; if(!W.length) return '<div class="empty">Оружия нет</div>';
   return W.map(w=>{ const a=w.ability||'str', m=mod(a), p=w.isProf?prof():0, atk=m+p+bsum('attack.weapon');
     const dm=dice(w.dmg?.value);
-    return '<div class="attack" onclick="this.classList.toggle(\'open\')"><button class="name"><b>'+esc(w.name?.value||'Оружие')+'</b><small>'+esc(w.notes?.value||'')+'</small></button><div class="val">'+sg(atk)+'</div><div class="val dmg">'+esc(dm||'—')+'<small>'+esc((w.dmgType?.value||'').toLowerCase())+'</small></div><div class="why"><b>Атака '+sg(atk)+'</b> = '+AB_RU[a]+' '+sg(m)+(p?' + бонус владения +'+p:' (нет владения)')+'<br><b>Урон</b> '+esc(w.dmg?.value||'')+' → '+esc(dm)+'</div></div>'; }).join('');
+    const am=ammoOf(w);
+    return '<div class="attack" onclick="this.classList.toggle(\'open\')"><button class="name"><b>'+esc(w.name?.value||'Оружие')+'</b><small>'+esc((w.notes?.value||'').replace(/\.?\s*Осталось:\s*\d+/,''))+'</small>'+(am!=null?'<span class="ammo" onclick="event.stopPropagation()"><span class="muted">'+(/лук|арбалет|праща|боеприпас/i.test((w.name?.value||'')+(w.notes?.value||''))?'Боеприпасы':'Осталось')+'</span><span class="pm s" onclick="ammoStep(\''+w.id+'\',-1)">−</span><b>'+am+'</b><span class="pm s" onclick="ammoStep(\''+w.id+'\',1)">+</span></span>':'')+'</button><div class="val">'+sg(atk)+'</div><div class="val dmg">'+esc(dm||'—')+'<small>'+esc((w.dmgType?.value||'').toLowerCase())+'</small></div><div class="why"><b>Атака '+sg(atk)+'</b> = '+AB_RU[a]+' '+sg(m)+(p?' + бонус владения +'+p:' (нет владения)')+'<br><b>Урон</b> '+esc(w.dmg?.value||'')+' → '+esc(dm)+'</div></div>'; }).join('');
 }
+function ammoOf(w){ C.ui.ammo=C.ui.ammo||{}; if(C.ui.ammo[w.id]!=null) return C.ui.ammo[w.id]; const t=(w.name?.value||'')+' '+(w.notes?.value||''); const m=t.match(/Осталось:\s*(\d+)/); if(m) return +m[1]; return /метательн|боеприпас|\bлук|арбалет|праща|дротик/i.test(t)?1:null; }
+function ammoStep(id,d){ const w=(C.d.weaponsList||[]).find(x=>x.id===id); C.ui.ammo[id]=Math.max(0,ammoOf(w)+d); save(); renderFight(); applyCollapse(); }
 function spellRow(s,opts={}){
-  const ab=spellAb(), dc=8+prof()+(ab?mod(ab):0), at=prof()+(ab?mod(ab):0);
+  const ab=spellAb(), dc=spellDC(), at=spellAtk();
   const marks=(s.c?'<span class="mk c">К</span>':'')+(s.rit?'<span class="mk r">Р</span>':'');
   let v1='—',v2=s.eff||'',cl1='val util',cl2='val dmg util';
   if(s.kind==='atk'){ v1=sg(at); cl1='val'; }
@@ -457,7 +502,7 @@ function spellRow(s,opts={}){
   const pin=opts.pin?'<span class="pin'+(opts.pinned?' on':'')+'" data-pin="'+s.id+'" title="Закрепить вне лимита">📎</span>':'';
   const prep=opts.prep!=null?'<span class="prep'+(opts.prep?' on':'')+'" data-prep="'+s.id+'" title="Подготовлено"></span>':'';
   const sub=opts.sub||[s.r,s.t,s.d].filter(Boolean).join(' · ');
-  const why=(s.kind==='atk'?'<b>Атака '+sg(at)+'</b> = '+AB_RU[ab]+' '+sg(mod(ab))+' + бонус владения +'+prof()+'<br>':'')+(s.kind==='save'?'<b>Сл '+dc+'</b> = 8 + '+AB_RU[ab]+' '+sg(mod(ab))+' + бонус владения +'+prof()+' · спасбросок '+AB_RU[s.save]+'<br>':'')+'<span class="muted">'+[s.l===0?'Заговор':s.l?s.l+' круг':'',s.sch,s.t,s.r,s.d,s.comp?'Компоненты: '+s.comp:''].filter(Boolean).map(esc).join(' · ')+'</span><br>'+(s.html?'<div class="desc">'+s.html+'</div>':esc(s.txt||''))+(s.up?'<br>+'+esc(s.up)+' за каждый круг ячейки выше '+s.l+'-го':'')+(s.rit?'<br><b>Ритуал:</b> +10 минут, ячейка не тратится':'')+(s.en?'<br><span class="muted">'+esc(s.en)+(s.src?' · '+esc(s.src):'')+'</span>':'');
+  const why=(s.kind==='atk'?'<b>Атака '+sg(at)+'</b> = '+AB_RU[ab]+' '+sg(mod(ab))+' + бонус владения +'+prof()+'<br>':'')+(s.kind==='save'?'<b>Сл '+dc+'</b> = 8 + '+AB_RU[ab]+' '+sg(mod(ab))+' + бонус владения +'+prof()+' · спасбросок '+AB_RU[s.save]+'<br>':'')+'<span class="muted">'+[s.l===0?'Заговор':s.l?s.l+' круг':'',s.sch,s.t,s.r,s.d,s.comp?'Компоненты: '+s.comp:''].filter(Boolean).map(esc).join(' · ')+'</span><br>'+(s.html?'<div class="desc">'+s.html+'</div>':esc(s.txt||''))+(s.up?'<br>+'+esc(s.up)+' за каждый круг ячейки выше '+s.l+'-го':'')+(s.rit?'<br><b>Ритуал</b>':'')+(s.en?'<br><span class="muted">'+esc(s.en)+(s.src?' · '+esc(s.src):'')+'</span>':'');
   return '<div class="attack'+(s.unknown?' unknown':'')+'" onclick="this.classList.toggle(\'open\')"><button class="name"><b>'+prep+esc(s.n)+marks+pin+'</b><small>'+esc(sub)+'</small></button><div class="'+cl1+'">'+v1+'</div><div class="'+cl2+'">'+v2+'</div><div class="why">'+why+'</div></div>';
 }
 function spellState(){
@@ -486,7 +531,7 @@ function resRows(){
 }
 function resStep(id,d){ const r=C.d.resources[id]; r.current=Math.max(0,Math.min(rmax(r),+(r.current??rmax(r))+d)); save(); renderFight(); renderFeats(); applyCollapse(); }
 function fxRows(){
-  let h=(C.ui.fx||[]).map((f,i)=>'<div class="card fx '+f[2]+'"><div class="t"><b>'+esc(f[0])+'</b><small>'+esc(f[1])+'</small></div><button class="x" onclick="C.ui.fx.splice('+i+',1);save();renderFight();applyCollapse()">✕</button></div>').join('');
+  let h=(C.ui.fx||[]).map((f,i)=>'<div class="card fx '+f[2]+'"><div class="t"><b>'+esc(f[0])+'</b><small>'+esc(f[1])+'</small></div><button class="x" onclick="C.ui.fx.splice('+i+',1);save();renderHeader();renderFight();applyCollapse()">✕</button></div>').join('');
   const e=C.ui.exh||0; if(e) h+='<div class="card fx cond"><div class="t"><b>Истощение '+e+'</b><small>−'+2*e+' к каждому к20 · скорость −'+5*e+' фт</small></div><button class="pm" onclick="exh(-1)">−</button><button class="pm" onclick="exh(1)">+</button></div>';
   return h+'<button class="addbtn" onclick="openFx()">+ добавить состояние или эффект</button>';
 }
@@ -505,12 +550,23 @@ function renderFight(){
     const body=Object.keys(byL).sort().map(L=>{ const used=C.ui.slotsUsed[L]||0, n=sl[L]||0; return '<div class="lvl-h">'+(L==='?'?'Круг неизвестен':L+' круг')+(n?' · ячейки <span class="mini">'+'●'.repeat(n-used)+'○'.repeat(used)+'</span>':'')+'</div>'+byL[L].map(s=>spellRow(s,{pin:1,pinned:st.isPinned(s.id),sub:st.isPinned(s.id)?grantedSrc(st,s.id):null})).join(''); }).join('');
     h+=sec('Заклинания',legend+lim+body,' <span class="cnt">'+st.leveled.length+'</span>');
   }
-  if(Object.keys(slots()).length){ const ab=spellAb(); h+=sec('Ячейки · Сл '+(8+prof()+mod(ab))+' · атака '+sg(prof()+mod(ab)),slotRows()); }
+  if(Object.keys(slots()).length){ const ab=spellAb(); h+=sec('Ячейки · Сл '+spellDC()+' · атака '+sg(spellAtk()),slotRows()); }
   h+=sec('Ресурсы',resRows(),' <span class="cnt">'+Object.values(C.d.resources||{}).filter(r=>!r.isDeleted).length+'</span>');
   h+=sec('Спасброски','<div class="grid3">'+AB.map(a=>'<div class="chk'+(saveP(a)?' p':'')+'">'+AB_MID[a]+' <b>'+sg(saveV(a))+'</b></div>').join('')+'</div>');
   $('tab-fight').innerHTML=h;
 }
 function renderSkills(){
+  const view=localStorage.getItem('dnd.skillView')||'groups';
+  const sw='<div class="seg"><button class="'+(view==='groups'?'on':'')+'" onclick="localStorage.setItem(\'dnd.skillView\',\'groups\');renderSkills();applyCollapse()">По характеристикам</button><button class="'+(view==='list'?'on':'')+'" onclick="localStorage.setItem(\'dnd.skillView\',\'list\');renderSkills();applyCollapse()">Списком</button></div>';
+  const pp=10+skillV('perception'), pi=10+skillV('investigation'), ps=10+skillV('insight');
+  const tail=sec('Пассивные чувства','<div class="grid3"><div class="chk">Восприятие <b>'+pp+'</b></div><div class="chk">Анализ <b>'+pi+'</b></div><div class="chk">Проница­тельность <b>'+ps+'</b></div></div>'+(C.d.vitality?.darkvision?.value?'<div class="empty">Тёмное зрение '+C.d.vitality.darkvision.value+' фт</div>':''))+sec('Владения и языки',doc(C.d.text?.prof));
+  if(view==='list'){
+    const col=AB.map(a=>'<div class="abt"><small>'+AB_RU[a]+'</small><b>'+sg(mod(a))+'</b><i>'+score(a)+'</i></div>').join('');
+    const line=(p,v,n,ab)=>'<div class="ln"><span class="pd p'+p+'"></span><b>'+sg(v)+'</b><span>'+n+(ab?' <em>('+ab+')</em>':'')+'</span></div>';
+    const saves=AB.map(a=>line(saveP(a)?1:0,saveV(a),AB_RU[a])).join('');
+    const sk=Object.keys(SKILLS).sort((x,y)=>SKILLS[x][0].localeCompare(SKILLS[y][0],'ru')).map(k=>line(skillP(k),skillV(k),SKILLS[k][0],AB_SH[SKILLS[k][1]].charAt(0)+AB_SH[SKILLS[k][1]].slice(1).toLowerCase())).join('');
+    $('tab-skills').innerHTML=sw+'<div class="sheetlist"><div class="abcol">'+col+'<div class="abt pb"><small>Бонус владения</small><b>'+sg(prof())+'</b></div></div><div class="lists"><div class="card lbox">'+saves+'<div class="lcap">Спасброски</div></div><div class="card lbox">'+sk+'<div class="lcap">Навыки</div></div></div></div>'+tail;
+    return; }
   let h='';
   AB.forEach(a=>{
     const sk=Object.keys(SKILLS).filter(k=>SKILLS[k][1]===a);
@@ -518,37 +574,57 @@ function renderSkills(){
       '<div class="pair"><div class="chk">Проверка <b>'+sg(mod(a))+'</b></div><div class="chk'+(saveP(a)?' p':'')+'">Спасбросок <b>'+sg(saveV(a))+'</b></div></div>'+
       sk.map(k=>{const p=skillP(k); return '<div class="skill p'+p+'"><span><span class="pdot"></span>'+SKILLS[k][0]+'</span><b>'+sg(skillV(k))+'</b></div>';}).join('')+'</div>';
   });
-  const pp=10+skillV('perception'), pi=10+skillV('investigation'), ps=10+skillV('insight');
-  h=sec('Характеристики и навыки','<div class="legend"><span class="pdot"></span>нет &nbsp; <span class="p1"><span class="pdot"></span></span>владение &nbsp; <span class="p2"><span class="pdot"></span></span>экспертность</div>'+h)+
+  h=sw+sec('Характеристики и навыки','<div class="legend"><span class="pdot"></span>нет &nbsp; <span class="p1"><span class="pdot"></span></span>владение &nbsp; <span class="p2"><span class="pdot"></span></span>экспертность</div>'+h)+
     sec('Пассивные чувства','<div class="grid3"><div class="chk">Восприятие <b>'+pp+'</b></div><div class="chk">Анализ <b>'+pi+'</b></div><div class="chk">Проница­тельность <b>'+ps+'</b></div></div>'+(C.d.vitality?.darkvision?.value?'<div class="empty">Тёмное зрение '+C.d.vitality.darkvision.value+' фт</div>':''))+
     sec('Владения и языки',doc(C.d.text?.prof));
   $('tab-skills').innerHTML=h;
 }
+const isWiz=()=>cls()==='wizard';
+function bookRituals(st){ const S=C.lss.spells||{}; return (S.book||[]).map(spell).filter(s=>s.rit&&s.l!==0&&!st.prepIds.has(s.id)&&!st.isPinned(s.id)); }
 function renderMagic(){
   const ab=spellAb(); const st=spellState();
-  if(!ab && !st.all.length){ $('tab-magic').innerHTML='<div class="empty" style="padding:40px 10px;text-align:center">У этого персонажа нет заклинаний.<br><br><button class="btn" onclick="addCustomSpell()">+ своё заклинание</button></div>'; return; }
-  const m=mod(ab), dc=8+prof()+m, at=prof()+m;
-  let h='<div class="spellhead" style="margin-top:12px"><div class="tile"><b>'+(AB_RU[ab]||'—')+'</b><small>Базовая характеристика</small><em>модификатор '+sg(m)+'</em></div><div class="tile"><b>'+dc+'</b><small>Сл спасброска</small><em>8 + '+m+' + '+prof()+'</em></div><div class="tile"><b>'+sg(at)+'</b><small>Бонус атаки</small><em>'+m+' + '+prof()+'</em></div></div>';
+  if(!ab && !st.all.length){ $('tab-magic').innerHTML='<div class="empty" style="padding:40px 10px;text-align:center">У этого персонажа нет заклинаний.<br><br><button class="btn" onclick="openSpellEdit()">✎ Добавить заклинания</button></div>'; return; }
+  const m=mod(ab), dc=spellDC(), at=spellAtk();
+  const ov=C.ui.spellOv||{};
+  let h='<div class="spellhead" style="margin-top:12px"><div class="tile"><b>'+(AB_RU[ab]||'—')+'</b><small>Базовая характеристика</small><em>модификатор '+sg(m)+'</em></div><button class="tile" onclick="editSpellNums()"><b>'+dc+(ov.dc!=null?'*':'')+'</b><small>Сл спасброска ✎</small><em>8 + '+m+' + '+prof()+'</em></button><button class="tile" onclick="editSpellNums()"><b>'+sg(at)+(ov.atk!=null?'*':'')+'</b><small>Бонус атаки ✎</small><em>'+m+' + '+prof()+'</em></button></div>';
+  h+='<button class="btn pri" style="width:100%;margin-top:10px" onclick="openSpellEdit()">✎ Изменить набор заклинаний</button>';
   h+=sec('Ячейки',slotRows());
   const cl=st.cLim?' <span class="cnt">'+st.cCount+' / '+st.cLim+'</span>':'';
-  const allC=st.all.filter(s=>s.l===0);
-  h+=sec('Заговоры',allC.map(s=>spellRow(s)).join('')||'<div class="empty">Нет</div>',cl);
-  const lv=st.all.filter(s=>s.l!==0); const byL={}; lv.forEach(s=>(byL[s.l]=byL[s.l]||[]).push(s));
-  const lim=st.lim?'<div class="limit'+(st.counted>st.lim?' over':'')+'"><span>Подготовлено <b>'+st.counted+' / '+st.lim+'</b></span><span class="muted">кружок — подготовить, 📎 — вне лимита</span></div>':'';
-  const body=Object.keys(byL).sort().map(L=>'<div class="lvl-h">'+(L==='?'?'Круг неизвестен':L+' круг')+'</div>'+byL[L].map(s=>spellRow(s,{pin:1,pinned:st.isPinned(s.id),prep:st.prepIds.has(s.id)||st.isPinned(s.id),sub:st.gIds.includes(s.id)?grantedSrc(st,s.id):null})).join('')).join('');
-  h+=sec(cls()==='wizard'?'Книга заклинаний':'Заклинания',lim+body+'<button class="addbtn" onclick="openPicker()">+ добавить из справочника</button><button class="addbtn" onclick="addCustomSpell()">+ своё заклинание</button>',' <span class="cnt">'+lv.length+'</span>');
+  h+=sec('Заговоры',st.all.filter(s=>s.l===0).map(s=>spellRow(s)).join('')||'<div class="empty">Нет</div>',cl);
+  const lim=st.lim?'<div class="limit'+(st.counted>st.lim?' over':'')+'"><span>Подготовлено <b>'+st.counted+' / '+st.lim+'</b></span><span class="muted">📎 вне лимита: '+st.leveled.filter(s=>st.isPinned(s.id)).length+'</span></div>':'';
+  h+=sec('Подготовленные',lim+byLevel(st.leveled,s=>spellRow(s,{pin:1,pinned:st.isPinned(s.id),sub:st.isPinned(s.id)?grantedSrc(st,s.id):null}))||'<div class="empty">Ничего не подготовлено</div>',' <span class="cnt">'+st.leveled.length+'</span>');
+  if(isWiz()){
+    const book=(C.lss.spells.book||[]).map(spell).filter(s=>s.l!==0);
+    h+=sec('Книга заклинаний',byLevel(book,s=>spellRow(s,{sub:(st.prepIds.has(s.id)||st.isPinned(s.id)?'✔ подготовлено · ':'не подготовлено · ')+[s.r,s.t].filter(Boolean).join(' · ')}))||'<div class="empty">Книга пуста</div>',' <span class="cnt">'+book.length+'</span>');
+  }
   $('tab-magic').innerHTML=h;
 }
+function byLevel(list,row){ const byL={}; list.forEach(s=>(byL[s.l]=byL[s.l]||[]).push(s)); return Object.keys(byL).sort().map(L=>'<div class="lvl-h">'+(L==='?'?'Круг неизвестен':L==='0'?'Заговоры':L+' круг')+'</div>'+byL[L].map(row).join('')).join(''); }
+function spellDC(){ const o=C.ui.spellOv?.dc; return o!=null?o:8+prof()+mod(spellAb()); }
+function spellAtk(){ const o=C.ui.spellOv?.atk; return o!=null?o:prof()+mod(spellAb()); }
+function editSpellNums(){ const ov=C.ui.spellOv||{}; openSheet('<h3>Сл и бонус атаки <button class="done" onclick="saveSpellNums()">Готово</button></h3><div class="kv" style="padding:0"><span>Сл спасброска</span><input id="sdc" type="number" inputmode="numeric" placeholder="авто: '+(8+prof()+mod(spellAb()))+'" value="'+(ov.dc??'')+'"><span>Бонус атаки</span><input id="sat" type="number" inputmode="numeric" placeholder="авто: '+(prof()+mod(spellAb()))+'" value="'+(ov.atk??'')+'"><span>Характеристика</span><select id="sab">'+AB.map(a=>'<option value="'+a+'"'+(a===spellAb()?' selected':'')+'>'+AB_RU[a]+'</option>').join('')+'</select></div><div class="note">Пустое поле — считается автоматически. Ручное значение отмечается звёздочкой.</div>'); }
+function saveSpellNums(){ const dc=$('sdc').value, at=$('sat').value; C.ui.spellOv={dc:dc===''?null:+dc,atk:at===''?null:+at}; C.d.spellsInfo=C.d.spellsInfo||{}; C.d.spellsInfo.base=Object.assign(C.d.spellsInfo.base||{},{code:$('sab').value}); save(); render(); closeSheet(); }
+function openSpellEdit(){ const S=C.lss.spells=C.lss.spells||{}; S.prepared=S.prepared||[]; S.book=S.book||[]; const st=spellState();
+  const ids=[...new Set([...(isWiz()?S.book:[]),...S.prepared,...st.gIds])]; const list=ids.map(spell).sort((a,b)=>(a.l==='?'?99:a.l)-(b.l==='?'?99:b.l)||a.n.localeCompare(b.n,'ru'));
+  const row=s=>{ const g=st.gIds.includes(s.id)&&!(C.lss.spells.granted||[]).some(x=>x.id===s.id&&x.source==='manual'); const on=st.prepIds.has(s.id)||g;
+    return '<div class="card res"><div class="t"><b>'+esc(s.n)+(s.c?' <span class="mk c">К</span>':'')+(s.rit?' <span class="mk r">Р</span>':'')+'</b><small>'+(s.l===0?'заговор':s.l+' круг')+(g?' · даёт '+esc(grantedSrc(st,s.id).replace('от: ','')):'')+'</small></div>'+
+    (g?'<span class="muted" style="font-size:12px">всегда</span>':s.l===0?'':'<button class="btn'+(on?' pri':'')+'" style="min-width:118px" onclick="togglePrep(\''+s.id+'\')">'+(on?'✔ Подготовлено':'Подготовить')+'</button>')+
+    (g?'':'<button class="x" onclick="removeSpell(\''+s.id+'\')" title="Убрать">✕</button>')+'</div>'; };
+  openSheet('<h3>Набор заклинаний <button class="done" onclick="closeSheet()">Готово</button></h3>'+(st.lim?'<div class="limit'+(st.counted>st.lim?' over':'')+'"><span>Подготовлено <b>'+st.counted+' / '+st.lim+'</b></span></div>':'')+
+    '<div class="grid2" style="margin-bottom:10px"><button class="btn pri" onclick="openPicker()">+ Из справочника'+(isWiz()?' в книгу':'')+'</button><button class="btn" onclick="addCustomSpell()">+ Своё</button></div>'+
+    (list.map(row).join('')||'<div class="empty">Пока пусто</div>')+'<div class="note">'+(isWiz()?'Сначала добавьте заклинание в книгу, затем подготовьте. Заговоры всегда готовы. ✕ — убрать из книги.':'✕ — убрать заклинание из списка.')+'</div>'); }
+function togglePrep(id){ const S=C.lss.spells; const i=S.prepared.indexOf(id); i<0?S.prepared.push(id):S.prepared.splice(i,1); save(); renderFight(); renderMagic(); applyCollapse(); openSpellEdit(); }
+function removeSpell(id){ const S=C.lss.spells; S.prepared=S.prepared.filter(x=>x!==id); S.book=(S.book||[]).filter(x=>x!==id); C.ui.pins=C.ui.pins.filter(x=>x!==id); save(); renderFight(); renderMagic(); applyCollapse(); openSpellEdit(); }
 let PK={q:'',l:'all',all:false};
-function openPicker(){ openSheet('<h3>Справочник заклинаний <button class="muted" onclick="closeSheet()">готово</button></h3><input id="pq" placeholder="название по-русски или по-английски" style="width:100%" value="'+esc(PK.q)+'" oninput="PK.q=this.value;pickList()"><div class="quick" style="margin:8px 0">'+['all',0,1,2,3,4,5,6,7,8,9].map(l=>'<button data-l="'+l+'" onclick="PK.l=\''+l+'\';pickList()">'+(l==='all'?'Все':l===0?'Заг.':l)+'</button>').join('')+'</div><label class="muted" style="font-size:12px"><input type="checkbox" '+(PK.all?'checked':'')+' onchange="PK.all=this.checked;pickList()" style="vertical-align:-2px"> все классы (не только '+(CLASS_RU[cls()]||'мой класс')+')</label><div id="plist" class="pick" style="margin-top:6px"></div>'); pickList(); }
-function pickList(){ const S=C.lss.spells=C.lss.spells||{}; const have=new Set([...(S.prepared||[]),...(S.book||[])]); const q=PK.q.trim().toLowerCase();
+function openPicker(){ openSheet('<h3>Справочник'+(isWiz()?' → книга':'')+' <button class="done" onclick="openSpellEdit()">Готово</button></h3><input id="pq" placeholder="название по-русски или по-английски" style="width:100%" value="'+esc(PK.q)+'" oninput="PK.q=this.value;pickList()"><div class="quick" style="margin:8px 0">'+['all',0,1,2,3,4,5,6,7,8,9].map(l=>'<button data-l="'+l+'" onclick="PK.l=\''+l+'\';pickList()">'+(l==='all'?'Все':l===0?'Заг.':l)+'</button>').join('')+'</div><label class="muted" style="font-size:12px"><input type="checkbox" '+(PK.all?'checked':'')+' onchange="PK.all=this.checked;pickList()" style="vertical-align:-2px"> все классы (не только '+(CLASS_RU[cls()]||'мой класс')+')</label><div id="plist" class="pick" style="margin-top:6px"></div>'); pickList(); }
+function pickList(){ const S=C.lss.spells=C.lss.spells||{}; const have=new Set(isWiz()?(S.book||[]):(S.prepared||[])); const q=PK.q.trim().toLowerCase();
   document.querySelectorAll('[data-l]').forEach(b=>b.style.borderColor=b.dataset.l===String(PK.l)?'var(--accent)':'');
   let L=Object.values(CAT).map(fromLss).filter(s=>(PK.all||!cls()||s.cls.includes(cls()))&&(PK.l==='all'||s.l==+PK.l)&&(!q||(s.n+' '+s.en).toLowerCase().includes(q))).sort((a,b)=>a.l-b.l||a.n.localeCompare(b.n,'ru'));
   $('plist').innerHTML=L.slice(0,150).map(s=>'<button onclick="togglePick(\''+s.id+'\')" style="'+(have.has(s.id)?'background:var(--accent-soft)':'')+'"><b>'+(have.has(s.id)?'✔ ':'')+esc(s.n)+(s.c?' <span class="mk c">К</span>':'')+(s.rit?' <span class="mk r">Р</span>':'')+'</b><small>'+(s.l?s.l+' круг':'заговор')+' · '+esc(s.sch)+' · '+esc(s.en)+(s.src.startsWith('PHB')?' · Книга игрока':'')+'</small></button>').join('')+(L.length>150?'<div class="empty">Показаны первые 150 из '+L.length+' — уточните поиск</div>':'')+(L.length?'':'<div class="empty">Ничего не найдено</div>'); }
-function togglePick(id){ const S=C.lss.spells; S.prepared=S.prepared||[]; S.book=S.book||[]; const i=S.prepared.indexOf(id);
-  if(i<0){ S.prepared.push(id); if(cls()==='wizard'&&!S.book.includes(id)) S.book.push(id); } else { S.prepared.splice(i,1); const j=S.book.indexOf(id); if(j>=0) S.book.splice(j,1); }
+function togglePick(id){ const S=C.lss.spells; S.prepared=S.prepared||[]; S.book=S.book||[]; const L=isWiz()?S.book:S.prepared; const i=L.indexOf(id);
+  if(i<0){ L.push(id); if(isWiz()&&spell(id).l===0&&!S.prepared.includes(id)) S.prepared.push(id); } else { L.splice(i,1); const j=S.prepared.indexOf(id); if(j>=0) S.prepared.splice(j,1); }
   save(); renderFight(); renderMagic(); applyCollapse(); pickList(); }
-function addCustomSpell(){ const n=prompt('Название заклинания'); if(!n) return; const l=+prompt('Круг (0 — заговор)','1')||0; const id='custom'+Date.now().toString(16); SP[id.slice(-4)]={n,l,kind:'util',eff:'своё',txt:'Своё заклинание — описание можно дополнить.'}; C.ui.custom=(C.ui.custom||[]); C.ui.custom.push({id,n,l}); const S=C.lss.spells=C.lss.spells||{}; (S.prepared=S.prepared||[]).push(id); if(cls()==='wizard') (S.book=S.book||[]).push(id); save(); render(); }
+function addCustomSpell(){ const n=prompt('Название заклинания'); if(!n) return; const l=+prompt('Круг (0 — заговор)','1')||0; const id='custom'+Date.now().toString(16); SP[id.slice(-4)]={n,l,kind:'util',eff:'своё',txt:'Своё заклинание — описание можно дополнить.'}; C.ui.custom=(C.ui.custom||[]); C.ui.custom.push({id,n,l}); C.ui.custom[C.ui.custom.length-1].txt='Своё заклинание.'; const S=C.lss.spells=C.lss.spells||{}; (S.prepared=S.prepared||[]).push(id); if(cls()==='wizard') (S.book=S.book||[]).push(id); save(); render(); if($('sheet').classList.contains('show')) openSpellEdit(); }
 
 /* текстовые блоки TipTap */
 function inl(n){ if(n.type==='text'){ let t=esc(n.text); (n.marks||[]).forEach(m=>{ if(m.type==='bold') t='<b>'+t+'</b>'; if(m.type==='italic') t='<i>'+t+'</i>'; if(m.type==='link'){ const k=(m.attrs?.href||'').split('/').filter(Boolean).pop(); t='<span class="gl" data-g="'+esc(k)+'" data-t="'+esc(n.text)+'">'+t+'</span>'; } }); return t; } if(n.type==='hardBreak') return '<br>'; return (n.content||[]).map(inl).join(''); }
@@ -577,19 +653,29 @@ function renderItems(){
   h+=sec('Снаряжение',doc(C.d.text?.equipment));
   const att=(C.d.attunementsList||[]).filter(a=>a.value);
   h+=sec('Настройка на предметы',att.length?att.map(a=>'<div class="card res"><div class="t"><b>'+esc(a.value)+'</b></div>'+(a.checked?'✔':'')+'</div>').join(''):'<div class="empty">Нет предметов с настройкой (максимум 3)</div>');
-  h+=sec('Сокровища',treasureRows(),' <span class="cnt">'+(C.ui.loot||[]).length+'</span>');
+  h+=sec('Предметы и сокровища',treasureRows(),' <span class="cnt">'+(C.ui.loot||[]).length+'</span>');
   $('tab-items').innerHTML=h;
 }
 function money(cp){ const g=Math.floor(cp/100), r=cp%100; return (g?g+' зм':'')+(r>=10?' '+Math.floor(r/10)+' см':'')+(r%10?' '+r%10+' мм':'')||'0 зм'; }
-function treasureRows(){ const L=C.ui.loot=C.ui.loot||[]; const tot=L.reduce((a,x)=>a+Math.round((+x.price||0)*100)*(+x.qty||1),0);
-  return L.map((x,i)=>'<div class="card res"><div class="t"><b>'+esc(x.n)+(+x.qty>1?' ×'+x.qty:'')+'</b><small>'+(x.price?'цена '+esc(x.price)+' зм'+(+x.qty>1?' за шт.':''):'цена неизвестна')+(x.note?' · '+esc(x.note):'')+'</small></div><button class="btn" onclick="editLoot('+i+')">✎</button><button class="btn pri" onclick="sellLoot('+i+')">Продать</button></div>').join('')+
-  (L.length?'<div class="total"><span>Итого по ценам мастера: '+money(tot)+'</span></div>':'<div class="empty">Нашли трофеи? Запишите их и цену, которую назвал мастер.</div>')+'<button class="addbtn" onclick="editLoot(-1)">+ добавить сокровище</button>'+(C.ui.treasure?'<div class="lvl-h">Старые заметки</div>'+editable('treasure',''):''); }
+const ITEMS={'Зелья':[['Зелье лечения','2d4+2 хитов, бонусное действие',50],['Зелье большого лечения','4d4+4 хитов',100],['Зелье отличного лечения','8d4+8 хитов',1000],['Зелье превосходного лечения','10d4+20 хитов',10000],['Зелье невидимости','Невидимость 1 час, прерывается атакой или заклинанием',''],['Зелье полёта','Скорость полёта = скорости ходьбы, 1 час',''],['Зелье скорости','Эффект «Ускорения» 1 минута',''],['Зелье силы великана','Сила становится как у великана, 1 час',''],['Зелье сопротивления','Сопротивление одному виду урона, 1 час',''],['Зелье героизма','10 временных хитов и «Благословение», 1 час',''],['Зелье водного дыхания','Дышать под водой 24 часа',''],['Зелье лазания','Скорость лазания, преимущество на Атлетику при лазании, 1 час',''],['Зелье яда','Выглядит как лечение; урон ядом и Отравлен',''],['Противоядие','Преимущество на спасброски от яда 1 час',50]],
+ 'Алхимия и расходники':[['Алхимический огонь','Бросок: 1d4 урона огнём каждый ход, пока не потушат',50],['Кислота (флакон)','Бросок: 2d6 урона кислотой',25],['Святая вода (флакон)','Бросок: 2d8 излучением по нежити и исчадиям',25],['Масло (флакон)','Горит 2 раунда, 5 урона огнём',0.1],['Лечебный набор','10 использований: стабилизировать без проверки',5],['Рацион (1 день)','Еда на день',0.5],['Факел','Свет 20 фт, 1 час',0.01],['Свеча','Свет 5 фт, 1 час',0.01],['Шарики (мешочек)','Площадь 10 фт: спасбросок Лов или упасть',1],['Шипы (мешочек)','Площадь 5 фт: колющий урон и замедление',1],['Кремень и огниво','Разжечь огонь',0.5]],
+ 'Боеприпасы':[['Стрелы (20 шт.)','Для лука',1],['Арбалетные болты (20 шт.)','Для арбалета',1],['Снаряды для пращи (20 шт.)','Для пращи',0.04],['Иглы для трубки (50 шт.)','Для духовой трубки',1]],
+ 'Свитки':[['Свиток заклинания (заговор)','Однократно сотворить заговор',30],['Свиток заклинания (1 круг)','Однократно сотворить заклинание 1 круга',50],['Свиток заклинания (2 круг)','Однократно сотворить заклинание 2 круга',200],['Свиток заклинания (3 круг)','Однократно сотворить заклинание 3 круга',300]]};
+const lootTotal=x=>x.price===''||x.price==null?0:Math.round((+x.price)*100)*(x.ptype==='total'?1:(+x.qty||1));
+function treasureRows(){ const L=C.ui.loot=C.ui.loot||[]; const tot=L.reduce((a,x)=>a+lootTotal(x),0);
+  return L.map((x,i)=>'<div class="card res"><div class="t" onclick="editLoot('+i+')"><b>'+esc(x.n)+'</b><small>'+(x.price!==''&&x.price!=null?(x.ptype==='total'?'за всё '+esc(x.price)+' зм':esc(x.price)+' зм/шт.'):'')+(x.note?(x.price?' · ':'')+esc(x.note):'')+'</small></div><button class="pm" onclick="lootStep('+i+',-1)">−</button><span class="count">'+(+x.qty||1)+'</span><button class="pm" onclick="lootStep('+i+',1)">+</button>'+(x.price!==''&&x.price!=null?'<button class="btn" onclick="sellLoot('+i+')" title="Продать">₽</button>':'')+'</div>').join('')+
+  (L.length?(tot?'<div class="total"><span>Стоимость по ценам мастера: '+money(tot)+'</span></div>':''):'<div class="empty">Зелья, трофеи, головы в банках — что угодно. Нажмите на предмет, чтобы изменить.</div>')+
+  '<div class="grid2"><button class="addbtn" onclick="editLoot(-1)">+ свой предмет</button><button class="addbtn" onclick="openItemCat()">+ из справочника</button></div>'+(C.ui.treasure?'<div class="lvl-h">Старые заметки</div>'+editable('treasure',''):''); }
+function lootStep(i,d){ const x=C.ui.loot[i]; x.qty=(+x.qty||1)+d; if(x.qty<=0){ C.ui.loot.splice(i,1); toast('«'+esc(x.n)+'» закончились — убрано из списка'); } save(); renderItems(); applyCollapse(); }
+function openItemCat(){ openSheet('<h3>Справочник предметов <button class="done" onclick="closeSheet()">Готово</button></h3><input id="iq" placeholder="поиск" style="width:100%" oninput="itemCat()"><div id="ilist" class="pick"></div><div class="note">Цены — по Книге игрока 2024 и типичные цены магазинов; цену магических зелий называет мастер.</div>'); itemCat(); }
+function itemCat(){ const q=($('iq')?.value||'').toLowerCase(); $('ilist').innerHTML=Object.entries(ITEMS).map(([g,arr])=>{ const f=arr.filter(x=>!q||x[0].toLowerCase().includes(q)); return f.length?'<h4>'+g+'</h4>'+f.map(x=>'<button onclick="addCatItem(\''+esc(x[0])+'\')"><b>'+x[0]+'</b><small>'+x[1]+(x[2]!==''?' · '+money(Math.round(x[2]*100)):'')+'</small></button>').join(''):''; }).join('')||'<div class="empty">Не найдено — добавьте как свой предмет</div>'; }
+function addCatItem(n){ const x=Object.values(ITEMS).flat().find(y=>y[0]===n); C.ui.loot=C.ui.loot||[]; const e=C.ui.loot.find(y=>y.n===n); if(e) e.qty=(+e.qty||1)+1; else C.ui.loot.push({n,qty:1,price:x[2]===''?'':String(x[2]),ptype:'unit',note:x[1]}); save(); renderItems(); applyCollapse(); toast('Добавлено: '+esc(n)+(e?' (теперь '+e.qty+')':'')); }
 function editLoot(i){ const x=i>=0?C.ui.loot[i]:{n:'',qty:1,price:'',note:''};
-  openSheet('<h3>'+(i>=0?'Сокровище':'Новое сокровище')+' <button class="muted" onclick="closeSheet()">отмена</button></h3><div class="kv" style="padding:0"><span>Название</span><input id="ln" value="'+esc(x.n)+'" placeholder="Серебряный кубок"><span>Кол-во</span><input id="lq" type="number" inputmode="numeric" value="'+esc(x.qty)+'"><span>Цена, зм</span><input id="lp" type="number" inputmode="decimal" step="0.01" value="'+esc(x.price)+'" placeholder="за штуку, 0.5 = 5 см"><span>Заметка</span><input id="lt" value="'+esc(x.note)+'" placeholder="логово гоблинов"></div><div class="grid2" style="margin-top:12px">'+(i>=0?'<button class="btn danger" onclick="C.ui.loot.splice('+i+',1);save();renderItems();applyCollapse();closeSheet()">Удалить</button>':'<span></span>')+'<button class="btn pri" onclick="saveLoot('+i+')">Сохранить</button></div>'); setTimeout(()=>$('ln').focus(),100); }
-function saveLoot(i){ const x={n:$('ln').value.trim()||'Сокровище',qty:Math.max(1,+$('lq').value||1),price:$('lp').value,note:$('lt').value.trim()}; C.ui.loot=C.ui.loot||[]; i>=0?C.ui.loot[i]=x:C.ui.loot.push(x); save(); renderItems(); applyCollapse(); closeSheet(); }
-function sellLoot(i){ const x=C.ui.loot[i]; window._sell={i,qty:+x.qty||1,price:+x.price||0}; sellSheet(); }
+  openSheet('<h3>'+(i>=0?'Предмет':'Новый предмет')+' <button class="done alt" onclick="closeSheet()">Отмена</button></h3><div class="kv" style="padding:0"><span>Название</span><input id="ln" value="'+esc(x.n)+'" placeholder="Зелье, трофей, что угодно"><span>Кол-во</span><input id="lq" type="number" inputmode="numeric" value="'+esc(x.qty)+'"><span>Цена, зм</span><div class="row"><input id="lp" type="number" inputmode="decimal" step="0.01" value="'+esc(x.price)+'" placeholder="необязательно" style="flex:1;min-width:0"><select id="lpt"><option value="unit"'+(x.ptype!=='total'?' selected':'')+'>за шт.</option><option value="total"'+(x.ptype==='total'?' selected':'')+'>за всё</option></select></div><span>Заметка</span><input id="lt" value="'+esc(x.note)+'" placeholder="логово гоблинов"></div><div class="grid2" style="margin-top:12px">'+(i>=0?'<button class="btn danger" onclick="C.ui.loot.splice('+i+',1);save();renderItems();applyCollapse();closeSheet()">Удалить</button>':'<span></span>')+'<button class="btn pri" onclick="saveLoot('+i+')">Сохранить</button></div>'); setTimeout(()=>$('ln').focus(),100); }
+function saveLoot(i){ const x={n:$('ln').value.trim()||'Предмет',qty:Math.max(1,+$('lq').value||1),price:$('lp').value,ptype:$('lpt').value,note:$('lt').value.trim()}; C.ui.loot=C.ui.loot||[]; i>=0?C.ui.loot[i]=x:C.ui.loot.push(x); save(); renderItems(); applyCollapse(); closeSheet(); }
+function sellLoot(i){ const x=C.ui.loot[i]; const q=+x.qty||1; window._sell={i,qty:q,price:+(x.ptype==='total'?(+x.price||0)/q:(+x.price||0)).toFixed(2)}; sellSheet(); }
 function sellSheet(){ const S=window._sell, x=C.ui.loot[S.i]; const tot=Math.round(S.price*100)*S.qty;
-  openSheet('<h3>Продать: '+esc(x.n)+' <button class="muted" onclick="closeSheet()">отмена</button></h3>'+(x.qty>1?'<div class="row" style="justify-content:center">Сколько: <button class="pm" onclick="_sell.qty=Math.max(1,_sell.qty-1);sellSheet()">−</button><span class="count">'+S.qty+' из '+x.qty+'</span><button class="pm" onclick="_sell.qty=Math.min('+x.qty+',_sell.qty+1);sellSheet()">+</button></div>':'')+
+  openSheet('<h3>Продать: '+esc(x.n)+' <button class="done alt" onclick="closeSheet()">Отмена</button></h3>'+(x.qty>1?'<div class="row" style="justify-content:center">Сколько: <button class="pm" onclick="_sell.qty=Math.max(1,_sell.qty-1);sellSheet()">−</button><span class="count">'+S.qty+' из '+x.qty+'</span><button class="pm" onclick="_sell.qty=Math.min('+x.qty+',_sell.qty+1);sellSheet()">+</button></div>':'')+
   '<div class="lvl-h">Цена за штуку, зм (мастер: '+(x.price||'—')+')</div><div class="row"><button class="pm" onclick="_sell.price=Math.max(0,+(_sell.price-1).toFixed(2));sellSheet()">−1</button><input class="num" style="margin:0" type="number" inputmode="decimal" step="0.01" value="'+S.price+'" onchange="_sell.price=+this.value||0;sellSheet()"><button class="pm" onclick="_sell.price=+(_sell.price+1).toFixed(2);sellSheet()">+1</button></div><div class="quick" style="margin-top:8px">'+[-10,-5,5,10,25].map(p=>'<button onclick="_sell.price=Math.max(0,+(_sell.price*(1+'+p+'/100)).toFixed(2));sellSheet()">'+(p>0?'+':'')+p+'%</button>').join('')+'</div>'+
   '<div class="bignum" style="font-size:26px;margin:12px 0;color:var(--heal)">+ '+money(tot)+'</div><button class="big h" style="width:100%" onclick="doSell()">Продать и положить в кошелёк</button><div class="note">Поторговались удачно — поднимите цену кнопками или впишите свою.</div>'); }
 function doSell(){ const S=window._sell, x=C.ui.loot[S.i]; let cp=Math.round(S.price*100)*S.qty; const co=C.d.coins=C.d.coins||{};
@@ -623,16 +709,21 @@ function applyCollapse(){
 
 /* ================= панели ================= */
 function openSheet(html){ $('sheetBody').innerHTML=html; $('sheetBg').style.display='block'; $('sheet').classList.add('show'); }
-function closeSheet(){ $('sheetBg').style.display='none'; $('sheet').classList.remove('show'); }
+function closeSheet(){ $('sheetBg').style.display='none'; const sh=$('sheet'); sh.classList.remove('show'); sh.style.transform=''; }
+(function(){ const sh=$('sheet'); let y0=null, dy=0, drag=false;
+  sh.addEventListener('touchstart',e=>{ const t=e.target; if(t.closest('input,select,textarea')) return; const onGrab=t.closest('.grab,h3'); if(onGrab||sh.scrollTop<=0){ y0=e.touches[0].clientY; dy=0; drag=!!onGrab; } },{passive:true});
+  sh.addEventListener('touchmove',e=>{ if(y0==null) return; dy=e.touches[0].clientY-y0; if(dy<0&&!drag){ y0=null; return; } if(dy>0&&(drag||sh.scrollTop<=0)){ e.preventDefault(); sh.style.transition='none'; sh.style.transform='translateY('+dy+'px)'; } },{passive:false});
+  sh.addEventListener('touchend',()=>{ if(y0==null) return; sh.style.transition=''; if(dy>90) closeSheet(); else sh.style.transform=''; y0=null; dy=0; drag=false; });
+})();
 function toast(html,ms=4000){ const t=$('toast'); t.innerHTML=html; t.style.display='block'; clearTimeout(t._t); t._t=setTimeout(()=>t.style.display='none',ms); }
 
-function openHp(){ const v=C.d.vitality; openSheet('<h3>Хиты <span class="muted" style="font-weight:400">макс. '+hpMax()+'</span></h3><div class="bignum" style="color:var(--hp)">'+hp()+'/'+hpMax()+(+v['hp-temp']?.value?' <span style="color:var(--temp);font-size:20px">+'+v['hp-temp'].value+'</span>':'')+'</div><input class="num" id="amt" type="number" inputmode="numeric" placeholder="0"><div class="quick">'+[1,2,5,10].map(n=>'<button onclick="$(\'amt\').value=(+$(\'amt\').value||0)+'+n+'">+'+n+'</button>').join('')+'</div><div class="grid3" style="margin-top:12px"><button class="big d" onclick="hpApply(\'d\')">Урон</button><button class="big h" onclick="hpApply(\'h\')">Лечение</button><button class="big t" onclick="hpApply(\'t\')">Врем. хиты</button></div><div class="note">Урон сначала снимает временные хиты.</div>'); }
+function openHp(){ const v=C.d.vitality; openSheet('<h3><span>Хиты <span class="muted" style="font-weight:400">макс. '+hpMax()+'</span></span><button class="done" onclick="closeSheet()">Готово</button></h3><div class="bignum" style="color:var(--hp)">'+hp()+'/'+hpMax()+(+v['hp-temp']?.value?' <span style="color:var(--temp);font-size:20px">+'+v['hp-temp'].value+'</span>':'')+'</div><input class="num" id="amt" type="number" inputmode="numeric" placeholder="0"><div class="quick">'+[1,2,5,10].map(n=>'<button onclick="$(\'amt\').value=(+$(\'amt\').value||0)+'+n+'">+'+n+'</button>').join('')+'</div><div class="grid3" style="margin-top:12px"><button class="big d" onclick="hpApply(\'d\')">Урон</button><button class="big h" onclick="hpApply(\'h\')">Лечение</button><button class="big t" onclick="hpApply(\'t\')">Врем. хиты</button></div><div class="note">Урон сначала снимает временные хиты.</div>'); }
 function hpApply(k){ let n=+$('amt').value||0; if(!n) return; const v=C.d.vitality; let cur=hp(), t=+(v['hp-temp']?.value||0);
   if(k==='d'){ const a=Math.min(t,n); t-=a; n-=a; cur=Math.max(0,cur-n); } if(k==='h') cur=Math.min(hpMax(),cur+n); if(k==='t') t=Math.max(t,n);
   v['hp-current']={value:cur}; v['hp-temp']={value:t}; save(); renderHeader(); closeSheet(); }
 
 function openCoins(k){ const co=C.d.coins=C.d.coins||{};
-  openSheet('<h3>Монеты <button class="muted" onclick="closeSheet()">готово</button></h3><div class="coins">'+COIN_ORDER.slice().reverse().map(c=>'<button class="coin'+(c===k?' gp':'')+'" onclick="openCoins(\''+c+'\')"><b>'+(+co[c]?.value||0)+'</b><small>'+COIN[c][0]+'</small></button>').join('')+'</div>'+
+  openSheet('<h3>Монеты <button class="done" onclick="closeSheet()">Готово</button></h3><div class="coins">'+COIN_ORDER.slice().reverse().map(c=>'<button class="coin'+(c===k?' gp':'')+'" onclick="openCoins(\''+c+'\')"><b>'+(+co[c]?.value||0)+'</b><small>'+COIN[c][0]+'</small></button>').join('')+'</div>'+
   '<div class="lvl-h">'+COIN[k][0]+': добавить или потратить</div><input class="num" id="camt" type="number" inputmode="numeric" placeholder="сколько">'+
   '<div class="grid2"><button class="big h" onclick="coinOp(\''+k+'\',1)">+ Добавить</button><button class="big d" onclick="coinOp(\''+k+'\',-1)">− Потратить</button></div>'+
   '<div class="lvl-h" style="margin-top:16px">Обмен</div><div class="row"><input id="xamt" type="number" inputmode="numeric" placeholder="кол-во" style="width:80px"><select id="xfrom">'+COIN_ORDER.map(c=>'<option value="'+c+'"'+(c===k?' selected':'')+'>'+COIN[c][0]+'</option>').join('')+'</select><span>→</span><select id="xto">'+COIN_ORDER.map(c=>'<option value="'+c+'"'+(c===(k==='gp'?'sp':'gp')?' selected':'')+'>'+COIN[c][0]+'</option>').join('')+'</select><button class="btn pri" onclick="coinX()">Обменять</button></div>'+
@@ -644,19 +735,19 @@ function coinX(){ const n=+$('xamt').value||0, f=$('xfrom').value, t=$('xto').va
 
 function openFx(){ const has=n=>(C.ui.fx||[]).some(f=>f[0]===n);
   const it=(arr,kind)=>arr.map(c=>'<button onclick="addFx(\''+esc(c[0])+'\',\''+esc(c[1])+'\',\''+kind+'\')" style="'+(has(c[0])?'opacity:.4':'')+'"><b>'+c[0]+'</b><small>'+c[1]+'</small></button>').join('');
-  openSheet('<h3>Состояния и эффекты <button class="muted" onclick="closeSheet()">готово</button></h3><div class="pick"><h4>Эффекты на вас</h4>'+it(BUFFS,'buff')+'<h4>Состояния</h4>'+it(CONDS,'cond')+'<h4>Истощение</h4><button onclick="exh(1);closeSheet()"><b>Истощение +1</b><small>−2 к к20 и −5 фт скорости за уровень, на 6 — смерть</small></button></div>'); }
-function addFx(n,t,k){ C.ui.fx=C.ui.fx||[]; if(!C.ui.fx.some(f=>f[0]===n)) C.ui.fx.push([n,t,k]); save(); renderFight(); applyCollapse(); openFx(); }
+  openSheet('<h3>Состояния и эффекты <button class="done" onclick="closeSheet()">Готово</button></h3><div class="pick"><h4>Эффекты на вас</h4>'+it(BUFFS,'buff')+'<h4>Состояния</h4>'+it(CONDS,'cond')+'<h4>Истощение</h4><button onclick="exh(1);closeSheet()"><b>Истощение +1</b><small>−2 к к20 и −5 фт скорости за уровень, на 6 — смерть</small></button></div>'); }
+function addFx(n,t,k){ C.ui.fx=C.ui.fx||[]; if(!C.ui.fx.some(f=>f[0]===n)) C.ui.fx.push([n,t,k]); save(); renderHeader(); renderFight(); applyCollapse(); openFx(); }
 
-function openRest(){ openSheet('<h3>Отдых <button class="muted" onclick="closeSheet()">закрыть</button></h3><div class="grid2"><button class="big t" onclick="rest(\'s\')">☀ Короткий</button><button class="big h" onclick="rest(\'l\')">☾ Долгий</button></div><div class="note">Короткий: восстанавливает ресурсы «☀». Долгий: все хиты, ячейки, ресурсы, половину Костей хитов, снимает 1 уровень истощения.</div>'); }
+function openRest(){ openSheet('<h3>Отдых <button class="done alt" onclick="closeSheet()">Закрыть</button></h3><div class="grid2"><button class="big t" onclick="rest(\'s\')">☀ Короткий</button><button class="big h" onclick="rest(\'l\')">☾ Долгий</button></div><div class="note">Короткий: восстанавливает ресурсы «☀». Долгий: все хиты, ячейки, ресурсы, половину Костей хитов, снимает 1 уровень истощения.</div>'); }
 function rest(k){ const R=C.d.resources||{}; Object.values(R).forEach(r=>{ if(r.isShortRest||k==='l') r.current=rmax(r); });
   if(k==='l'){ C.d.vitality['hp-current']={value:hpMax()}; C.d.vitality['hp-temp']={value:0}; C.ui.slotsUsed={}; C.ui.exh=Math.max(0,(C.ui.exh||0)-1); const hd=C.d.vitality['hp-dice-current']; if(hd) hd.value=Math.min(lvl(),(+hd.value||0)+Math.max(1,Math.floor(lvl()/2))); }
   save(); render(); closeSheet(); toast(k==='l'?'Долгий отдых завершён':'Короткий отдых завершён'); }
 
-function openChars(){ openSheet('<h3>Мои персонажи <button class="muted" onclick="closeSheet()">закрыть</button></h3><div class="chars">'+chars.map(c=>{ const d=c.d; return '<div class="card ch'+(c.id===C?.id?' cur':'')+'"><div class="avatar">'+esc((d.name?.value||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2))+'</div><button class="t" onclick="pick(\''+c.id+'\')"><b>'+esc(d.name?.value||'Без имени')+'</b><small>'+esc([d.info?.race?.value,d.info?.charClass?.value].filter(Boolean).join(' — '))+' · '+(d.info?.level?.value||1)+' ур. · '+(d.vitality?.['hp-current']?.value??'?')+'/'+(d.vitality?.['hp-max']?.value??'?')+'</small></button><button class="x" onclick="delChar(\''+c.id+'\')" title="Удалить">✕</button></div>'; }).join('')+'</div><div class="grid2" style="margin-top:10px"><label class="btn pri">Загрузить JSON<input type="file" accept=".json,application/json" multiple class="hidden" onchange="closeSheet();importFiles(this.files)"></label><button class="btn" onclick="newChar()">Создать нового</button></div>'); }
+function openChars(){ openSheet('<h3>Мои персонажи <button class="done alt" onclick="closeSheet()">Закрыть</button></h3><div class="chars">'+chars.map(c=>{ const d=c.d; return '<div class="card ch'+(c.id===C?.id?' cur':'')+'"><div class="avatar">'+esc((d.name?.value||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2))+'</div><button class="t" onclick="pick(\''+c.id+'\')"><b>'+esc(d.name?.value||'Без имени')+'</b><small>'+esc([d.info?.race?.value,d.info?.charClass?.value].filter(Boolean).join(' — '))+' · '+(d.info?.level?.value||1)+' ур. · '+(d.vitality?.['hp-current']?.value??'?')+'/'+(d.vitality?.['hp-max']?.value??'?')+'</small></button><button class="x" onclick="delChar(\''+c.id+'\')" title="Удалить">✕</button></div>'; }).join('')+'</div><div class="grid2" style="margin-top:10px"><label class="btn pri">Загрузить JSON<input type="file" accept=".json,application/json" multiple class="hidden" onchange="closeSheet();importFiles(this.files)"></label><button class="btn" onclick="newChar()">Создать нового</button></div>'); }
 function pick(id){ C=chars.find(c=>c.id===id); save(); render(); closeSheet(); window.scrollTo(0,0); }
 function delChar(id){ const c=chars.find(x=>x.id===id); if(!confirm('Удалить «'+(c.d.name?.value||'персонажа')+'» с этого устройства? Файл на LSS не пострадает.')) return; chars=chars.filter(x=>x.id!==id); localStorage.setItem('dnd.chars',JSON.stringify(chars)); if(C?.id===id){ C=chars[0]||null; } save(); closeSheet(); start(); }
 
-function openSearch(){ openSheet('<h3>Поиск по листу <button class="muted" onclick="closeSheet()">закрыть</button></h3><input id="q" placeholder="заклинание, умение, предмет…" style="width:100%" oninput="doSearch(this.value)" autofocus><div id="qres" class="pick" style="margin-top:8px"></div>'); setTimeout(()=>$('q').focus(),100); }
+function openSearch(){ openSheet('<h3>Поиск по листу <button class="done alt" onclick="closeSheet()">Закрыть</button></h3><input id="q" placeholder="заклинание, умение, предмет…" style="width:100%" oninput="doSearch(this.value)" autofocus><div id="qres" class="pick" style="margin-top:8px"></div>'); setTimeout(()=>$('q').focus(),100); }
 function doSearch(q){ q=q.trim().toLowerCase(); if(q.length<2){ $('qres').innerHTML=''; return; } const res=[];
   document.querySelectorAll('main .attack .name b, main .blk .ttl b, main .res .t b').forEach(el=>{ const t=el.textContent.replace('📎',''); if(t.toLowerCase().includes(q)){ const tab=el.closest('main').id.replace('tab-',''); res.push([t,tab,el]); } });
   Object.values(GLOSS).forEach(g=>{ if(g[0].toLowerCase().includes(q)) res.push([g[0]+' — '+g[1],'gloss']); });
@@ -665,7 +756,7 @@ function goRes(i){ const r=window._res[i]; if(r[1]==='gloss') return; closeSheet
 
 function showReport(){ const d=C.d, S=C.lss.spells||{}; const ids=[...(S.prepared||[]),...(S.book||[]),...(S.granted||[]).map(g=>g.id)]; const unk=[...new Set(ids)].filter(id=>!SP[id.slice(-4)]);
   const T=Object.keys(d.text||{});
-  openSheet('<h3>Что распознано <button class="muted" onclick="closeSheet()">закрыть</button></h3><ul class="report">'+
+  openSheet('<h3>Что распознано <button class="done alt" onclick="closeSheet()">Закрыть</button></h3><ul class="report">'+
   '<li>✔ Имя, класс, вид, предыстория, уровень, опыт</li><li>✔ Характеристики с бонусами: '+AB.map(a=>AB_SH[a]+' '+score(a)).join(', ')+'</li>'+
   '<li>✔ Спасброски и навыки с владением ('+Object.keys(SKILLS).filter(k=>skillP(k)).length+' навыков)</li><li>✔ КЗ '+ac()+', инициатива '+sg(init())+', скорость '+speed()+', хиты '+hp()+'/'+hpMax()+'</li>'+
   '<li>✔ Оружие: '+(d.weaponsList||[]).length+'</li><li>✔ Ячейки: '+(Object.entries(slots()).map(([k,v])=>k+' круг × '+v).join(', ')||'нет')+'</li>'+
@@ -681,7 +772,6 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.ta
 document.addEventListener('click',e=>{
   const g=e.target.closest('.gl'); if(g){ e.stopPropagation(); const k=GLOSS[g.dataset.g]; toast('<b>'+esc(k?k[0]:g.dataset.t)+'</b>'+(k?k[1]:'Подсказка к этому термину появится в справочнике.')); return; }
   const p=e.target.closest('[data-pin]'); if(p){ e.stopPropagation(); const id=p.dataset.pin; if((C.lss.spells?.granted||[]).some(g=>g.id===id&&g.source!=='manual')){ toast('Это заклинание даёт черта, вид или предыстория — оно всегда подготовлено.'); return; } const i=C.ui.pins.indexOf(id); i<0?C.ui.pins.push(id):C.ui.pins.splice(i,1); save(); renderFight(); renderMagic(); applyCollapse(); return; }
-  const q=e.target.closest('[data-prep]'); if(q){ e.stopPropagation(); const S=C.lss.spells=C.lss.spells||{}; S.prepared=S.prepared||[]; const id=q.dataset.prep, i=S.prepared.indexOf(id); i<0?S.prepared.push(id):S.prepared.splice(i,1); save(); renderFight(); renderMagic(); applyCollapse(); }
 },true);
 document.addEventListener('input',e=>{ const k=e.target.dataset?.ui; if(k&&C){ C.ui[k]=e.target.innerHTML; save(); } });
 setTheme(localStorage.getItem('dnd.theme')||'');
