@@ -201,8 +201,8 @@ function openLevelUp(){ if(!luCls()){ openSheet('<h3>Повышение уров
   LV.steps=['intro','hp',...luChoices(L),'feats','spells','done']; luRender(); }
 const LU_T={intro:'Новый уровень',hp:'Хиты',sub:'Подкласс',asi:'Увеличение характеристик или черта',boon:'Эпический дар',style:'Боевой стиль',exp:'Экспертность',prof:'Новые навыки',meta:'Метамагия',inv:'Таинственные воззвания',feats:'Новые умения',spells:'Заклинания',done:'Проверка и применение'};
 function luRender(){ const s=LV.steps[LV.i]; const nav='<div class="grid2" style="margin-top:14px">'+(LV.i?'<button class="btn" onclick="luGo(-1)">← Назад</button>':'<button class="btn" onclick="closeSheet()">Отмена</button>')+(s==='done'?'<button class="btn pri" onclick="luApply()">✔ Применить</button>':'<button class="btn pri" onclick="luGo(1)">Далее →</button>')+'</div>';
-  openSheet('<h3><span>'+LU_T[s]+' <span class="muted" style="font-weight:400;font-size:13px">шаг '+(LV.i+1)+' из '+LV.steps.length+'</span></span><button class="done alt" onclick="closeSheet()">Закрыть</button></h3><div class="lusteps">'+LV.steps.map((x,i)=>'<span class="'+(i<LV.i?'ok':i===LV.i?'on':'')+'"></span>').join('')+'</div>'+luStep(s)+nav); }
-function luGo(d){ const s=LV.steps[LV.i]; if(d>0){ const e=luCheck(s); if(e) return toast(e); } LV.i=Math.max(0,Math.min(LV.steps.length-1,LV.i+d)); luRender(); $('sheet').scrollTop=0; }
+  openSheet('<h3><span>'+LU_T[s]+' <span class="muted" style="font-weight:400;font-size:13px">шаг '+(LV.i+1)+' из '+LV.steps.length+'</span></span><button class="done alt" onclick="closeSheet()">Закрыть</button></h3><div class="lusteps">'+LV.steps.map((x,i)=>'<span class="'+(i<LV.i?'ok':i===LV.i?'on':'')+'"></span>').join('')+'</div>'+(LU_HELP[s]?'<details class="luhelp"><summary>ℹ Почему так — правила</summary><div>'+LU_HELP[s]+'</div></details>':'')+luStep(s)+nav); }
+function luGo(d){ const s=LV.steps[LV.i]; if(d>0){ const e=luCheck(s); if(e) return toast(e); } LV.i=Math.max(0,Math.min(LV.steps.length-1,LV.i+d)); if(LV.steps[LV.i]==='prof'&&!luNeed('prof')) LV.i=Math.max(0,Math.min(LV.steps.length-1,LV.i+d)); luRender(); $('sheet').scrollTop=0; }
 function luCheck(s){ const c=luCls();
   if(s==='hp'&&LV.hpMode==='roll'){ const r=+LV.hpRoll; if(!(r>=1&&r<=c.hd)) return 'Введите результат броска к'+c.hd+' (от 1 до '+c.hd+')'; }
   if(s==='hp'&&LV.hpMode==='manual'&&!(+LV.hpRoll>=1)) return 'Введите, сколько хитов добавить';
@@ -214,7 +214,7 @@ function luCheck(s){ const c=luCls();
   if(s==='style'&&!LV.style) return 'Выберите боевой стиль';
   const need=luNeed(s); if(need&&LV[s].length!==need) return 'Выберите: '+need;
   return ''; }
-function luNeed(s){ const c=cls(), L=LV.L; if(s==='exp') return {rogue:{6:2},bard:{2:2,9:2},ranger:{2:1,9:2},wizard:{2:1}}[c][L]; if(s==='prof') return c==='bard'?3:1; if(s==='meta') return 2; if(s==='inv') return LU_INV[L-1]-LU_INV[L-2]; return 0; }
+function luNeed(s){ const c=cls(), L=LV.L; if(s==='exp') return {rogue:{6:2},bard:{2:2,9:2},ranger:{2:1,9:2},wizard:{2:1}}[c][L]; if(s==='prof') return c==='bard'?(LV.sub==='lore'?3:0):1; if(s==='meta') return 2; if(s==='inv') return LU_INV[L-1]-LU_INV[L-2]; return 0; }
 function luFeatAbs(){ const f=FEATS.find(x=>x[0]===LV.feat); if(!f||!f[1]) return []; return f[1]==='any'?AB:f[1].split(' '); }
 function luConMod(){ return mod('con'); }
 const luConAuto=()=>B().some(b=>b.target==='hp.max'&&/\[CON\]\s*\*\s*\[LVL\]/.test(b.expr||''));
@@ -252,7 +252,7 @@ function luStep(s){ const c=luCls(), L=LV.L, K=cls();
      (pr1!=null?'<div class="card textcard"><b>Подготовленные заклинания</b>: '+pr0+(pr1!==pr0?' → <b>'+pr1+'</b> (+'+(pr1-pr0)+')':' (без изменений)')+'</div>':'')+
      (c1!=null?'<div class="card textcard"><b>Заговоры</b>: '+c0+(c1!==c0?' → <b>'+c1+'</b> (+1 новый)':' (без изменений)')+'</div>':'')+
      (K==='wizard'?'<div class="card textcard"><b>Книга заклинаний</b>: +2 заклинания волшебника в книгу бесплатно (круг, для которого есть ячейки).</div>':'')+
-     '<div class="note">Можно заменить одно подготовленное заклинание на другое из списка класса (волшебник и жрец/друид меняют набор после долгого отдыха). После применения откроется «Набор заклинаний».</div>'; }
+     luGrantPreview(L)+'<div class="note">Можно заменить одно подготовленное заклинание на другое из списка класса (волшебник и жрец/друид меняют набор после долгого отдыха). После применения откроется «Набор заклинаний».</div>'; }
   if(s==='done'){ const r=[];
     r.push('Уровень '+(L-1)+' → <b>'+L+'</b>'); r.push('Хиты: +'+luHpGain()+' и Телосложение '+sg(luConMod()));
     if(LV.sub||LV.subName) r.push('Подкласс: <b>'+esc(LV.sub?c.subs[LV.sub].n:LV.subName)+'</b>');
@@ -274,9 +274,11 @@ function luResText(){ const R=(LU_RES[cls()]||[]).filter(r=>LV.L>=r[3]); if(!R.l
 /* ---------- применение и откат ---------- */
 function luApply(){ const K=cls(), c=luCls(), L=LV.L, d=C.d;
   C.ui.lvlUndo=(C.ui.lvlUndo||[]).slice(-4); C.ui.lvlUndo.push({from:L-1,d:JSON.stringify(d),spells:JSON.stringify(C.lss.spells||{}),ui:JSON.stringify({wild:C.ui.wild,slotsUsed:C.ui.slotsUsed})});
+  const cur0=hp(), max0=hpMax();
   d.info.level={...(d.info.level||{name:'level'}),value:L}; d.proficiency=Math.ceil(L/4)+1;
+  d.info.experience=d.info.experience||{name:'experience'}; if((+d.info.experience.value||0)<XP[L-1]) d.info.experience.value=XP[L-1];
   const v=d.vitality; const gain=luHpGain(), m=luConMod();
-  v['hp-max']={value:(+v['hp-max']?.value||0)+gain+(luConAuto()?0:m)}; v['hp-current']={value:hp()+gain+Math.max(m,-gain+1)};
+  v['hp-max']={value:(+v['hp-max']?.value||0)+gain+(luConAuto()?0:m)};
   v['hp-dice-current']={value:Math.min(L,(+v['hp-dice-current']?.value||L-1)+1)};
   const src=(kind,label)=>({kind,refId:'levelup:'+L,label});
   if(LV.sub||LV.subName){ const n=LV.sub?c.subs[LV.sub].n:LV.subName.trim(); d.info.charSubclass={name:'charSubclass',value:n,id:LV.sub||''};
@@ -296,6 +298,8 @@ function luApply(){ const K=cls(), c=luCls(), L=LV.L, d=C.d;
   d.resources=d.resources||{}; (LU_RES[K]||[]).forEach(([id,name,sr,from,f])=>{ if(L<from) return; const rid='resource:class:'+id, r=d.resources[rid];
     if(r){ if(r.maxExpr==null||r.maxExpr===''){ const old=+r.max||0; r.max=f(L); r.current=Math.min(r.max,(+r.current||0)+Math.max(0,r.max-old)); } }
     else d.resources[rid]={id:rid,name,max:f(L),current:f(L),isShortRest:!!sr,isLongRest:true,icon:sr?'short-rest':'long-rest',location:'traits',isDeleted:false}; });
+  luGrantSpells(L,LV.sub);
+  v['hp-current']={value:Math.max(1,cur0+Math.max(1,hpMax()-max0))};
   const was=LV.steps.includes('spells')&&LU_CASTER[K]; LV=null; save(); render(); closeSheet(); toast('<b>'+L+' уровень!</b>Изменения внесены. Откатить можно в окне опыта.',5000);
   if(was) setTimeout(openSpellEdit,400); }
 function lvlUndo(){ const u=(C.ui.lvlUndo||[]).pop(); if(!u) return; if(!confirm('Откатить повышение до '+u.from+' уровня? Все изменения этого повышения будут отменены.')){ C.ui.lvlUndo.push(u); return; }
@@ -341,3 +345,55 @@ const PHB_SUBS={
   illusionist:['Иллюзионист',{3:[['Учёный иллюзии','Два заклинания иллюзии бесплатно, по одному с каждым уровнем.'],['Улучшенные иллюзии','Иллюзии без вербального компонента, дальность +60 фт, «Малая иллюзия» звук и образ сразу.']],6:[['Призрачные существа','Всегда подготовлены «Призыв зверя» и «Призыв феи» — иллюзорные, раз в день без ячейки.']],10:[['Иллюзорный двойник','Реакцией атака по вам промахивается.']],14:[['Иллюзорная реальность','Часть иллюзии на минуту становится настоящей.']]}]}
 };
 Object.entries(PHB_SUBS).forEach(([c,subs])=>{ Object.entries(subs).forEach(([k,[n,f]])=>{ CLS[c].subs[k]={n,f,phb:true}; }); CLS[c].other=[]; });
+
+/* ---------- пояснения к шагам (кратко по правилам 2024) ---------- */
+const LU_HELP={
+ intro:'Новый уровень даётся, когда опыт достигает порога из таблицы опыта, или по решению мастера («по вехам» — тогда опыт сам поднимется до порога уровня). При повышении растут хиты и кости хитов, бонус владения (на 5, 9, 13, 17 уровнях), появляются умения класса этого уровня, а на некоторых уровнях нужно что-то выбрать.',
+ hp:'Каждый уровень класса добавляет одну кость хитов. К максимуму хитов прибавляется результат броска кости хитов <b>или</b> фиксированное значение (половина кости + 1), плюс модификатор Телосложения (но не меньше 1 хита за уровень). Текущие хиты растут на столько же.',
+ sub:'На 3 уровне каждый класс выбирает подкласс — свою специализацию. Он даёт умения сейчас и на следующих уровнях, отмеченных в таблице класса. Сменить подкласс потом нельзя без согласия мастера.',
+ asi:'На 4, 8, 12 и 16 уровнях (воин ещё на 6 и 14, плут — на 10) класс даёт черту. Чаще всего берут «Увеличение характеристик»: +2 к одной характеристике или +1 к двум, но не выше 20. <b>Либо</b> вместо этого — любую другую черту, требования которой вы выполняете (уровень, характеристика, владение). Многие черты сами дают +1 к характеристике.',
+ boon:'На 19 уровне класс даёт черту эпического дара (или любую другую черту, в том числе увеличение характеристик). Эпический дар также повышает одну характеристику на 1, максимум до 30.',
+ style:'Боевой стиль — это черта из категории «Боевой стиль». Паладин может вместо неё стать Благословенным воином (два заговора жреца), следопыт — Друидическим воином (два заговора друида). Воин-чемпион получает второй стиль на 7 уровне.',
+ exp:'Экспертность удваивает бонус владения для навыка. Брать её можно <b>только в навыках, которыми вы уже владеете</b>. Волшебник (умение «Учёный») выбирает один навык из: Магия, История, Анализ, Медицина, Природа, Религия — и тоже только если уже владеет им. Начать владеть новым навыком этот шаг не даёт.',
+ prof:'Варвар («Первобытное знание») получает владение одним навыком из списка навыков варвара. Бард коллегии знаний — владение тремя любыми навыками.',
+ meta:'Чародей знает 2 опции метамагии на 2 уровне и получает ещё по 2 на 10 и 17. При каждом повышении можно заменить одну известную опцию на другую.',
+ inv:'Число таинственных воззваний растёт с уровнем колдуна. Новые воззвания должны подходить по уровню (и по другим требованиям, например заговору или договору). При повышении можно заменить одно известное воззвание.',
+ feats:'Здесь умения класса, подкласса и вида, которые появляются на этом уровне. Они попадут во вкладку «Умения» — описание можно сократить или переписать своими словами кнопкой ✎.',
+ spells:'У заклинателей ячейки растут по таблице класса, вместе с уровнем растёт число подготовленных заклинаний и заговоров. Новые заклинания выбирайте в «Наборе заклинаний». Волшебник бесплатно добавляет 2 заклинания в книгу. Заклинания подкласса и вида «всегда подготовлены» — они добавятся сами и не считаются в лимит.',
+ done:'Проверьте выбор. После применения всё можно откатить в окне опыта.'
+};
+/* ---------- заклинания, которые подкласс/вид/класс дают «всегда подготовленными» ---------- */
+const GRANT={
+ 'cls:paladin':{2:['Divine Smite'],5:['Find Steed']},'cls:ranger':{1:["Hunter's Mark"]},'cls:druid':{1:['Speak with Animals']},'cls:warlock':{9:['Contact Other Plane']},
+ 'sub:life':{3:['Aid','Bless','Cure Wounds','Lesser Restoration'],5:['Mass Healing Word','Revivify']},
+ 'sub:light':{3:['Burning Hands','Faerie Fire','Scorching Ray','See Invisibility'],5:['Daylight','Fireball']},
+ 'sub:trickery':{3:['Charm Person','Disguise Self','Invisibility','Pass without Trace'],5:['Hypnotic Pattern','Nondetection']},
+ 'sub:war':{3:['Guiding Bolt','Magic Weapon','Shield of Faith','Spiritual Weapon'],5:["Crusader's Mantle",'Spirit Guardians']},
+ 'sub:moon':{3:['Cure Wounds','Moonbeam','Starry Wisp'],5:['Conjure Animals']},
+ 'sub:sea':{3:['Fog Cloud','Gust of Wind','Ray of Frost','Shatter','Thunderwave'],5:['Lightning Bolt','Water Breathing']},
+ 'sub:stars':{3:['Guidance','Guiding Bolt']},
+ 'sub:devotion':{3:['Protection from Evil and Good','Shield of Faith'],5:['Aid','Zone of Truth']},
+ 'sub:ancients':{3:['Ensnaring Strike','Speak with Animals'],5:['Misty Step','Moonbeam']},
+ 'sub:glory':{3:['Guiding Bolt','Heroism'],5:['Enhance Ability','Magic Weapon']},
+ 'sub:vengeance':{3:['Bane',"Hunter's Mark"],5:['Hold Person','Misty Step']},
+ 'sub:feywanderer':{3:['Charm Person'],5:['Misty Step']},'sub:gloomstalker':{3:['Disguise Self'],5:['Rope Trick']},
+ 'sub:draconic':{3:['Alter Self','Chromatic Orb','Command',"Dragon's Breath"],5:['Fear','Fly']},
+ 'sub:aberrant':{3:['Arms of Hadar','Calm Emotions','Detect Thoughts','Dissonant Whispers','Mind Sliver'],5:['Hunger of Hadar','Sending']},
+ 'sub:clockwork':{3:['Aid','Alarm','Lesser Restoration','Protection from Evil and Good'],5:['Dispel Magic','Protection from Energy']},
+ 'sub:fiend':{3:['Burning Hands','Command','Scorching Ray','Suggestion'],5:['Fireball','Stinking Cloud']},
+ 'sub:archfey':{3:['Calm Emotions','Faerie Fire','Misty Step','Phantasmal Force','Sleep'],5:['Blink','Plant Growth']},
+ 'sub:celestial':{3:['Aid','Cure Wounds','Guiding Bolt','Lesser Restoration','Light','Sacred Flame'],5:['Daylight','Revivify']},
+ 'sub:greatoldone':{3:['Detect Thoughts','Dissonant Whispers','Phantasmal Force',"Tasha's Hideous Laughter"],5:['Clairvoyance','Hunger of Hadar']},
+ 'sp:elf:high':{1:['Prestidigitation'],3:['Detect Magic'],5:['Misty Step']},'sp:elf:wood':{1:['Druidcraft'],3:['Longstrider'],5:['Pass without Trace']},'sp:elf:drow':{1:['Dancing Lights'],3:['Faerie Fire'],5:['Darkness']},
+ 'sp:tiefling:abyssal':{1:['Thaumaturgy','Poison Spray'],3:['Ray of Sickness'],5:['Hold Person']},'sp:tiefling:chthonic':{1:['Thaumaturgy','Chill Touch'],3:['False Life'],5:['Ray of Enfeeblement']},'sp:tiefling:infernal':{1:['Thaumaturgy','Fire Bolt'],3:['Hellish Rebuke'],5:['Darkness']},
+ 'sp:gnome:forest':{1:['Minor Illusion','Speak with Animals']},'sp:gnome:rock':{1:['Mending','Prestidigitation']},'sp:aasimar:':{1:['Light']}
+};
+const LIN={elf:[['high','высш|high'],['wood','лесн|wood'],['drow','дроу|drow|тёмн']],tiefling:[['abyssal','бездн|abyss'],['chthonic','хтон|chthon'],['infernal','инферн|infern']],gnome:[['forest','лесн|forest'],['rock','скальн|rock']],goliath:[['cloud','облач|cloud'],['fire','огнен|fire'],['frost','морозн|frost'],['hill','холм|hill'],['stone','камен|stone'],['storm','штормов|грозов|storm']],dragonborn:[]};
+function luLineage(){ const sp=luSpecies(); if(C.ui.lineage) return C.ui.lineage; const t=((C.d.info?.subrace?.value||'')+' '+(C.d.info?.subrace?.id||'')+' '+(C.d.info?.race?.value||'')).toLowerCase(); const L=(LIN[sp]||[]).find(([k,re])=>new RegExp(re).test(t)); return L?L[0]:''; }
+let EN2ID=null;
+function spellByEn(en){ if(!EN2ID){ EN2ID={}; Object.values(CAT).forEach(o=>{ const s=fromLss(o); if(s.en) EN2ID[s.en.toLowerCase()]=s.id; }); } return EN2ID[en.toLowerCase()]; }
+function luGrantSpells(L,sub){ const keys=['cls:'+cls(),'sub:'+(sub||luSubKey()),'sp:'+luSpecies()+':'+luLineage()]; const S=C.lss.spells=C.lss.spells||{}; S.granted=S.granted||[]; const added=[];
+  keys.forEach(k=>{ (GRANT[k]?.[L]||[]).forEach(en=>{ const id=spellByEn(en); if(id&&!S.granted.some(g=>g.id===id)){ S.granted.push({id,source:k.startsWith('sub')?(luCls().subs[sub||luSubKey()]?.n||'подкласс'):k.startsWith('sp')?(C.d.info?.race?.value||'вид'):CLASS_RU[cls()]}); added.push(spell(id).n); } }); });
+  return added; }
+
+function luGrantPreview(L){ const keys=['cls:'+cls(),'sub:'+(LV.sub||luSubKey()),'sp:'+luSpecies()+':'+luLineage()]; const n=[]; keys.forEach(k=>(GRANT[k]?.[L]||[]).forEach(en=>{ const id=spellByEn(en); n.push(id?spell(id).n:en); })); return n.length?'<div class="card textcard"><b>Всегда подготовлены (добавятся сами)</b>: '+n.map(esc).join(', ')+'</div>':''; }
