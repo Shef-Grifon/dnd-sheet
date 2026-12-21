@@ -55,10 +55,13 @@ let CR8=null;
 const CR_STEPS=['cls','species','bg','abil','bgasi','skills','cls1','equip','persona','done'];
 const CR_T={cls:'Класс',species:'Вид',bg:'Предыстория',abil:'Характеристики',bgasi:'Бонусы предыстории',skills:'Навыки и черта',cls1:'Выборы класса',equip:'Снаряжение',persona:'Имя, мировоззрение, языки',done:'Проверка'};
 function crBlank(){ return {i:0,name:'',cls:'',sp:'',lin:'',bg:'',m:'arr',sc:{str:8,dex:8,con:8,int:8,wis:8,cha:8},arr:{},bgMode:'21',bgB:{},skills:[],spSkill:'',feat:'',featSkills:[],order:'',style:'',exp:[],inv:[],eq:0,bgEq:0,langs:[],align:'',info:null}; }
-function crSaveDraft(){ if(CR8) localStorage.setItem('dnd.draft',JSON.stringify({...CR8,info:null})); }
-function newChar(){ const dr=localStorage.getItem('dnd.draft'); if(dr){ let o=null; try{ o=JSON.parse(dr); }catch(e){}
-  if(o&&o.cls!==undefined){ openSheet('<h3>Новый персонаж <button class="done alt" onclick="closeSheet()">Закрыть</button></h3><div class="card textcard">Есть незаконченное создание: <b>'+esc([o.cls?CLASS_RU[o.cls]:'',o.sp?SPEC[o.sp]?.n:''].filter(Boolean).join(', ')||'начато')+'</b>, шаг '+((o.i||0)+1)+' из '+CR_STEPS.length+'.</div><div class="grid2" style="margin-top:10px"><button class="btn pri" onclick="CR8=Object.assign(crBlank(),JSON.parse(localStorage.getItem(\'dnd.draft\')));crRender()">Продолжить</button><button class="btn" onclick="localStorage.removeItem(\'dnd.draft\');CR8=crBlank();crRender()">Начать заново</button></div>'); return; } }
-  CR8=crBlank(); crRender(); }
+function crDrafts(){ try{ const o=JSON.parse(localStorage.getItem('dnd.drafts')||'{}'); const old=localStorage.getItem('dnd.draft'); if(old){ const d=JSON.parse(old); d.did=d.did||'d'+Date.now(); o[d.did]=d; localStorage.removeItem('dnd.draft'); localStorage.setItem('dnd.drafts',JSON.stringify(o)); } return o; }catch(e){ return {}; } }
+function crSaveDraft(){ if(!CR8) return; CR8.did=CR8.did||'d'+Date.now()+Math.random().toString(36).slice(2,5); CR8.ts=Date.now(); const o=crDrafts(); o[CR8.did]={...CR8,info:null}; localStorage.setItem('dnd.drafts',JSON.stringify(o)); }
+function crDropDraft(id){ const o=crDrafts(); delete o[id]; localStorage.setItem('dnd.drafts',JSON.stringify(o)); }
+function crDraftName(o){ return (o.name||'Без имени')+' — '+([o.sp?SPEC[o.sp]?.n:'',o.cls?CLASS_RU[o.cls]:''].filter(Boolean).join(', ')||'только начат'); }
+function newChar(){ const o=crDrafts(), L=Object.values(o).sort((a,b)=>(b.ts||0)-(a.ts||0)); if(!L.length){ CR8=crBlank(); crRender(); return; }
+  openSheet('<h3>Новый персонаж <button class="done alt" onclick="closeSheet()">Закрыть</button></h3><button class="btn pri" style="width:100%;margin-bottom:12px" onclick="CR8=crBlank();crRender()">+ Начать нового</button><div class="lvl-h">Незаконченные ('+L.length+')</div>'+
+   L.map(d=>'<div class="card res"><button class="t" style="text-align:left" onclick="CR8=Object.assign(crBlank(),crDrafts()[\''+d.did+'\']);crRender()"><b>'+esc(crDraftName(d))+'</b><small>шаг '+((d.i||0)+1)+' из '+CR_STEPS.length+(d.ts?' · '+new Date(d.ts).toLocaleString('ru',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'')+'</small></button><button class="btn pri" onclick="CR8=Object.assign(crBlank(),crDrafts()[\''+d.did+'\']);crRender()">Продолжить</button><button class="x" onclick="if(confirm(\'Удалить черновик?\')){crDropDraft(\''+d.did+'\');newChar();}">✕</button></div>').join('')); }
 /* строка выбора: слева — выбрать, справа — ⓘ подробнее */
 function crOpt(on,sel,title,small,info,dis){ return '<div class="opt'+(on?' on':'')+(dis?' dis':'')+'"><button class="ob" '+(dis?'disabled':'onclick="'+sel+'"')+'><b>'+(on?'✔ ':'')+title+'</b>'+(small?'<small>'+small+'</small>':'')+'</button>'+(info?'<button class="oi" onclick="'+info+'" aria-label="Подробнее">ⓘ</button>':'')+'</div>'; }
 function crInfo(title,html,sel){ CR8.info={t:title,h:html,sel:sel||'',y:$('sheet').scrollTop}; crRender(); $('sheet').scrollTop=0; }
@@ -68,7 +71,7 @@ function crRender(){ crSaveDraft();
   const s=CR_STEPS[CR8.i]; const nav='<div class="grid2" style="margin-top:14px">'+(CR8.i?'<button class="btn" onclick="crGo(-1)">← Назад</button>':'<button class="btn" onclick="crClose()">Отложить</button>')+(s==='done'?'<button class="btn pri" onclick="crCreate()">✔ Создать</button>':'<button class="btn pri" onclick="crGo(1)">Далее →</button>')+'</div>';
   openSheet('<h3><span>'+CR_T[s]+' <span class="muted" style="font-weight:400;font-size:13px">шаг '+(CR8.i+1)+' из '+CR_STEPS.length+'</span></span><button class="done alt" onclick="crClose()">Закрыть</button></h3><div class="lusteps">'+CR_STEPS.map((x,i)=>'<span class="'+(i<CR8.i?'ok':i===CR8.i?'on':'')+'"></span>').join('')+'</div><details class="luhelp"><summary>📖 Правила</summary><div>'+CR_RULES[s]+'</div></details>'+crStep(s)+nav);
   $('sheet').classList.add('lock'); }
-function crClose(){ crSaveDraft(); closeSheet(); toast('<b>Черновик сохранён</b>Нажмите «Создать нового персонажа» — и продолжите с того же места.',4000); }
+function crClose(){ crSaveDraft(); closeSheet(); toast('<b>Черновик сохранён</b>«Создать нового персонажа» → выберите его в списке незаконченных.',4000); }
 function crGo(d){ const s=CR_STEPS[CR8.i]; if(d>0){ const e=crCheck(s); if(e) return toast(e); } CR8.i=Math.max(0,Math.min(CR_STEPS.length-1,CR8.i+d)); crRender(); $('sheet').scrollTop=0; }
 function crKeep(){ const y=$('sheet').scrollTop; crRender(); $('sheet').scrollTop=y; }
 function crBase(a){ return CR8.m==='arr'?(CR8.arr[a]||0):CR8.sc[a]; }
@@ -80,7 +83,7 @@ function crCheck(s){ const c=CLD[CR8.cls], sp=SPEC[CR8.sp];
   if(s==='bg'&&!CR8.bg) return 'Выберите предысторию';
   if(s==='abil'){ if(CR8.m==='arr'&&AB.some(a=>!CR8.arr[a])) return 'Распределите все шесть значений'; if(CR8.m==='pb'){ const u=AB.reduce((t,a)=>t+PB_COST[CR8.sc[a]],0); if(u>27) return 'Потрачено больше 27 очков'; } }
   if(s==='bgasi'){ const v=Object.values(CR8.bgB).filter(Boolean); const ok=CR8.bgMode==='21'?(v.slice().sort().join()==='1,2'):(v.length===3&&v.every(x=>x===1)); if(!ok) return CR8.bgMode==='21'?'Выберите, куда +2 и куда +1':'Отметьте все три'; if(AB.some(a=>crFinal(a)>20)) return 'Характеристика не может быть выше 20'; }
-  if(s==='skills'){ if(CR8.skills.length!==c.n) return 'Выберите навыки класса: '+CR8.skills.length+' из '+c.n; if(sp.skill&&!CR8.spSkill) return 'Выберите навык от вида ('+sp.n+')'; if(CR8.sp==='human'&&!CR8.feat) return 'Выберите черту происхождения (человек)'; if(crFeatName()==='Умелый'&&CR8.featSkills.length!==3) return 'Черта «Умелый»: выберите 3 навыка'; }
+  if(s==='skills'){ if(CR8.skills.length!==c.n) return 'Выберите навыки класса: '+CR8.skills.length+' из '+c.n; if(sp.skill&&!CR8.spSkill&&(sp.skill==='any'?Object.keys(SKILLS):sp.skill).some(k=>!BG[CR8.bg]?.[3]?.includes(k)&&!CR8.skills.includes(k))) return 'Выберите навык от вида ('+sp.n+')'; if(CR8.sp==='human'&&!CR8.feat) return 'Выберите черту происхождения (человек)'; if(crFeatName()==='Умелый'&&CR8.featSkills.length!==3) return 'Черта «Умелый»: выберите 3 навыка'; }
   if(s==='cls1'){ const k=CR8.cls; if(k==='fighter'&&!CR8.style) return 'Выберите боевой стиль'; if((k==='cleric'||k==='druid')&&!CR8.order) return 'Выберите порядок'; if(k==='rogue'&&CR8.exp.length!==2) return 'Выберите 2 навыка для компетентности'; if(k==='warlock'&&CR8.inv.length!==1) return 'Выберите воззвание'; }
   if(s==='persona'&&CR8.langs.length<2) return 'Выберите 2 языка (кроме Общего)';
   return ''; }
@@ -213,5 +216,5 @@ function crCreate(){ const k=CR8.cls, c=CLD[k], sp=SPEC[CR8.sp], bg=BG[CR8.bg];
   const AMAP={'кольчужная рубаха':'chainshirt','кольчуга':'chain','проклёпанная кожа':'studded','кожаный доспех':'leather','чешуйчатый':'scale','латы':'plate'}; const arm=Object.keys(AMAP).find(x=>all.includes(x));
   if(arm||all.includes('щит')) C.ui.armor={id:arm?AMAP[arm]:'none',shield:all.includes('щит'),bonus:0};
   luGrantSpells(1,'');
-  save(); render(); closeSheet(); document.querySelector('nav [data-tab=char]')?.click(); localStorage.removeItem('dnd.draft'); toast('<b>'+esc(CR8.name||'Персонаж')+' создан!</b>'+(LU_CASTER[k]?'Выберите заклинания.':'Всё можно поменять кнопками ✎.'),5000);
+  save(); render(); closeSheet(); document.querySelector('nav [data-tab=char]')?.click(); crDropDraft(CR8.did); toast('<b>'+esc(CR8.name||'Персонаж')+' создан!</b>'+(LU_CASTER[k]?'Выберите заклинания.':'Всё можно поменять кнопками ✎.'),5000);
   const was=!!LU_CASTER[k]||k==='warlock'; CR8=null; if(was) setTimeout(openSpellEdit,500); }

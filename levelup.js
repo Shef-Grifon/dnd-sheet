@@ -5,7 +5,9 @@
 const LU_ALL_SKILLS=Object.keys(SKILLS);
 const LU_FULL=[[2],[3],[4,2],[4,3],[4,3,2],[4,3,3],[4,3,3,1],[4,3,3,2],[4,3,3,3,1],[4,3,3,3,2],[4,3,3,3,2,1],[4,3,3,3,2,1],[4,3,3,3,2,1,1],[4,3,3,3,2,1,1],[4,3,3,3,2,1,1,1],[4,3,3,3,2,1,1,1],[4,3,3,3,2,1,1,1,1],[4,3,3,3,3,1,1,1,1],[4,3,3,3,3,2,1,1,1],[4,3,3,3,3,2,2,1,1]];
 const LU_CASTER={wizard:'full',cleric:'full',druid:'full',bard:'full',sorcerer:'full',paladin:'half',ranger:'half',warlock:'pact'};
-function luSlots(c,L){ const t=LU_CASTER[c]; if(!t) return {};
+function luThird(c){ try{ const k=luSubKey(); return (c==='fighter'&&k==='eldritchknight')||(c==='rogue'&&k==='arcanetrickster'); }catch(e){ return false; } }
+const luCT=c=>LU_CASTER[c]||(luThird(c)?'third':'');
+function luSlots(c,L){ const t=luCT(c); if(!t) return {}; if(t==='third'){ if(L<3) return {}; const r={}; LU_FULL[Math.ceil(L/3)-1].forEach((n,i)=>r[i+1]=n); return r; }
   if(t==='pact'){ const n=L>=17?4:L>=11?3:L>=2?2:1, lv=Math.min(5,Math.ceil(L/2)); return {[lv]:n}; }
   const row=LU_FULL[(t==='half'?Math.ceil(L/2):L)-1]; const r={}; row.forEach((n,i)=>r[i+1]=n); return r; }
 const LU_ASI={fighter:[4,6,8,12,14,16],rogue:[4,8,10,12,16]};
@@ -25,6 +27,35 @@ const LU_RES={
  ranger:[['favored-enemy','Избранный враг (Метка охотника без ячейки)',0,1,L=>LU_FAV[L-1]]],
  bard:[],warlock:[['magical-cunning','Магическая хитрость',0,2,L=>1]],wizard:[['arcane-recovery','Магическое восстановление',0,1,L=>1]],rogue:[]
 };
+/* дополнительные ресурсы: [id, название, короткий отдых, с какого уровня, максимум (число по уровню или формула LSS)] */
+const LU_RES2={
+ cleric:[['divine-intervention','Божественное вмешательство',0,10,L=>1]],
+ monk:[['uncanny-metabolism','Феноменальный метаболизм',0,2,L=>1]],
+ ranger:[['tireless','Неутомимость (временные хиты)',0,10,'max(1,[WIS])'],['natures-veil','Завеса природы',0,14,'max(1,[WIS])']],
+ rogue:[['stroke-of-luck','Удача',1,20,L=>1]],
+ sorcerer:[['sorcerous-restoration','Чародейское восстановление',0,5,L=>1]],
+ warlock:[['arcanum-6','Таинственный арканум (6 круг)',0,11,L=>1],['arcanum-7','Таинственный арканум (7 круг)',0,13,L=>1],['arcanum-8','Таинственный арканум (8 круг)',0,15,L=>1],['arcanum-9','Таинственный арканум (9 круг)',0,17,L=>1]]
+};
+const LU_RES_SUB={
+ battlemaster:[['superiority','Кости превосходства (к8)',1,3,L=>L>=15?6:L>=7?5:4]],
+ psiwarrior:[['psi-energy','Кости псионической энергии',0,3,L=>L>=17?12:L>=13?10:L>=9?8:L>=5?6:4]],
+ soulknife:[['psi-energy','Кости псионической энергии',0,3,L=>L>=17?12:L>=13?10:L>=9?8:L>=5?6:4]],
+ diviner:[['portent','Знамение (кости)',0,3,L=>L>=14?3:2]],
+ light:[['warding-flare','Защитная вспышка',0,3,'max(1,[WIS])']],
+ war:[['war-priest','Жрец войны',1,3,'max(1,[WIS])']],
+ stars:[['star-map','Звёздная карта («Направленный снаряд» без ячейки)',0,3,'[PROF]']],
+ celestial:[['healing-light','Исцеляющий свет (к6)',0,3,'1+[LVL]']],
+ archfey:[['steps-of-fey','Шаги фей',0,3,'max(1,[CHA])']],
+ fiend:[['dark-luck','Удача тёмного',0,6,'max(1,[CHA])']],
+ wildmagic:[['tides-of-chaos','Волны хаоса',0,3,L=>1]],
+ zealot:[['warrior-gods','Воин богов (к12)',0,3,L=>L>=17?7:L>=12?6:L>=6?5:4]]
+};
+const LU_RES_SP={aasimar:[['celestial-revelation','Небесное откровение',0,3,L=>1]],dragonborn:[['draconic-flight','Драконий полёт',0,5,L=>1]],goliath:[['large-form','Большая форма',0,5,L=>1]]};
+function luResAdd(d,list,L,kind){ (list||[]).forEach(([id,name,sr,from,f])=>{ if(L<from) return; const rid='resource:'+kind+':'+id, r=d.resources[rid];
+  if(typeof f==='string'){ if(!r) d.resources[rid]={id:rid,name,maxExpr:f,current:evalX(f),isShortRest:!!sr,isLongRest:true,icon:sr?'short-rest':'long-rest',location:'traits',isDeleted:false}; return; }
+  if(r){ if(r.maxExpr==null||r.maxExpr===''){ const old=+r.max||0; r.max=f(L); r.current=Math.min(r.max,(+r.current||0)+Math.max(0,r.max-old)); } }
+  else d.resources[rid]={id:rid,name,max:f(L),current:f(L),isShortRest:!!sr,isLongRest:true,icon:sr?'short-rest':'long-rest',location:'traits',isDeleted:false}; }); }
+function luSpeedAdd(d,n){ const b=(d.bonuses||[]).find(x=>x.target==='speed.walk'&&x.mode==='set'); if(b) b.value=(+b.value||30)+n; d.vitality.speed={value:(+d.vitality.speed?.value||30)+n}; }
 const F=(n,d)=>[n,d];
 const ASI_F=F('Увеличение характеристик','Увеличьте одну характеристику на 2 или две на 1 (не выше 20) либо возьмите черту.');
 const BOON_F=F('Эпический дар','Возьмите черту «Эпический дар» (или другую черту, или увеличение характеристик).');
@@ -83,7 +114,7 @@ const CLS={
   other:['Мастер боевых искусств','Мистический рыцарь','Пси-воин']},
  monk:{hd:8,sub:3,f:{
   1:[F('Боевые искусства','Безоружные удары и монашеское оружие: кость к6, Ловкость вместо Силы, бонусным действием — безоружный удар.'),F('Защита без доспехов','Без доспехов и щита КЗ = 10 + Ловкость + Мудрость.')],
-  2:[F('Сосредоточенность монаха','Очки сосредоточенности = уровень: Шквал ударов, Терпеливая защита, Поступь ветра. Восстанавливаются после короткого отдыха.'),F('Движение без доспехов','Скорость +10 фт (растёт с уровнем).'),F('Необычный метаболизм','Раз в долгий отдых при инициативе восстанавливаете все очки и лечитесь на кость боевых искусств + уровень.')],
+  2:[F('Сосредоточенность монаха','Очки сосредоточенности = уровень: Шквал ударов, Терпеливая защита, Поступь ветра. Восстанавливаются после короткого отдыха.'),F('Движение без доспехов','Скорость +10 фт (растёт с уровнем).'),F('Феноменальный метаболизм','Раз в долгий отдых при инициативе восстанавливаете все очки и лечитесь на кость боевых искусств + уровень.')],
   3:[F('Отражение атак','Реакцией уменьшаете урон от атаки на 1к10 + Ловкость + уровень; если до 0 — можно перенаправить за 1 очко.')],
   4:[ASI_F,F('Медленное падение','Реакцией уменьшаете урон от падения на 5 × уровень.')],5:[F('Дополнительная атака','Две атаки действием Атака.'),F('Ошеломляющий удар','Раз в ход за 1 очко после попадания: спасбросок Телосложения или Ошеломление. Кость боевых искусств — к8.')],
   6:[F('Усиленные удары','Безоружные удары могут наносить силовой урон.')],7:[F('Увёртливость','Спасброски Ловкости на половину урона: успех — без урона, провал — половина.')],
@@ -107,7 +138,7 @@ const CLS={
   2:[F('Искусный исследователь','Экспертность в одном навыке и два языка.'),F('Боевой стиль','Черта боевого стиля или Друидический воин (два заговора друида).')],
   4:[ASI_F],5:[F('Дополнительная атака','Две атаки действием Атака.')],6:[F('Странник','Скорость +10 фт, скорость лазания и плавания равна скорости.')],8:[ASI_F],
   9:[F('Компетентность','Экспертность в двух навыках.')],10:[F('Неутомимость','Действием Магия получаете временные хиты 1к8 + Мудрость; короткий отдых снимает 1 истощение.')],12:[ASI_F],
-  13:[F('Неустанный охотник','Урон не прерывает концентрацию на «Метке охотника».')],14:[F('Покров природы','Бонусным действием становитесь Невидимым до конца следующего хода.')],16:[ASI_F],
+  13:[F('Неустанный охотник','Урон не прерывает концентрацию на «Метке охотника».')],14:[F('Завеса природы','Бонусным действием становитесь Невидимым до конца следующего хода.')],16:[ASI_F],
   17:[F('Точный охотник','Преимущество на атаки по цели «Метки охотника».')],18:[F('Дикие чувства','Слепое зрение 30 фт.')],19:[BOON_F],20:[F('Убийца врагов','Кость урона «Метки охотника» — к10.')]},
   subs:{hunter:{n:'Охотник',f:{3:[F('Знание охотника','Цель вашей метки: вы знаете её иммунитеты, сопротивления и уязвимости.'),F('Добыча охотника','Убийца колоссов (+1к8 раненой цели) или Разрушитель орды (доп. атака по соседу).')],7:[F('Оборонительная тактика','Уклонение от толпы или Бронированная шкура.')],11:[F('Превосходная добыча охотника','Урон метки переходит на второе существо рядом.')],15:[F('Превосходная защита охотника','Реакцией получаете сопротивление урону от атаки.')]}}},
   other:['Повелитель зверей','Странник фей','Сумрачный охотник']},
@@ -235,7 +266,7 @@ function luStep(s){ const c=luCls(), L=LV.L, K=cls();
   if(s==='asi'){ const cap=20;
     return '<div class="seg3" style="grid-template-columns:1fr 1fr">'+[['asi','Характеристики'],['feat','Черта']].map(([k,v])=>'<button class="'+(LV.asiMode===k?'on':'')+'" onclick="LV.asiMode=\''+k+'\';luRender()">'+v+'</button>').join('')+'</div>'+
      (LV.asiMode==='asi'?'<div class="muted" style="margin:8px 0">+2 к одной или +1 к двум, не выше '+cap+'. Осталось очков: <b>'+(2-Object.values(LV.asi).reduce((a,b)=>a+b,0))+'</b></div>'+AB.map(a=>{ const v=LV.asi[a]||0, sc=score(a); return '<div class="card res"><div class="t"><b>'+AB_RU[a]+'</b><small>'+sc+(v?' → '+(sc+v):'')+' (мод. '+sg(Math.floor((sc+v-10)/2))+')</small></div><button class="pm" onclick="luAsi(\''+a+'\',-1)">−</button><span class="count">+'+v+'</span><button class="pm" onclick="luAsi(\''+a+'\',1,'+cap+')">+</button></div>'; }).join('')
-     :'<input style="width:100%;margin:8px 0" placeholder="поиск черты" oninput="luFeatFilter(this.value)"><div class="pick" id="lufeats">'+luFeatList('')+'</div>'+(luFeatAbs().length?'<div class="muted" style="margin:8px 0 4px">Черта даёт +1 к характеристике:</div><div class="seg3" style="grid-template-columns:repeat(3,1fr)">'+luFeatAbs().map(a=>'<button class="'+(LV.featAb===a?'on':'')+'" onclick="LV.featAb=\''+a+'\';luRender()">'+AB_RU[a]+' '+score(a)+'</button>').join('')+'</div>':'')+'<div class="note">Требования черт (уровень, характеристики, владения) проверьте на dnd.su. Полное описание добавится в «Черты».</div>'); }
+     :'<input style="width:100%;margin:8px 0" placeholder="поиск черты" oninput="luFeatFilter(this.value)"><div class="pick" id="lufeats">'+luFeatList('')+'</div>'+(luFeatAbs().length?'<div class="muted" style="margin:8px 0 4px">Черта даёт +1 к характеристике:</div><div class="seg3" style="grid-template-columns:repeat(3,1fr)">'+luFeatAbs().map(a=>'<button class="'+(LV.featAb===a?'on':'')+'" onclick="LV.featAb=\''+a+'\';luRender()"'+(score(a)>=20?' disabled title="уже 20 — максимум"':'')+'>'+AB_RU[a]+' '+score(a)+'</button>').join('')+'</div>':'')+'<div class="note">Требования черт (уровень, характеристики, владения) проверьте на dnd.su. Полное описание добавится в «Черты».</div>'); }
   if(s==='boon') return '<div class="pick">'+BOONS.map(b=>'<button class="'+(LV.boon===b[0]?'on':'')+'" onclick="LV.boon=\''+b[0]+'\';luRender()"><b>'+(LV.boon===b[0]?'✔ ':'')+esc(b[0])+'</b><small>'+esc(b[1])+'</small></button>').join('')+'<button class="'+(LV.boon==='asi'?'on':'')+'" onclick="LV.boon=\'asi\';luRender()"><b>'+(LV.boon==='asi'?'✔ ':'')+'Без дара</b><small>Запишу вручную / возьму обычную черту</small></button></div><div class="note">Эпический дар также даёт +1 к характеристике (до 30) — добавьте её в «Навыки» вручную, если нужно.</div>';
   if(s==='style'){ const L2=STYLES.concat(STYLES_ALT[K]?[STYLES_ALT[K]]:[]); return '<div class="pick">'+L2.map(b=>'<button class="'+(LV.style===b[0]?'on':'')+'" onclick="LV.style=\''+b[0]+'\';luRender()"><b>'+(LV.style===b[0]?'✔ ':'')+esc(b[0])+'</b><small>'+esc(b[1])+'</small></button>').join('')+'</div>'; }
   if(s==='exp'||s==='prof'){ const need=luNeed(s); let list=LU_ALL_SKILLS;
@@ -245,7 +276,7 @@ function luStep(s){ const c=luCls(), L=LV.L, K=cls();
   if(s==='meta'||s==='inv'){ const need=luNeed(s), src=s==='meta'?META.map(m=>[m[0],0,m[1]]):INV; const have=luDoc('features').content.concat(luDoc('traits').content).map(n=>n.content?.[0]?.content?.[0]?.text||'');
     return '<div class="muted" style="margin-bottom:8px">Выберите: <b>'+LV[s].length+' / '+need+'</b>'+(s==='inv'?' (всего воззваний на '+L+' уровне: '+LU_INV[L-1]+')':'')+'</div><div class="pick">'+src.map(m=>{ const on=LV[s].includes(m[0]), got=have.includes(m[0]), low=m[1]>L; return '<button class="'+(on?'on':'')+'" '+(got||low?'disabled style="opacity:.45"':'')+' onclick="luTog(\''+s+'\',\''+m[0]+'\','+need+')"><b>'+(on?'✔ ':'')+esc(m[0])+(got?' — уже есть':low?' — с '+m[1]+' ур.':'')+'</b><small>'+esc(m[2])+'</small></button>'; }).join('')+'</div>'; }
   if(s==='feats'){ const ft=luFeatures(L,LV.sub); return (ft.length?ft.map(f=>'<div class="card textcard"><b>'+esc(f[0])+'</b> <span class="muted" style="font-size:12px">'+esc(f[2])+'</span><div style="margin-top:4px">'+esc(f[1])+'</div></div>').join(''):'<div class="empty">На этом уровне новых умений нет — только хиты и выборы.</div>')+'<div class="note">Эти умения добавятся во вкладку «Умения» с описанием.</div>'+luResText(); }
-  if(s==='spells'){ if(!LU_CASTER[K]) return '<div class="empty">'+esc(CLASS_RU[K])+' не использует заклинания (если подкласс даёт магию — добавьте заклинания в «Магия» после применения).</div>';
+  if(s==='spells'){ if(!luCT(K)&&!(LV.sub==='eldritchknight'||LV.sub==='arcanetrickster')) return '<div class="empty">'+esc(CLASS_RU[K])+' не использует заклинания (если подкласс даёт магию — добавьте заклинания в «Магия» после применения).</div>';
     const a=luSlots(K,L-1), b=luSlots(K,L); const ks=[...new Set([...Object.keys(a),...Object.keys(b)])].sort();
     const pr0=PREPARED[K]?.[L-2], pr1=PREPARED[K]?.[L-1], c0=cantripLimit(K,L-1), c1=cantripLimit(K,L);
     return '<div class="card textcard"><b>Ячейки</b><div>'+ks.map(k=>k+' круг: '+(a[k]||0)+(b[k]!==a[k]?' → <b>'+(b[k]||0)+'</b>':'')).join('<br>')+'</div></div>'+
@@ -284,7 +315,7 @@ function luApply(){ const K=cls(), c=luCls(), L=LV.L, d=C.d;
   if(LV.sub||LV.subName){ const n=LV.sub?c.subs[LV.sub].n:LV.subName.trim(); d.info.charSubclass={name:'charSubclass',value:n,id:LV.sub||''};
     if(LV.sub==='draconic') (d.bonuses=d.bonuses||[]).push({target:'hp.max',mode:'add',expr:'[LVL]',source:src('subclass','Драконья стойкость')}); }
   if(luChoices(L).includes('asi')){ if(LV.asiMode==='asi') Object.entries(LV.asi).forEach(([a,x])=>{ if(x) d.stats[a].score=(+d.stats[a].score||10)+x; });
-    else { const f=FEATS.find(x=>x[0]===LV.feat); if(LV.featAb) d.stats[LV.featAb].score=(+d.stats[LV.featAb].score||10)+1; luSpoiler('feats',LV.feat,f[2]+' (полное описание — dnd.su)','Черта, '+L+' ур.');
+    else { const f=FEATS.find(x=>x[0]===LV.feat); if(LV.featAb) d.stats[LV.featAb].score=Math.min(20,(+d.stats[LV.featAb].score||10)+1); luSpoiler('feats',LV.feat,f[2]+' (полное описание — dnd.su)','Черта, '+L+' ур.');
       if(LV.feat==='Устойчивый'&&LV.featAb) d.saves[LV.featAb]={...(d.saves[LV.featAb]||{}),isProf:true};
       if(LV.feat.startsWith('Крепкий')) d.bonuses.push({target:'hp.max',mode:'add',expr:'2*[LVL]',source:src('feat','Крепкий')});
       if(LV.feat.startsWith('Бдительный')) d.bonuses.push({target:'initiative',mode:'add',expr:'[PROF]',source:src('feat','Бдительный')}); } }
@@ -294,13 +325,27 @@ function luApply(){ const K=cls(), c=luCls(), L=LV.L, d=C.d;
   LV.meta.forEach(n=>{ const x=META.find(y=>y[0]===n); luSpoiler('features',n,'Метамагия: '+x[1],'Метамагия'); });
   LV.inv.forEach(n=>{ const x=INV.find(y=>y[0]===n); luSpoiler('features',n,'Воззвание: '+x[2],'Воззвание'); });
   luFeatures(L,LV.sub).forEach(f=>luSpoiler('traits',f[0],f[1],f[2]+', '+L+' ур.'));
-  if(LU_CASTER[K]){ d.bonuses=(d.bonuses||[]).filter(b=>!String(b.target).startsWith('spellSlot.')); Object.entries(luSlots(K,L)).forEach(([k,n])=>d.bonuses.push({target:'spellSlot.'+k,mode:'set',value:n,source:{kind:'classFeature',refId:'spell-slots',label:'Ячейки'}})); }
+  if(luThird(K)) d.spellsInfo={...(d.spellsInfo||{}),base:{code:'int'}};
+  if(luCT(K)){ d.bonuses=(d.bonuses||[]).filter(b=>!String(b.target).startsWith('spellSlot.')); Object.entries(luSlots(K,L)).forEach(([k,n])=>d.bonuses.push({target:'spellSlot.'+k,mode:'set',value:n,source:{kind:'classFeature',refId:'spell-slots',label:'Ячейки'}})); }
   d.resources=d.resources||{}; (LU_RES[K]||[]).forEach(([id,name,sr,from,f])=>{ if(L<from) return; const rid='resource:class:'+id, r=d.resources[rid];
     if(r){ if(r.maxExpr==null||r.maxExpr===''){ const old=+r.max||0; r.max=f(L); r.current=Math.min(r.max,(+r.current||0)+Math.max(0,r.max-old)); } }
     else d.resources[rid]={id:rid,name,max:f(L),current:f(L),isShortRest:!!sr,isLongRest:true,icon:sr?'short-rest':'long-rest',location:'traits',isDeleted:false}; });
+  luResAdd(d,LU_RES2[K],L,'class'); luResAdd(d,LU_RES_SUB[LV.sub||luSubKey()],L,'subclass'); luResAdd(d,LU_RES_SP[luSpecies()],L,'race');
+  if(K==='bard'&&L>=5){ const r=d.resources['resource:class:bardic-inspiration']; if(r) r.isShortRest=true; }
+  // скорость: Быстрое передвижение, Странствие, Движение без доспехов
+  if(K==='barbarian'&&L===5) luSpeedAdd(d,10); if(K==='ranger'&&L===6) luSpeedAdd(d,10); if(K==='monk'&&[2,6,10,14,18].includes(L)) luSpeedAdd(d,L===2?10:5);
+  // спасброски: Дисциплинированный выживальщик, Скользкий разум; Аура защиты
+  if(K==='monk'&&L===14) AB.forEach(a=>d.saves[a]={...(d.saves[a]||{}),isProf:true});
+  if(K==='rogue'&&L===15) ['wis','cha'].forEach(a=>d.saves[a]={...(d.saves[a]||{}),isProf:true});
+  if(K==='paladin'&&L===6) AB.forEach(a=>d.bonuses.push({target:'save.'+a,mode:'add',expr:'max(1,[CHA])',source:src('classFeature','Аура защиты')}));
+  // 20 уровень: Первобытный чемпион, Тело и разум (+4, максимум 25)
+  if(K==='barbarian'&&L===20) ['str','con'].forEach(a=>d.stats[a].score=Math.min(25,(+d.stats[a].score||10)+4));
+  if(K==='monk'&&L===20) ['dex','wis'].forEach(a=>d.stats[a].score=Math.min(25,(+d.stats[a].score||10)+4));
+  // Защита без доспехов подкласса (Драконья стойкость, Ослепительная работа ног)
+  if((LV.sub==='draconic'||LV.sub==='dance')&&/^\s*10\s*\+\s*\[DEX\]\s*$/.test(String(v.ac?.value||'10+[DEX]'))) v.ac={...(v.ac||{}),value:'10+[DEX]+[CHA]'};
   luGrantSpells(L,LV.sub);
   v['hp-current']={value:Math.max(1,cur0+Math.max(1,hpMax()-max0))};
-  const was=LV.steps.includes('spells')&&LU_CASTER[K]; LV=null; save(); render(); closeSheet(); toast('<b>'+L+' уровень!</b>Изменения внесены. Откатить можно в окне опыта.',5000);
+  const was=LV.steps.includes('spells')&&luCT(K); LV=null; save(); render(); closeSheet(); toast('<b>'+L+' уровень!</b>Изменения внесены. Откатить можно в окне опыта.',5000);
   if(was) setTimeout(openSpellEdit,400); }
 function lvlUndo(){ const u=(C.ui.lvlUndo||[]).pop(); if(!u) return; if(!confirm('Откатить повышение до '+u.from+' уровня? Все изменения этого повышения будут отменены.')){ C.ui.lvlUndo.push(u); return; }
   C.d=JSON.parse(u.d); C.lss.spells=JSON.parse(u.spells); const x=JSON.parse(u.ui||'{}'); if(x.wild) C.ui.wild=x.wild; if(x.slotsUsed) C.ui.slotsUsed=x.slotsUsed; save(); render(); closeSheet(); toast('Откат: снова '+u.from+' уровень'); }
@@ -365,25 +410,27 @@ const LU_HELP={
 /* ---------- заклинания, которые подкласс/вид/класс дают «всегда подготовленными» ---------- */
 const GRANT={
  'cls:paladin':{2:['Divine Smite'],5:['Find Steed']},'cls:ranger':{1:["Hunter's Mark"]},'cls:druid':{1:['Speak with Animals']},'cls:warlock':{9:['Contact Other Plane']},
- 'sub:life':{3:['Aid','Bless','Cure Wounds','Lesser Restoration'],5:['Mass Healing Word','Revivify']},
- 'sub:light':{3:['Burning Hands','Faerie Fire','Scorching Ray','See Invisibility'],5:['Daylight','Fireball']},
- 'sub:trickery':{3:['Charm Person','Disguise Self','Invisibility','Pass without Trace'],5:['Hypnotic Pattern','Nondetection']},
- 'sub:war':{3:['Guiding Bolt','Magic Weapon','Shield of Faith','Spiritual Weapon'],5:["Crusader's Mantle",'Spirit Guardians']},
- 'sub:moon':{3:['Cure Wounds','Moonbeam','Starry Wisp'],5:['Conjure Animals']},
- 'sub:sea':{3:['Fog Cloud','Gust of Wind','Ray of Frost','Shatter','Thunderwave'],5:['Lightning Bolt','Water Breathing']},
+ 'sub:life':{3:['Aid','Bless','Cure Wounds','Lesser Restoration'],5:['Mass Healing Word','Revivify'],7:['Aura of Life','Death Ward'],9:['Greater Restoration','Mass Cure Wounds']},
+ 'sub:light':{3:['Burning Hands','Faerie Fire','Scorching Ray','See Invisibility'],5:['Daylight','Fireball'],7:['Arcane Eye','Wall of Fire'],9:['Flame Strike','Scrying']},
+ 'sub:trickery':{3:['Charm Person','Disguise Self','Invisibility','Pass without Trace'],5:['Hypnotic Pattern','Nondetection'],7:['Confusion','Dimension Door'],9:['Dominate Person','Modify Memory']},
+ 'sub:war':{3:['Guiding Bolt','Magic Weapon','Shield of Faith','Spiritual Weapon'],5:["Crusader's Mantle",'Spirit Guardians'],7:['Fire Shield','Freedom of Movement'],9:['Hold Monster','Steel Wind Strike']},
+ 'sub:moon':{3:['Cure Wounds','Moonbeam','Starry Wisp'],5:['Conjure Animals'],7:['Fount of Moonlight'],9:['Mass Cure Wounds']},
+ 'sub:sea':{3:['Fog Cloud','Gust of Wind','Ray of Frost','Shatter','Thunderwave'],5:['Lightning Bolt','Water Breathing'],7:['Control Water','Ice Storm'],9:['Conjure Elemental','Hold Monster']},
  'sub:stars':{3:['Guidance','Guiding Bolt']},
- 'sub:devotion':{3:['Protection from Evil and Good','Shield of Faith'],5:['Aid','Zone of Truth']},
- 'sub:ancients':{3:['Ensnaring Strike','Speak with Animals'],5:['Misty Step','Moonbeam']},
- 'sub:glory':{3:['Guiding Bolt','Heroism'],5:['Enhance Ability','Magic Weapon']},
- 'sub:vengeance':{3:['Bane',"Hunter's Mark"],5:['Hold Person','Misty Step']},
- 'sub:feywanderer':{3:['Charm Person'],5:['Misty Step']},'sub:gloomstalker':{3:['Disguise Self'],5:['Rope Trick']},
- 'sub:draconic':{3:['Alter Self','Chromatic Orb','Command',"Dragon's Breath"],5:['Fear','Fly']},
- 'sub:aberrant':{3:['Arms of Hadar','Calm Emotions','Detect Thoughts','Dissonant Whispers','Mind Sliver'],5:['Hunger of Hadar','Sending']},
- 'sub:clockwork':{3:['Aid','Alarm','Lesser Restoration','Protection from Evil and Good'],5:['Dispel Magic','Protection from Energy']},
- 'sub:fiend':{3:['Burning Hands','Command','Scorching Ray','Suggestion'],5:['Fireball','Stinking Cloud']},
- 'sub:archfey':{3:['Calm Emotions','Faerie Fire','Misty Step','Phantasmal Force','Sleep'],5:['Blink','Plant Growth']},
- 'sub:celestial':{3:['Aid','Cure Wounds','Guiding Bolt','Lesser Restoration','Light','Sacred Flame'],5:['Daylight','Revivify']},
- 'sub:greatoldone':{3:['Detect Thoughts','Dissonant Whispers','Phantasmal Force',"Tasha's Hideous Laughter"],5:['Clairvoyance','Hunger of Hadar']},
+ 'sub:devotion':{3:['Protection from Evil and Good','Shield of Faith'],5:['Aid','Zone of Truth'],9:['Beacon of Hope','Dispel Magic'],13:['Freedom of Movement','Guardian of Faith'],17:['Commune','Flame Strike']},
+ 'sub:ancients':{3:['Ensnaring Strike','Speak with Animals'],5:['Misty Step','Moonbeam'],9:['Plant Growth','Protection from Energy'],13:['Ice Storm','Stoneskin'],17:['Commune with Nature','Tree Stride']},
+ 'sub:glory':{3:['Guiding Bolt','Heroism'],5:['Enhance Ability','Magic Weapon'],9:['Haste','Protection from Energy'],13:['Compulsion','Freedom of Movement'],17:['Legend Lore',"Yolande's Regal Presence"]},
+ 'sub:vengeance':{3:['Bane',"Hunter's Mark"],5:['Hold Person','Misty Step'],9:['Haste','Protection from Energy'],13:['Banishment','Dimension Door'],17:['Hold Monster','Scrying']},
+ 'sub:feywanderer':{3:['Charm Person'],5:['Misty Step'],9:['Summon Fey'],13:['Dimension Door'],17:['Mislead']},
+ 'sub:gloomstalker':{3:['Disguise Self'],5:['Rope Trick'],9:['Fear'],13:['Greater Invisibility'],17:['Seeming']},
+ 'sub:draconic':{3:['Alter Self','Chromatic Orb','Command',"Dragon's Breath"],5:['Fear','Fly'],7:['Arcane Eye','Charm Monster'],9:['Legend Lore','Summon Dragon']},
+ 'sub:aberrant':{3:['Arms of Hadar','Calm Emotions','Detect Thoughts','Dissonant Whispers','Mind Sliver'],5:['Hunger of Hadar','Sending'],7:['Black Tentacles','Summon Aberration'],9:['Telepathic Bond','Telekinesis']},
+ 'sub:clockwork':{3:['Aid','Alarm','Lesser Restoration','Protection from Evil and Good'],5:['Dispel Magic','Protection from Energy'],7:['Freedom of Movement','Summon Construct'],9:['Greater Restoration','Wall of Force']},
+ 'sub:fiend':{3:['Burning Hands','Command','Scorching Ray','Suggestion'],5:['Fireball','Stinking Cloud'],7:['Fire Shield','Wall of Fire'],9:['Geas','Insect Plague']},
+ 'sub:archfey':{3:['Calm Emotions','Faerie Fire','Misty Step','Phantasmal Force','Sleep'],5:['Blink','Plant Growth'],7:['Dominate Beast','Greater Invisibility'],9:['Dominate Person','Seeming']},
+ 'sub:celestial':{3:['Aid','Cure Wounds','Guiding Bolt','Lesser Restoration','Light','Sacred Flame'],5:['Daylight','Revivify'],7:['Guardian of Faith','Wall of Fire'],9:['Greater Restoration','Summon Celestial']},
+ 'sub:greatoldone':{3:['Detect Thoughts','Dissonant Whispers','Phantasmal Force','Hideous Laughter'],5:['Clairvoyance','Hunger of Hadar'],7:['Confusion','Summon Aberration'],9:['Modify Memory','Telekinesis']},
+ 'sub:glamour':{3:['Charm Person','Mirror Image'],6:['Command']},'sub:illusionist':{6:['Summon Beast','Summon Fey']},'sub:arcanetrickster':{3:['Mage Hand']},'sub:shadow':{3:['Minor Illusion']},'sub:elements':{3:['Elementalism']},
  'sp:elf:high':{1:['Prestidigitation'],3:['Detect Magic'],5:['Misty Step']},'sp:elf:wood':{1:['Druidcraft'],3:['Longstrider'],5:['Pass without Trace']},'sp:elf:drow':{1:['Dancing Lights'],3:['Faerie Fire'],5:['Darkness']},
  'sp:tiefling:abyssal':{1:['Thaumaturgy','Poison Spray'],3:['Ray of Sickness'],5:['Hold Person']},'sp:tiefling:chthonic':{1:['Thaumaturgy','Chill Touch'],3:['False Life'],5:['Ray of Enfeeblement']},'sp:tiefling:infernal':{1:['Thaumaturgy','Fire Bolt'],3:['Hellish Rebuke'],5:['Darkness']},
  'sp:gnome:forest':{1:['Minor Illusion','Speak with Animals']},'sp:gnome:rock':{1:['Mending','Prestidigitation']},'sp:aasimar:':{1:['Light']}
