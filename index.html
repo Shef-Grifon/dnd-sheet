@@ -61,7 +61,7 @@ header{position:sticky;top:0;z-index:10;background:var(--panel);box-shadow:0 2px
 .done.alt{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
 .top{display:flex;align-items:center;gap:10px}
 .avatar.big{width:120px;height:120px;font-size:40px;border-radius:14px}
-.avatar{overflow:hidden;background-size:cover;background-position:center;width:40px;height:40px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel2);display:grid;place-items:center;font-family:"PT Serif",serif;font-weight:700;color:var(--accent);flex:none}
+.avatar{overflow:hidden;background-size:cover;background-position:center;width:40px;height:40px;border:1px solid var(--line);border-radius:var(--r);background-color:var(--panel2);display:grid;place-items:center;font-family:"PT Serif",serif;font-weight:700;color:var(--accent);flex:none}
 .who{flex:1;min-width:0}
 .who b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who span{font-size:12px;color:var(--muted)}
@@ -215,15 +215,20 @@ details.rule{border-bottom:1px solid color-mix(in srgb,var(--line) 50%,transpare
 .top{align-items:stretch}
 .topr{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
 .row1{display:flex;align-items:center;gap:8px}
-.avatar.hav{width:74px;height:74px;border-radius:12px;font-size:24px}
-.topr .xp{margin-top:0}
-.stats{grid-template-columns:44px 1fr 1fr 1.25fr;gap:6px;margin-top:8px}
-.shield svg{width:40px;height:46px}.shield b{font-size:17px;top:11px}
-.stat{padding:2px}.stat b{font-size:16px}
-.hpbox b{font-size:18px}
+.avatar.hav{width:122px;height:122px;border-radius:12px;font-size:34px;align-self:flex-start}
+.topr{gap:6px;justify-content:flex-start}
+.row1{height:36px}
+.row1 .who span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row1 .who b{font-size:15px}
+.topr .xp{margin-top:0;height:18px}
+.topr .stats{grid-template-columns:36px 1fr 1fr 1.25fr;gap:5px;margin-top:0;height:56px}
+.topr .stats>*{height:56px;box-sizing:border-box;min-width:0}
+.shield svg{width:36px;height:42px}.shield b{font-size:16px;top:10px}
+.stat{padding:2px}.stat b{font-size:16px}.stat small{font-size:7px;letter-spacing:-.01em}
+.hpbox b{font-size:17px}
 /* ---- крупнее строки и пальцы ---- */
-h2{font-size:13px;margin:20px 2px 10px;min-height:30px}
-h2 .chev{font-size:15px;width:26px;height:26px;display:inline-grid;place-items:center;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text)}
+h2{font-size:14px;margin:14px 0 8px;min-height:50px;padding:8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);color:var(--text)}
+h2::after{display:none}h2 .act{margin-left:auto}
+h2 .chev{font-size:16px;width:30px;height:30px;flex:none;display:inline-grid;place-items:center;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text)}
 .attack .name{padding:11px 12px;min-height:54px}.attack .name b{font-size:15px}.attack .name small{font-size:12px}
 .attack{grid-template-columns:1fr 64px 104px;margin-bottom:8px}
 .val{font-size:19px}.val.sv,.val.dmg{font-size:15px}.val small{font-size:11px}
@@ -231,8 +236,7 @@ h2 .chev{font-size:15px;width:26px;height:26px;display:inline-grid;place-items:c
 .card.res{min-height:52px}
 .grid3 .chk{padding:10px 8px;font-size:13px}
 .bigt .tile2{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:10px 4px;text-align:center}
-.bigt .tile2 b{display:block;font-size:22px}.bigt .tile2 small{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase}
-.spellhead .tile b{font-size:24px}.spellhead .tile small{font-size:10px}
+.bigt .tile2{padding:8px 6px}.bigt .tile2 b{display:block;font-size:18px}.bigt .tile2 small{font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase}
 .pen{display:inline-block;margin-top:10px;padding:9px 16px;border:1px solid var(--accent);border-radius:var(--r);color:var(--accent);font-weight:700;font-size:14px;background:var(--panel2)}
 .pen.top{margin:0 0 8px;float:right}
 .addbtn.big{padding:12px;font-size:14px;margin-top:8px;color:var(--text)}
@@ -246,9 +250,28 @@ h2 .chev{font-size:15px;width:26px;height:26px;display:inline-grid;place-items:c
 .fab{position:fixed;right:14px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:20;width:52px;height:52px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-size:24px;box-shadow:0 4px 14px rgba(0,0,0,.45)}
 .luhelp{margin:0 0 10px;border:1px dashed var(--accent);border-radius:var(--r);padding:8px 10px;font-size:13px;line-height:1.5}.luhelp summary{font-weight:700;color:var(--accent);cursor:pointer}
 .luhelp div{margin-top:6px}
+.quotas{display:grid;gap:6px;margin:4px 0 10px}.quota{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}.quota b{font-size:17px}.quota small{grid-column:1/3;font-size:11px;color:var(--muted)}.quota.full{border-color:var(--hp)}.quota.over{border-color:var(--dmg)}
+.lvbtn{width:100%;display:flex;font-size:14px!important;font-weight:700;color:var(--text)!important;text-transform:none!important;align-items:center;justify-content:space-between;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel2);margin:8px 0 4px}
+.hidblk{margin:10px 0;border:1px dashed var(--line);border-radius:var(--r);padding:8px 10px}.hidblk>summary{color:var(--muted);font-weight:700;cursor:pointer;min-height:32px;display:flex;align-items:center}
+.arr.off{opacity:.55}.arr .pm{min-width:40px}
+h2 .act{padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
+
+.optlist{display:flex;flex-direction:column;gap:6px}
+.opt{display:grid;grid-template-columns:1fr 52px;gap:6px}
+.opt:not(:has(.oi)){grid-template-columns:1fr}
+.opt .ob{text-align:left;padding:11px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);min-height:52px}
+.opt .ob b{display:block;font-size:15px}.opt .ob small{display:block;font-size:12px;color:var(--muted);margin-top:3px;line-height:1.35}
+.opt.on .ob{border-color:var(--accent);background:var(--accent-soft)}
+.opt.dis .ob{opacity:.5}
+.opt .oi{border:1px solid var(--line);border-radius:var(--r);background:var(--panel2);font-size:22px;color:var(--accent)}
+.crinfo{font-size:14px;line-height:1.5}.crinfo p{margin:6px 0}
+.chips{display:flex;gap:6px;margin:10px 0 2px}.chips span{flex:1;text-align:center;padding:8px 0;border:1px solid var(--accent);border-radius:var(--r);font-weight:700;font-size:17px}
+.chips span.used{opacity:.35;text-decoration:line-through}
+.abrow .t small{line-height:1.35}.absel{min-width:70px;font-size:16px}
 .lvsep{display:flex;align-items:center;gap:8px;margin:14px 2px 6px;font-family:"PT Serif",serif;font-weight:700;font-size:15px;color:var(--text)}
 .lvsep::after{content:"";flex:1;height:2px;background:var(--accent);opacity:.55;border-radius:1px}
 .lvsep span{order:2;font-family:"Open Sans";font-size:11px;font-weight:600;color:var(--muted)}
+.lvbtn::after{display:none}.lvbtn span{order:0!important;font-size:14px!important;color:var(--text)!important}.lvbtn span+span{font-size:12px!important;color:var(--muted)!important}
 /* навыки списком */
 .seg{display:grid;grid-template-columns:1fr 1fr;margin-top:12px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 .seg button{padding:8px 0;text-align:center;font-size:12px;font-weight:600;color:var(--muted)}
@@ -361,13 +384,13 @@ nav button.on svg{color:var(--accent)}
     <button class="icon-btn" title="Отдых" onclick="openRest()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
     </div>
     <div class="xp mono" onclick="openXp()" style="cursor:pointer"><div class="lvl" id="hLvl"></div><div class="bar"><div class="fill" id="hXpFill"></div><span id="hXp"></span></div></div>
-    </div>
-  </div>
-  <div class="stats">
+    <div class="stats">
     <div class="shield" onclick="openAc()" style="cursor:pointer"><svg viewBox="0 0 46 52" fill="var(--bg)" stroke="var(--line)" stroke-width="1.5"><path d="M23 2 43 9v15c0 13-9 22-20 26C12 46 3 37 3 24V9z"/></svg><b id="hAc"></b><small>КЗ</small></div>
     <div class="stat"><b id="hInit"></b><small class="up">Инициатива</small></div>
     <div class="stat"><b id="hSpeed"></b><small class="up">Скорость</small></div>
     <button class="hpbox" id="hpBox" onclick="openHp()"><b id="hHp"></b><small class="up">Хиты</small><span class="temp" id="hTemp"></span></button>
+  </div>
+    </div>
   </div>
 </header>
 
@@ -388,7 +411,7 @@ nav button.on svg{color:var(--accent)}
 </div></nav>
 </div>
 
-<div class="sheet-bg" id="sheetBg" onclick="closeSheet()"></div>
+<div class="sheet-bg" id="sheetBg" onclick="if(!$('sheet').classList.contains('lock')) closeSheet()"></div>
 <div class="sheet" id="sheet"><div class="grabbar"><div class="grab"></div></div><div id="sheetBody"></div></div>
 <button class="fab" id="fab" onclick="openNotes()" title="Заметки" style="display:none">📝</button>
 <div class="toast" id="toast" onclick="this.style.display='none'"></div>
@@ -622,7 +645,7 @@ function renderFight(){
   if(Object.keys(slots()).length){ h+=sec('Ячейки заклинаний',slotRows()); }
   h+=sec('Ресурсы',resRows(),' <span class="cnt">'+Object.values(C.d.resources||{}).filter(r=>!r.isDeleted).length+'</span>');
   h+=sec('Спасброски','<div class="grid3">'+AB.map(a=>'<div class="chk'+(saveP(a)?' p':'')+'">'+AB_MID[a]+' <b>'+sg(saveV(a))+'</b></div>').join('')+'</div>');
-  h+='<button class="btn" style="width:100%;margin:16px 0 6px" onclick="openRules()">📜 Памятка по правилам</button>';
+  h+='<button class="btn" style="width:100%;margin:16px 0 6px" onclick="openRef()">📖 Справочник: правила, бестиарий, предметы, глоссарий</button>';
   $('tab-fight').innerHTML=h;
 }
 function renderSkills(){
@@ -727,7 +750,7 @@ function textOf(t){ const d=t?.value?.data; return d?d.content.map(node).join(''
 
 function renderFeats(){
   const T=C.d.text||{};
-  $('tab-feats').innerHTML=sec('Умения и способности',doc(T.traits,'traits'))+sec('Черты',doc(T.feats,'feats'))+sec('Дополнительные способности',doc(T.features,'features'))+'<button class="btn" style="width:100%;margin:16px 0 6px" onclick="openRules()">📜 Памятка по правилам</button>';
+  $('tab-feats').innerHTML=sec('Умения и способности',doc(T.traits,'traits'),' <span class="act" onclick="event.stopPropagation();arrange(\'traits\',\'Умения и способности\')">⚙ Настроить</span>')+sec('Черты',doc(T.feats,'feats'),' <span class="act" onclick="event.stopPropagation();arrange(\'feats\',\'Черты\')">⚙ Настроить</span>')+sec('Дополнительные способности',doc(T.features,'features'),' <span class="act" onclick="event.stopPropagation();arrange(\'features\',\'Дополнительные способности\')">⚙ Настроить</span>')+'<button class="btn" style="width:100%;margin:16px 0 6px" onclick="openRef()">📖 Справочник: правила, бестиарий, предметы, глоссарий</button>';
 }
 function renderItems(){
   const co=C.d.coins||{}; const tot=COIN_ORDER.reduce((a,k)=>a+(+co[k]?.value||0)*COIN[k][1],0);
@@ -794,7 +817,7 @@ function applyCollapse(){
 function openSheet(html){ $('sheetBody').innerHTML=html; $('sheetBg').style.display='block'; $('sheet').classList.add('show'); }
 function closeSheet(){ $('sheetBg').style.display='none'; const sh=$('sheet'); sh.classList.remove('show'); sh.style.transform=''; }
 (function(){ const sh=$('sheet'); let y0=null, dy=0, drag=false;
-  sh.addEventListener('touchstart',e=>{ const t=e.target; if(t.closest('input,select,textarea,canvas,.crop')) return; const onGrab=t.closest('.grabbar,h3'); if(onGrab||sh.scrollTop<=0){ y0=e.touches[0].clientY; dy=0; drag=!!onGrab; } },{passive:true});
+  sh.addEventListener('touchstart',e=>{ const t=e.target; if(sh.classList.contains('lock')){ y0=null; return; } if(t.closest('input,select,textarea,canvas,.crop')) return; const onGrab=t.closest('.grabbar,h3'); if(onGrab||sh.scrollTop<=0){ y0=e.touches[0].clientY; dy=0; drag=!!onGrab; } },{passive:true});
   sh.addEventListener('touchmove',e=>{ if(y0==null) return; dy=e.touches[0].clientY-y0; if(dy<0&&!drag){ y0=null; return; } if(dy>0&&(drag||sh.scrollTop<=0)){ e.preventDefault(); sh.style.transition='none'; sh.style.transform='translateY('+dy+'px)'; } },{passive:false});
   sh.addEventListener('touchend',()=>{ if(y0==null) return; sh.style.transition=''; if(dy>90) closeSheet(); else sh.style.transform=''; y0=null; dy=0; drag=false; });
 })();
@@ -941,10 +964,12 @@ function wildBanner(){ const id=C.ui.wild?.form, c=id&&crById(id); if(!c) return
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).finally(start);
 </script>
-<script src="levelup.js"></script>
-<script src="rules.js"></script>
-<script src="summons.js"></script>
-<script src="edit.js"></script>
-<script src="create.js"></script>
+<script src="levelup.js?v=13"></script>
+<script src="rules.js?v=13"></script>
+<script src="summons.js?v=13"></script>
+<script src="edit.js?v=13"></script>
+<script src="info.js?v=13"></script>
+<script src="create.js?v=13"></script>
+<script src="ref.js?v=13"></script>
 </body>
 </html>

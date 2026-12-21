@@ -77,13 +77,33 @@ function saveWeapon(i){ const W=C.d.weaponsList=C.d.weaponsList||[]; const a=$('
 
 /* ---------- снаряжение: группы, количество по желанию ---------- */
 function gearInit(){ if(C.ui.gear) return C.ui.gear; const G=[]; const d=C.d.text?.equipment?.value?.data;
-  (d?.content||[]).forEach(n=>{ if(n.type==='spoiler'){ const s=n.content?.find(c=>c.type==='spoilerSummary'), c=n.content?.find(c=>c.type==='spoilerContent'); const ps=c?.content||[]; const first=ps.length?plainInl(ps[0]):''; G.push({n:plainInl(s||{})||'Снаряжение',items:splitItems(first),note:ps.slice(1).map(plainInl).join('\n')}); }
-   else { const t=plainInl(n).trim(); if(t){ if(!G.length||G[G.length-1].n!=='Прочее') G.push({n:'Прочее',items:[],note:''}); G[G.length-1].items.push(...splitItems(t)); } } });
+  (d?.content||[]).forEach(n=>{ if(n.type==='spoiler'){ const s=n.content?.find(c=>c.type==='spoilerSummary'), c=n.content?.find(c=>c.type==='spoilerContent'); const ps=c?.content||[]; const first=ps.length?plainInl(ps[0]):''; G.push({n:plainInl(s||{})||'Снаряжение',items:gearItems(first),note:ps.slice(1).map(plainInl).join('\n')}); }
+   else { const t=plainInl(n).trim(); if(t){ if(!G.length||G[G.length-1].n!=='Прочее') G.push({n:'Прочее',items:[],note:''}); G[G.length-1].items.push(...gearItems(t)); } } });
   C.ui.gear=G; return G; }
-function splitItems(t){ return String(t||'').replace(/\.\s*$/,'').split(/\s*[,;\n]\s*|\s+\+\s+/).map(x=>x.trim()).filter(Boolean).map(parseItem); }
-function parseItem(x){ let m=x.match(/^(\d+)\s*(?:шт\.?\s*)?[x×*]?\s*(.+)$/i)||x.match(/^(.+?)\s*[x×*]\s*(\d+)$/i); let n=x, q=null; if(m){ if(/^\d/.test(m[1])){ q=+m[1]; n=m[2]; } else { n=m[1]; q=+m[2]; } }
-  let price=''; const p=n.match(/\(\s*(\d+(?:[.,]\d+)?)\s*(зм|gp|см|sp|мм|cp|пм|pp)\s*\)/i); if(p){ const k={зм:1,gp:1,см:.1,sp:.1,мм:.01,cp:.01,пм:10,pp:10}[p[2].toLowerCase()]; price=String(+(parseFloat(p[1].replace(',','.'))*k).toFixed(2)); n=n.replace(p[0],'').trim(); }
-  return {n:n.charAt(0).toUpperCase()+n.slice(1),qty:q,price}; }
+/* ---------- разбор быстрого ввода: «зеркало 25зм», «2 шт зелье», «зелье — 2», «30 золотых» ---------- */
+const COINRX=[['pp','пм|п\\.м\\.|pp|плат[а-яё]*'],['gp','зм|з\\.м\\.|gp|gold|зол(?:от[а-яё]*)?|з(?=\\s*$)'],['ep','эм|э\\.м\\.|ep|электр[а-яё]*|элект[а-яё]*'],['sp','см|с\\.м\\.|sp|серебр[а-яё]*|сер'],['cp','мм|м\\.м\\.|cp|медн?[а-яё]*|мед']];
+const COIN_GP={pp:10,gp:1,ep:.5,sp:.1,cp:.01};
+const NUM='(\\d+(?:[.,]\\d+)?)', NOTL='(?![а-яёa-z])';
+function coinOf(u){ u=String(u).toLowerCase(); for(const [k,rx] of COINRX) if(new RegExp('^(?:'+rx+')$','i').test(u)) return k; return null; }
+const UNIT_RX=COINRX.map(c=>c[1]).join('|');
+function gearItems(t){ return splitItems(t).map(x=>x.coin?{n:x.amount+' '+COIN[x.coin][0],qty:null,price:''}:x); }
+function splitItems(t){ return String(t||'').replace(/\.\s*$/,'').split(/\s*(?:[;\n]|(?<!\d),|,(?!\d)|\s\+\s)\s*/).map(x=>x.trim()).filter(Boolean).flatMap(x=>parseItem(x)||[]); }
+function parseItem(x){ let n=' '+x.replace(/\s+/g,' ').trim()+' ', qty=null, price='', ptype='unit', coin=null;
+  // цена: (25 зм) / 25зм / - 25 зм / по 25 зм / за 50 зм (за всё) / 25 золотых монет
+  const pr=new RegExp('[\\(\\[]?\\s*(?:[-–—:=]\\s*)?(?:(по|за|цена|стоит|стоимость)\\s*)?'+NUM+'\\s*('+UNIT_RX+')\\.?'+NOTL+'(?:\\s*монет[а-яё]*)?(\\s*(?:за\\s*(?:шт(?:уку|\\.)?|1|одн[а-яё]*)|/\\s*шт\\.?|кажд[а-яё]*))?\\s*[\\)\\]]?','i');
+  const m=n.match(pr);
+  if(m){ const k=coinOf(m[3]); const v=parseFloat(m[2].replace(',','.')); const rest=(n.slice(0,m.index)+' '+n.slice(m.index+m[0].length)).trim();
+    const wc=rest.match(/^(.+?)\s+(?:с|со|и)$/i); if(wc) return [{n:wc[1].charAt(0).toUpperCase()+wc[1].slice(1),qty:null,price:'',ptype:'unit'},{coin:k,amount:v}];
+    if(!rest||/^(?:и\s+)?(?:монет[а-яё]*|деньг[а-яё]*|кошел[её]к|кошель|мешоч[а-яё]*)(?:\s+с)?$/i.test(rest)||/^(?:монет[а-яё]*|деньг[а-яё]*)\s*:?$/i.test(rest)) return {coin:k,amount:v};
+    price=String(+(v*COIN_GP[k]).toFixed(2)); if(/за/i.test(m[1]||'')&&!m[4]) ptype='total'; n=' '+rest+' '; }
+  n=n.trim();
+  // количество в начале: 2 / 2шт / 2 шт. / 2 штуки / 2x / x2
+  let q=n.match(/^(?:[x×х*]\s*)?(\d+)\s*(?:шт(?:ук[аи]?)?\.?|ед\.?|[x×х*])?\s+(.+)$/i);
+  if(q&&!/^(фт|футов|фунт|м|см|л|кг|г|дюйм)/i.test(q[2])){ qty=+q[1]; n=q[2]; }
+  else { q=n.match(/^(.+?)\s*(?:[-–—:=]\s*)?(?:[x×х*]\s*(\d+)|(\d+)\s*(?:шт(?:ук[аи]?)?\.?|ед\.?|[x×х*])|\(\s*(\d+)\s*(?:шт(?:ук[аи]?)?\.?)?\s*\)|\s(\d+))$/i);
+    if(q){ qty=+(q[2]||q[3]||q[4]||q[5]); n=q[1]; } }
+  n=n.replace(/^[\s\-–—:,]+|[\s\-–—:,]+$/g,''); if(!n) return null;
+  return {n:n.charAt(0).toUpperCase()+n.slice(1),qty,price,ptype}; }
 function gearToDoc(){ const G=C.ui.gear||[]; docData('equipment').content=G.map(g=>({type:'spoiler',attrs:{open:true,source:'manual',sourceLabel:null,sourceRev:null,blockId:null,removed:false,tag:null,tone:null},content:[{type:'spoilerSummary',content:[{type:'text',text:g.n}]},{type:'spoilerContent',content:[{type:'paragraph',content:[{type:'text',text:g.items.map(x=>(x.qty!=null?x.qty+' ':'')+x.n).join(', ')||' '}]},...textToParas(g.note)]}]})); }
 function gearRows(){ const G=gearInit(); C.ui.gearOpen=C.ui.gearOpen||{};
   return G.map((g,gi)=>'<div class="card blk'+(C.ui.gearOpen[gi]!==false?' open':'')+'"><button class="head" onclick="C.ui.gearOpen['+gi+']=!this.parentElement.classList.toggle(\'open\')?false:true;save()"><span class="arrow">›</span><span class="ttl"><b>'+esc(g.n)+'</b></span><span class="tag">'+g.items.length+'</span></button><div class="body">'+
@@ -99,12 +119,15 @@ function gearItemSave(gi,i){ const g=C.ui.gear[gi], x=g.items[i]; x.n=$('gn').va
 function gearGroup(gi){ const g=gi>=0?C.ui.gear[gi]:{n:'',items:[],note:''}; openSheet('<h3>'+(gi>=0?'Группа':'Новая группа')+' <button class="done" onclick="gearGroupSave('+gi+')">Сохранить</button></h3><input id="ggn" style="width:100%" value="'+esc(g.n)+'" placeholder="например, Рюкзак, Лошадь, Тайник"><div class="lvl-h">Заметка группы</div><textarea id="ggt" rows="3" style="width:100%">'+esc(g.note||'')+'</textarea>'+(gi>=0?'<button class="btn danger" style="width:100%;margin-top:10px" onclick="if(confirm(\'Удалить группу со всеми предметами?\')){C.ui.gear.splice('+gi+',1);gearToDoc();save();renderItems();applyCollapse();closeSheet();}">Удалить группу</button>':'')); }
 function gearGroupSave(gi){ const n=$('ggn').value.trim()||'Снаряжение'; if(gi>=0){ C.ui.gear[gi].n=n; C.ui.gear[gi].note=$('ggt').value.trim(); } else C.ui.gear.push({n,items:[],note:$('ggt').value.trim()}); gearToDoc(); save(); renderItems(); applyCollapse(); closeSheet(); }
 /* быстрый ввод: «верёвка 50 фт, 2 факела, рубин (100 зм)» */
-function openBulk(to){ gearInit(); openSheet('<h3>Быстро добавить <button class="done" onclick="bulkSave()">Добавить</button></h3><textarea id="bk" rows="5" style="width:100%" placeholder="Мастер говорит, что в сундуке… Пишите через запятую: 2 зелья лечения, серебряное зеркало (25 зм), 3 факела, карта подземелья"></textarea><div class="lvl-h">Куда</div><select id="bto" style="width:100%">'+C.ui.gear.map((g,k)=>'<option value="g'+k+'"'+(to==='g'+k?' selected':'')+'>Снаряжение → '+esc(g.n)+'</option>').join('')+'<option value="gnew"'+(to==='g'&&!C.ui.gear.length?' selected':'')+'>Снаряжение → новая группа «Найдено»</option><option value="loot"'+(to==='loot'?' selected':'')+'>Предметы и сокровища (можно продать)</option></select><div id="bkp" class="note">Число в начале — количество (без числа — количество не считается). Цена в скобках: (25 зм), (5 см).</div>'); setTimeout(()=>$('bk')?.focus(),150);
-  $('bk').oninput=()=>{ const L=splitItems($('bk').value); $('bkp').innerHTML=L.length?'Будет добавлено: '+L.map(x=>'<b>'+esc(x.n)+'</b>'+(x.qty!=null?' ×'+x.qty:'')+(x.price?' ('+x.price+' зм)':'')).join(', '):'Число в начале — количество (без числа — количество не считается). Цена в скобках: (25 зм), (5 см).'; }; }
-function bulkSave(){ const L=splitItems($('bk').value); if(!L.length){ closeSheet(); return; } const to=$('bto').value;
-  if(to==='loot'){ C.ui.loot=C.ui.loot||[]; L.forEach(x=>C.ui.loot.push({n:x.n,qty:x.qty,price:x.price,ptype:'unit',note:''})); }
-  else { let g; if(to==='gnew'){ g={n:'Найдено',items:[],note:''}; C.ui.gear.push(g); } else g=C.ui.gear[+to.slice(1)]; L.forEach(x=>{ const e=g.items.find(y=>y.n.toLowerCase()===x.n.toLowerCase()); if(e&&e.qty!=null&&x.qty!=null) e.qty+=x.qty; else g.items.push({n:x.n,qty:x.qty,price:x.price}); }); gearToDoc(); }
-  save(); renderItems(); applyCollapse(); closeSheet(); toast('Добавлено: '+L.length); }
+const BULK_HELP='Пишите как удобно, через запятую или с новой строки:<br>• <b>2 зелья лечения</b>, <b>зелье лечения 2</b>, <b>зелье — 2 шт</b>, <b>2шт зелье</b>, <b>зелье x2</b> — количество (без числа — не считается)<br>• <b>зеркало 25зм</b>, <b>зеркало (25 зм)</b>, <b>зеркало - 25 золотых</b>, <b>рубин 1 пм</b> — цена за штуку; <b>3 зелья за 100 зм</b> — цена за всё<br>• <b>30 зм</b>, <b>15 серебряных</b>, <b>12мм</b>, <b>2 платиновых</b>, <b>5 эм</b> — монеты сразу уйдут в кошелёк';
+function openBulk(to){ gearInit(); openSheet('<h3>Быстро добавить <button class="done" onclick="bulkSave()">Добавить</button></h3><textarea id="bk" rows="5" style="width:100%" placeholder="В сундуке: 2 зелья лечения, серебряное зеркало 25зм, 3 факела, карта, 40 золотых, 15 серебряных"></textarea><div class="lvl-h">Предметы положить в</div><select id="bto" style="width:100%">'+C.ui.gear.map((g,k)=>'<option value="g'+k+'"'+(to==='g'+k?' selected':'')+'>Снаряжение → '+esc(g.n)+'</option>').join('')+'<option value="gnew"'+(to==='g'&&!C.ui.gear.length?' selected':'')+'>Снаряжение → новая группа «Найдено»</option><option value="loot"'+(to==='loot'?' selected':'')+'>Предметы и сокровища (можно продать)</option></select><div id="bkp" class="note">'+BULK_HELP+'</div>'); setTimeout(()=>$('bk')?.focus(),150);
+  $('bk').oninput=()=>{ const L=splitItems($('bk').value); const it=L.filter(x=>!x.coin), co=L.filter(x=>x.coin);
+    $('bkp').innerHTML=L.length?(it.length?'Предметы: '+it.map(x=>'<b>'+esc(x.n)+'</b>'+(x.qty!=null?' ×'+x.qty:'')+(x.price?' ('+x.price+' зм'+(x.ptype==='total'?' за всё':'/шт')+')':'')).join(', '):'')+(co.length?'<br>В кошелёк: '+co.map(x=>'<b>+'+x.amount+' '+COIN[x.coin][0]+'</b>').join(', '):''):BULK_HELP; }; }
+function bulkSave(){ const L=splitItems($('bk').value); if(!L.length){ closeSheet(); return; } const to=$('bto').value; const it=L.filter(x=>!x.coin), co=L.filter(x=>x.coin);
+  const cs=C.d.coins=C.d.coins||{}; co.forEach(x=>{ cs[x.coin]={...(cs[x.coin]||{}),value:(+cs[x.coin]?.value||0)+x.amount}; });
+  if(it.length){ if(to==='loot'){ C.ui.loot=C.ui.loot||[]; it.forEach(x=>C.ui.loot.push({n:x.n,qty:x.qty,price:x.price,ptype:x.ptype||'unit',note:''})); }
+  else { let g; if(to==='gnew'){ g={n:'Найдено',items:[],note:''}; C.ui.gear.push(g); } else g=C.ui.gear[+to.slice(1)]; it.forEach(x=>{ const e=g.items.find(y=>y.n.toLowerCase()===x.n.toLowerCase()); if(e&&e.qty!=null&&x.qty!=null) e.qty+=x.qty; else g.items.push({n:x.n,qty:x.qty,price:x.price}); }); gearToDoc(); } }
+  save(); render(); closeSheet(); toast('Добавлено: '+(it.length?it.length+' предм.':'')+(co.length?(it.length?', ':'')+'монеты '+co.map(x=>'+'+x.amount+' '+COIN[x.coin][0]).join(', '):'')); }
 
 /* ---------- быстрые заметки ---------- */
 function openNotes(){ const J=C.ui.journal=C.ui.journal||[];
@@ -125,7 +148,7 @@ function avSave(){ const N=320, cv=document.createElement('canvas'); cv.width=cv
 
 /* ---------- шторка: поиск остаётся сверху ---------- */
 const _openSheet=openSheet;
-openSheet=function(html){ _openSheet(html); const sh=$('sheet'); const inp=[...$('sheetBody').querySelectorAll('input[oninput]')].find(x=>x.type!=='number'&&x.type!=='range'); sh.classList.toggle('tall',!!inp); if(inp) inp.classList.add('srch'); };
+openSheet=function(html){ _openSheet(html); const sh=$('sheet'); sh.classList.remove('lock'); const inp=[...$('sheetBody').querySelectorAll('input[oninput]')].find(x=>x.type!=='number'&&x.type!=='range'); sh.classList.toggle('tall',!!inp); if(inp) inp.classList.add('srch'); };
 
 /* ---------- существа из заклинаний ---------- */
 function spellCreatureBtn(s){ const en=(s.en||'').toLowerCase(); const map={'summon beast':'beast','summon fey':'fey','summon undead':'undead','summon aberration':'aberration','summon construct':'construct','summon elemental':'elemental','summon celestial':'celestial','summon fiend':'fiend','summon dragon':'dragon'};
@@ -134,3 +157,78 @@ function spellCreatureBtn(s){ const en=(s.en||'').toLowerCase(); const map={'sum
   if(['polymorph','conjure animals','animal shapes','true polymorph','shapechange'].includes(en)) return '<button class="btn" style="margin-top:6px" onclick="event.stopPropagation();openBest(\'view\')">📖 Бестиарий</button>';
   return ''; }
 const _render=render; render=function(){ _render(); $('fab').style.display=''; };
+
+/* ---------- экспорт в LSS: всё, что живёт только в приложении, переносится в лист ---------- */
+function lssData(){ const d=JSON.parse(JSON.stringify(C.d)), u=C.ui||{}; d.text=d.text||{};
+  const sp=(t,paras,bid)=>({type:'spoiler',attrs:{open:false,source:'manual',sourceLabel:'Приложение',sourceRev:null,blockId:bid,removed:false,tag:null,tone:null},content:[{type:'spoilerSummary',content:[{type:'text',text:t}]},{type:'spoilerContent',content:paras.length?paras:[{type:'paragraph'}]}]});
+  const put=(key,bid,node)=>{ if(!d.text[key]?.value?.data) d.text[key]={value:{data:{type:'doc',content:[]}}}; const c=d.text[key].value.data.content=(d.text[key].value.data.content||[]).filter(n=>n.attrs?.blockId!==bid); if(node) c.push(node); };
+  // КЗ от выбранного в приложении доспеха
+  if(u.armor){ const a=armorAc(); if(a!=null){ d.vitality=d.vitality||{}; d.vitality.ac={value:String(a)}; } }
+  d.exhaustion=u.exh||0;
+  // сокровища
+  const L=u.loot||[]; put('equipment','app-loot',L.length?sp('Сокровища и добыча',L.map(x=>({type:'paragraph',content:[{type:'text',text:x.n+(x.qty!=null?' ×'+x.qty:'')+(x.price!==''&&x.price!=null?' — '+x.price+' зм'+(x.ptype==='total'?' за всё':'/шт.'):'')+(x.note?' ('+x.note+')':'')}]})),'app-loot'):null);
+  // заметки, цели
+  const J=u.journal||[]; const plain=t=>textToParas(t);
+  put('notes-1','app-journal',J.length?sp('Журнал заметок',J.map(n=>({type:'paragraph',content:[{type:'text',text:n.d+' — '+n.t.replace(/\n/g,' ')}]})),'app-journal'):null);
+  put('notes-1','app-goals',u.goals?sp('Цели и задачи',plain(u.goals),'app-goals'):null);
+  put('notes-1','app-notes',u.notes?sp('Заметки',plain(u.notes),'app-notes'):null);
+  Object.entries(u.ammo||{}).forEach(([k,v])=>{ const w=(d.weaponsList||[]).find(x=>x.id===k); if(!w) return; const t=String(w.notes?.value||''); w.notes={...(w.notes||{}),value:/Осталось:\s*\d+/.test(t)?t.replace(/Осталось:\s*\d+/,'Осталось: '+v):(t?t+'. ':'')+'Осталось: '+v}; });
+  return d; }
+function exportJson(){ const out=JSON.parse(JSON.stringify(C.lss)); out.data=JSON.stringify(lssData()); const b=new Blob([JSON.stringify(out)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=(C.d.name?.value||'персонаж')+' — Long Story Short.json'; a.click(); }
+
+/* ---------- свой порядок и скрытие: блоки умений и разделы «Боя»/«Магии» (только в приложении) ---------- */
+function blkTitle(n){ return plainInl(n.content?.find(c=>c.type==='spoilerSummary')||{}).trim(); }
+function blkSorted(key,content){ const ord=C.ui.blkOrd?.[key]||[], hid=C.ui.blkHide?.[key]||[]; const items=content.map((n,i)=>({n,i,t:n.type==='spoiler'?blkTitle(n):null}));
+  const rank=x=>{ const r=x.t!=null?ord.indexOf(x.t):-1; return r>=0?r:500+x.i; }; items.sort((a,b)=>rank(a)-rank(b));
+  return {vis:items.filter(x=>x.t==null||!hid.includes(x.t)),hid:items.filter(x=>x.t!=null&&hid.includes(x.t))}; }
+const _doc0=doc;
+doc=function(t,key){ const d=t?.value?.data; if(!key||!d?.content?.some(c=>c.type==='spoiler')) return _doc0(t,key);
+  const {vis,hid}=blkSorted(key,d.content); const r=x=>x.n.type==='spoiler'?blk(x.n,key,x.i):node(x.n);
+  return vis.map(r).join('')+(hid.length?'<details class="hidblk"><summary>Скрыто ('+hid.length+') — нажмите, чтобы посмотреть</summary>'+hid.map(r).join('')+'</details>':'')+'<button class="addbtn big" onclick="blkEdit(\''+key+'\',-1)">+ добавить</button>'; };
+function arrange(key,title){ const d=docData(key); const {vis,hid}=blkSorted(key,d.content); const all=[...vis,...hid].filter(x=>x.t!=null); const H=C.ui.blkHide?.[key]||[];
+  openSheet('<h3>⚙ '+esc(title||'Порядок')+' <button class="done" onclick="closeSheet()">Готово</button></h3><div class="muted" style="margin-bottom:8px">Стрелками — выше/ниже. 👁 — показывать или убрать в «Скрыто» внизу раздела. Это только для удобства в приложении: в файл для LSS блоки уйдут как были.</div>'+
+   all.map((x,j)=>'<div class="card res arr'+(H.includes(x.t)?' off':'')+'"><div class="t"><b>'+esc(x.t)+'</b>'+(H.includes(x.t)?'<small>скрыто</small>':'')+'</div><button class="pm" onclick="arrMove(\''+key+'\','+j+',-1,\''+esc(title||'')+'\')"'+(j?'':' disabled')+'>↑</button><button class="pm" onclick="arrMove(\''+key+'\','+j+',1,\''+esc(title||'')+'\')"'+(j<all.length-1?'':' disabled')+'>↓</button><button class="pm" onclick="arrHide(\''+key+'\','+j+',\''+esc(title||'')+'\')">'+(H.includes(x.t)?'🙈':'👁')+'</button></div>').join('')+
+   '<button class="btn" style="width:100%;margin-top:10px" onclick="delete C.ui.blkOrd[\''+key+'\'];delete C.ui.blkHide[\''+key+'\'];save();render();arrange(\''+key+'\',\''+esc(title||'')+'\')">Сбросить порядок</button>'); }
+function arrList(key){ const d=docData(key); const {vis,hid}=blkSorted(key,d.content); return [...vis,...hid].filter(x=>x.t!=null).map(x=>x.t); }
+function arrMove(key,j,dl,title){ const L=arrList(key); const k=j+dl; if(k<0||k>=L.length) return; [L[j],L[k]]=[L[k],L[j]]; (C.ui.blkOrd=C.ui.blkOrd||{})[key]=L; save(); render(); const y=$('sheet').scrollTop; arrange(key,title); $('sheet').scrollTop=y; }
+function arrHide(key,j,title){ const L=arrList(key), t=L[j]; const H=(C.ui.blkHide=C.ui.blkHide||{})[key]=C.ui.blkHide[key]||[]; const i=H.indexOf(t); i<0?H.push(t):H.splice(i,1); (C.ui.blkOrd=C.ui.blkOrd||{})[key]=L; save(); render(); const y=$('sheet').scrollTop; arrange(key,title); $('sheet').scrollTop=y; }
+/* разделы вкладок */
+function secPairs(tab){ const el=$(tab); return [...el.children].filter(x=>x.tagName==='H2'&&x.dataset.k).map(h=>({k:h.dataset.k,h,s:h.nextElementSibling&&h.nextElementSibling.classList.contains('sec')?h.nextElementSibling:null})); }
+function secOrder(tab){ const el=$(tab); if(!el||!C) return; const ord=C.ui.secOrd?.[tab]||[], hid=C.ui.secHide?.[tab]||[]; const P=secPairs(tab); if(!P.length) return;
+  const anchor=document.createComment('s'); el.insertBefore(anchor,P[0].h); const rank=(p,i)=>{ const r=ord.indexOf(p.k); return r>=0?r:500+i; };
+  const S=P.map((p,i)=>({p,r:rank(p,i)})).sort((a,b)=>a.r-b.r).map(x=>x.p);
+  S.filter(p=>!hid.includes(p.k)).forEach(p=>{ el.insertBefore(p.h,anchor); if(p.s) el.insertBefore(p.s,anchor); });
+  const H=S.filter(p=>hid.includes(p.k)); if(H.length){ const dt=document.createElement('details'); dt.className='hidblk'; dt.innerHTML='<summary>Скрытые разделы ('+H.length+')</summary>'; H.forEach(p=>{ dt.appendChild(p.h); if(p.s) dt.appendChild(p.s); }); el.insertBefore(dt,anchor); }
+  const b=document.createElement('button'); b.className='btn secbtn'; b.style.cssText='width:100%;margin:12px 0 4px'; b.textContent='⚙ Порядок разделов'; b.onclick=()=>arrangeSecs(tab); el.insertBefore(b,anchor); anchor.remove(); }
+function arrangeSecs(tab){ const keys=secKeys(tab), H=C.ui.secHide?.[tab]||[];
+  openSheet('<h3>⚙ Порядок разделов <button class="done" onclick="closeSheet()">Готово</button></h3><div class="muted" style="margin-bottom:8px">Поднимите важное наверх, ненужное спрячьте — оно уйдёт в «Скрытые разделы» внизу вкладки.</div>'+keys.map((k,j)=>'<div class="card res arr'+(H.includes(k)?' off':'')+'"><div class="t"><b>'+esc(k)+'</b>'+(H.includes(k)?'<small>скрыто</small>':'')+'</div><button class="pm" onclick="secMove(\''+tab+'\','+j+',-1)"'+(j?'':' disabled')+'>↑</button><button class="pm" onclick="secMove(\''+tab+'\','+j+',1)"'+(j<keys.length-1?'':' disabled')+'>↓</button><button class="pm" onclick="secHide(\''+tab+'\','+j+')">'+(H.includes(k)?'🙈':'👁')+'</button></div>').join('')+'<button class="btn" style="width:100%;margin-top:10px" onclick="delete C.ui.secOrd[\''+tab+'\'];delete C.ui.secHide[\''+tab+'\'];save();render();arrangeSecs(\''+tab+'\')">Сбросить</button>'); }
+function secKeys(tab){ return [...$(tab).querySelectorAll('h2[data-k]')].map(h=>h.dataset.k); }
+function secMove(tab,j,dl){ const L=secKeys(tab), H=C.ui.secHide?.[tab]||[]; const V=L.filter(k=>!H.includes(k)).concat(L.filter(k=>H.includes(k))); const k=j+dl; [V[j],V[k]]=[V[k],V[j]]; (C.ui.secOrd=C.ui.secOrd||{})[tab]=V; save(); render(); const y=$('sheet').scrollTop; arrangeSecs(tab); $('sheet').scrollTop=y; }
+function secHide(tab,j){ const L=secKeys(tab); const t=L[j]; const H=(C.ui.secHide=C.ui.secHide||{})[tab]=C.ui.secHide[tab]||[]; const i=H.indexOf(t); i<0?H.push(t):H.splice(i,1); (C.ui.secOrd=C.ui.secOrd||{})[tab]=L; save(); render(); const y=$('sheet').scrollTop; arrangeSecs(tab); $('sheet').scrollTop=y; }
+const _applyCollapse=applyCollapse; applyCollapse=function(){ if(C){ ['tab-fight','tab-magic','tab-feats','tab-items','tab-char'].forEach(t=>{ try{ if(!$(t).querySelector(':scope>button.secbtn')) secOrder(t); }catch(e){} }); } _applyCollapse(); };
+const _luRender=luRender; luRender=function(){ _luRender(); $('sheet').classList.add('lock'); };
+
+/* ---------- набор заклинаний: сколько можно, доступные круги, фильтр по классу ---------- */
+function maxCircle(){ const k=Object.keys(slots()).map(Number); return k.length?Math.max(...k):0; }
+function spellQuota(){ const st=spellState(), K=cls(), L=lvl(), mc=maxCircle(); const book=(C.lss.spells?.book||[]).map(spell).filter(s=>s.l>0).length;
+  const row=(t,have,lim,hint)=>'<div class="quota'+(lim!=null&&have>lim?' over':lim!=null&&have===lim?' full':'')+'"><span>'+t+'</span><b>'+have+(lim!=null?' / '+lim:'')+'</b>'+(hint?'<small>'+hint+'</small>':'')+'</div>';
+  let h='<div class="quotas">';
+  if(st.cLim!=null) h+=row('Заговоры',st.cCount,st.cLim+(C.ui.extraCantrips||0),'творятся без ячеек сколько угодно; число растёт на 4 и 10 уровнях');
+  if(K==='wizard') h+=row('В книге заклинаний',book,6+2*(L-1),'на 1 уровне 6, затем +2 с каждым уровнем (можно и больше — найденные свитки и книги)');
+  if(st.lim!=null) h+=row(K==='wizard'?'Подготовлено из книги':'Подготовлено',st.counted,st.lim,'заклинания 1+ круга, которые вы можете творить сегодня; '+(['wizard','cleric','druid'].includes(K)?'меняются после долгого отдыха':'меняются при повышении уровня (одно — после долгого отдыха)'));
+  h+=row('Доступные круги',mc?'1–'+mc:'нет ячеек',null,mc?'выше '+mc+' круга вы пока творить не можете — они откроются с уровнем':'');
+  return h+'</div>'; }
+const _openSpellEdit=openSpellEdit; openSpellEdit=function(){ _openSpellEdit(); const h=$('sheetBody').querySelector('h3'); const old=$('sheetBody').querySelector('.limit'); if(old) old.remove(); h.insertAdjacentHTML('afterend',spellQuota()); };
+PK.cls=PK.cls||'mine'; PK.closed=PK.closed||{};
+openPicker=function(){ if(PK.l==='all'||PK.l==null) PK.l='avail'; const K=cls();
+  openSheet('<h3>Справочник'+(isWiz()?' → книга':'')+' <button class="done" onclick="openSpellEdit()">Готово</button></h3><input id="pq" placeholder="название по-русски или по-английски" style="width:100%" value="'+esc(PK.q)+'" oninput="PK.q=this.value;pickList()"><div id="pqt"></div>'+
+   '<div class="grid2" style="margin:8px 0"><select onchange="PK.cls=this.value;pickList()"><option value="mine"'+(PK.cls==='mine'?' selected':'')+'>Класс: '+(CLASS_RU[K]||'мой')+'</option>'+Object.keys(CLASS_RU).filter(k=>k!==K).map(k=>'<option value="'+k+'"'+(PK.cls===k?' selected':'')+'>Класс: '+CLASS_RU[k]+'</option>').join('')+'<option value="all"'+(PK.cls==='all'?' selected':'')+'>Все классы</option></select>'+
+   '<select onchange="PK.l=this.value;pickList()"><option value="avail"'+(PK.l==='avail'?' selected':'')+'>Доступные мне круги</option><option value="any"'+(PK.l==='any'?' selected':'')+'>Все круги</option>'+[0,1,2,3,4,5,6,7,8,9].map(l=>'<option value="'+l+'"'+(String(PK.l)===String(l)?' selected':'')+'>'+(l?l+' круг':'Заговоры')+'</option>').join('')+'</select></div><div id="plist" class="pick"></div>'); pickList(); };
+pickList=function(){ const S=C.lss.spells=C.lss.spells||{}; const have=new Set(isWiz()?(S.book||[]):(S.prepared||[])); const q=PK.q.trim().toLowerCase(); const K=PK.cls==='mine'?cls():PK.cls, mc=maxCircle();
+  const okL=s=>PK.l==='any'?true:PK.l==='avail'?(s.l===0||s.l<=mc):s.l==+PK.l;
+  let L=Object.values(CAT).map(fromLss).filter(s=>(K==='all'||!K||s.cls.includes(K))&&okL(s)&&(!q||(s.n+' '+s.en).toLowerCase().includes(q))).sort((a,b)=>a.l-b.l||a.n.localeCompare(b.n,'ru'));
+  const st=spellState(); $('pqt').innerHTML='<div class="muted" style="font-size:12px;margin-top:6px">'+(st.cLim!=null?'Заговоров: <b>'+st.cCount+' / '+(st.cLim+(C.ui.extraCantrips||0))+'</b> · ':'')+(isWiz()?'В книге: <b>'+(S.book||[]).map(spell).filter(s=>s.l>0).length+' / '+(6+2*(lvl()-1))+'</b> · ':st.lim!=null?'Подготовлено: <b>'+st.counted+' / '+st.lim+'</b> · ':'')+'Круги: до '+(mc||'—')+'</div>';
+  PK.open=PK.open||{}; const groups={}; L.forEach(s=>(groups[s.l]=groups[s.l]||[]).push(s));
+  $('plist').innerHTML=Object.keys(groups).map(Number).sort((a,b)=>a-b).map(l=>{ const g=groups[l], cl=q?false:(PK.closed[l]??(l>mc&&l!==0)); const n=g.filter(s=>have.has(s.id)).length;
+    return '<button class="lvsep lvbtn" onclick="PK.closed['+l+']=!'+cl+';pickList()"><span>'+(cl?'▸ ':'▾ ')+(l===0?'Заговоры':l+' круг')+(l>mc&&l!==0?' (пока недоступен)':'')+'</span><span>'+(n?'выбрано '+n+' · ':'')+g.length+'</span></button>'+(cl?'':g.slice(0,400).map(s=>{ const on=have.has(s.id), op=PK.open[s.id];
+      return '<div class="pkrow'+(on?' on':'')+(op?' op':'')+'"><button class="pkbox" onclick="togglePick(\''+s.id+'\')" aria-label="Добавить"><span>'+(on?'✔':'')+'</span></button><button class="pkbody" onclick="pkOpen(\''+s.id+'\')"><b>'+esc(s.n)+(s.c?' <span class="mk c">К</span>':'')+(s.rit?' <span class="mk r">Р</span>':'')+'</b><small>'+(s.l?s.l+' круг':'заговор')+' · '+esc(s.sch)+' · '+esc(s.en)+(s.src.startsWith('PHB')?' · Книга игрока':'')+'</small>'+(op?'<div class="pkdesc">'+spellInfo(s)+'</div>':'')+'</button></div>'; }).join('')); }).join('')||'<div class="empty">Ничего не найдено</div>'; };
