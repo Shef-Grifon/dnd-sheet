@@ -820,7 +820,7 @@ function spellDC(){ const o=C.ui.spellOv?.dc; return o!=null?o:8+prof()+mod(spel
 function spellAtk(){ const o=C.ui.spellOv?.atk; return (o!=null?o:prof()+mod(spellAb()))-exhP(); }
 function editSpellNums(){ const ov=C.ui.spellOv||{}; openSheet('<h3>Сл и бонус атаки <button class="done" onclick="saveSpellNums()">Готово</button></h3><div class="kv" style="padding:0"><span>Сл спасброска</span><input id="sdc" type="number" inputmode="numeric" placeholder="авто: '+(8+prof()+mod(spellAb()))+'" value="'+(ov.dc??'')+'"><span>Бонус атаки</span><input id="sat" type="number" inputmode="numeric" placeholder="авто: '+(prof()+mod(spellAb()))+'" value="'+(ov.atk??'')+'"><span>Характеристика</span><select id="sab">'+AB.map(a=>'<option value="'+a+'"'+(a===spellAb()?' selected':'')+'>'+AB_RU[a]+'</option>').join('')+'</select></div><div class="note">Пустое поле — считается автоматически. Ручное значение отмечается звёздочкой.</div>'); }
 function saveSpellNums(){ const dc=$('sdc').value, at=$('sat').value; C.ui.spellOv={dc:dc===''?null:+dc,atk:at===''?null:+at}; C.d.spellsInfo=C.d.spellsInfo||{}; C.d.spellsInfo.base=Object.assign(C.d.spellsInfo.base||{},{code:$('sab').value}); save(); render(); closeSheet(); }
-function openSpellEdit(){ const S=C.lss.spells=C.lss.spells||{}; S.prepared=S.prepared||[]; S.book=S.book||[]; const st=spellState();
+function openSpellEdit(){ if(!C) return; const S=C.lss.spells=C.lss.spells||{}; S.prepared=S.prepared||[]; S.book=S.book||[]; const st=spellState();
   const ids=[...new Set([...(isWiz()?S.book:[]),...S.prepared,...st.gIds])]; const list=ids.map(spell).sort((a,b)=>(a.l==='?'?99:a.l)-(b.l==='?'?99:b.l)||a.n.localeCompare(b.n,'ru'));
   const row=s=>{ const g=st.gIds.includes(s.id)&&!(C.lss.spells.granted||[]).some(x=>x.id===s.id&&x.source==='manual'); const on=st.prepIds.has(s.id)||g;
     return '<div class="card res"><div class="t"><b>'+esc(s.n)+(s.c?' <span class="mk c">К</span>':'')+(s.rit?' <span class="mk r">Р</span>':'')+'</b><small>'+(s.l===0?'заговор':s.l+' круг')+(g?' · даёт '+esc(grantedSrc(st,s.id).replace('от: ','')):'')+'</small></div>'+
@@ -886,7 +886,7 @@ function renderItems(){
   $('tab-items').innerHTML=h;
 }
 function money(cp){ const g=Math.floor(cp/100), r=cp%100; return (g?g+' зм':'')+(r>=10?' '+Math.floor(r/10)+' см':'')+(r%10?' '+r%10+' мм':'')||'0 зм'; }
-const ITEMS={'Зелья':[['Зелье лечения','2d4+2 хитов, бонусное действие (обычное)',50],['Зелье большого лечения','4d4+4 хитов (необычное)',200],['Зелье отличного лечения','8d4+8 хитов (редкое)',2000],['Зелье превосходного лечения','10d4+20 хитов (очень редкое)',20000],['Зелье невидимости','Невидимость 1 час, прерывается атакой или заклинанием',2000],['Зелье полёта','Скорость полёта = скорости ходьбы, 1 час',20000],['Зелье скорости','Эффект «Ускорения» 1 минута',20000],['Зелье силы великана','Сила становится как у великана, 1 час',''],['Зелье сопротивления','Сопротивление одному виду урона, 1 час',200],['Зелье героизма','10 временных хитов и «Благословение», 1 час',2000],['Зелье водного дыхания','Дышать под водой 24 часа',200],['Зелье лазания','Скорость лазания, преимущество на Атлетику при лазании, 1 час',50],['Зелье яда','Выглядит как лечение; урон ядом и Отравлен',200],['Противоядие','Преимущество на спасброски от яда 1 час',50]],
+const ITEMS={'Зелья':[['Зелье лечения','2d4+2 хитов, бонусное действие (обычное)',50],['Зелье большого лечения','4d4+4 хитов (необычное)',200],['Зелье отличного лечения','8d4+8 хитов (редкое)',2000],['Зелье превосходного лечения','10d4+20 хитов (очень редкое)',20000],['Зелье невидимости','Невидимость 1 час, прерывается атакой или заклинанием',2000],['Зелье полёта','Скорость полёта = скорости ходьбы, 1 час',20000],['Зелье скорости','Эффект «Ускорения» 1 минута',20000],['Зелье силы холмового великана','Сила 21 на 1 час (необычное)',200],['Зелье силы ледяного великана','Сила 23 на 1 час (редкое)',2000],['Зелье силы каменного великана','Сила 23 на 1 час (редкое)',2000],['Зелье силы огненного великана','Сила 25 на 1 час (редкое)',2000],['Зелье силы облачного великана','Сила 27 на 1 час (очень редкое)',20000],['Зелье силы штормового великана','Сила 29 на 1 час (легендарное)',200000],['Зелье сопротивления','Сопротивление одному виду урона, 1 час',200],['Зелье героизма','10 временных хитов и «Благословение», 1 час',2000],['Зелье водного дыхания','Дышать под водой 24 часа',200],['Зелье лазания','Скорость лазания, преимущество на Атлетику при лазании, 1 час',50],['Зелье яда','Выглядит как лечение; урон ядом и Отравлен',200],['Противоядие','Преимущество на спасброски от яда 1 час',50]],
  'Алхимия и расходники':[['Алхимический огонь','Бросок: 1d4 урона огнём каждый ход, пока не потушат',50],['Кислота (флакон)','Бросок: 2d6 урона кислотой',25],['Святая вода (флакон)','Бросок: 2d8 излучением по нежити и исчадиям',25],['Масло (флакон)','Горит 2 раунда, 5 урона огнём',0.1],['Лечебный набор','10 использований: стабилизировать без проверки',5],['Рацион (1 день)','Еда на день',0.5],['Факел','Свет 20 фт, 1 час',0.01],['Свеча','Свет 5 фт, 1 час',0.01],['Шарики (мешочек)','Площадь 10 фт: спасбросок Лов или упасть',1],['Шипы (мешочек)','Площадь 5 фт: колющий урон и замедление',1],['Кремень и огниво','Разжечь огонь',0.5]],
  'Боеприпасы':[['Стрелы (20 шт.)','Для лука',1],['Арбалетные болты (20 шт.)','Для арбалета',1],['Снаряды для пращи (20 шт.)','Для пращи',0.04],['Иглы для трубки (50 шт.)','Для духовой трубки',1]],
  'Свитки':[['Свиток заклинания (заговор)','Однократно сотворить заговор',30],['Свиток заклинания (1 круг)','Однократно сотворить заклинание 1 круга',50],['Свиток заклинания (2 круг)','Однократно сотворить заклинание 2 круга. Цена по решению мастера (необычный, ориентир ~200 зм)',''],['Свиток заклинания (3 круг)','Однократно сотворить заклинание 3 круга. Цена по решению мастера (необычный, ориентир ~200 зм)',''],['Свиток заклинания (4–5 круг)','Однократно сотворить заклинание 4–5 круга. Цена по решению мастера (редкий, ориентир ~2000 зм)','']]};
@@ -1105,16 +1105,16 @@ function wildBanner(){ const id=C.ui.wild?.form, c=id&&crById(id); if(!c) return
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).finally(start);
 </script>
-<script src="levelup.js?v=17"></script>
-<script src="rules.js?v=17"></script>
-<script src="summons.js?v=17"></script>
-<script src="edit.js?v=17"></script>
-<script src="info.js?v=17"></script>
-<script src="create.js?v=17"></script>
-<script src="ref.js?v=17"></script>
-<script src="prof.js?v=17"></script>
-<script src="abil.js?v=17"></script>
-<script src="icons.js?v=17"></script>
-<script src="dsu.js?v=17"></script>
+<script src="levelup.js?v=18"></script>
+<script src="rules.js?v=18"></script>
+<script src="summons.js?v=18"></script>
+<script src="edit.js?v=18"></script>
+<script src="info.js?v=18"></script>
+<script src="create.js?v=18"></script>
+<script src="ref.js?v=18"></script>
+<script src="prof.js?v=18"></script>
+<script src="abil.js?v=18"></script>
+<script src="icons.js?v=18"></script>
+<script src="dsu.js?v=18"></script>
 </body>
 </html>
