@@ -40,3 +40,4 @@ function openSummon(){ const s=SUMMONS[SM.k]; if(SM.L<s.base) SM.L=s.base; if(!s
    '<p><b>Особенность.</b> '+esc(va[2])+'</p><p><b>Мультиатака.</b> Атак за действие: '+Math.floor(SM.L/2)+'.</p><p><b>Атака.</b> '+esc(s.atk(SM.L))+' Бонус атаки и Сл — ваши ('+sg(spellAtk())+', Сл '+spellDC()+').</p><p class="muted" style="font-size:12px">Дух ходит сразу после вас и подчиняется вашим командам (без команды — уклоняется). Концентрация до 1 часа. Значения — кратко; сверяйте с описанием заклинания на dnd.su.</p></div>'+
    '<button class="btn pri" style="width:100%;margin-top:10px" onclick="summonAdd('+HP+','+AC+')">+ Добавить в спутники (следить за хитами)</button>'); }
 function summonAdd(hp,ac){ const s=SUMMONS[SM.k]; (C.ui.pets=C.ui.pets||[]).push({id:'p'+Date.now(),cid:'',name:s.n.replace('Призыв ','Дух: ')+' ('+s.var[SM.v][0]+', '+SM.L+' круг)',hp,max:hp,ac}); save(); renderFeats(); applyCollapse(); closeSheet(); toast('Дух добавлен в спутники'); }
+
