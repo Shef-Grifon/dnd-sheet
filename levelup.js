@@ -224,7 +224,7 @@ const SUB_ALIAS={battlemaster:['Мастер боевых искусств'],ven
 function luSubKey(){ const c=luCls(); if(!c) return ''; const s=(C.d.info?.charSubclass?.id||'')+' '+(C.d.info?.charSubclass?.value||''); return Object.keys(c.subs).find(k=>s.includes(k)||s.includes(c.subs[k].n)||(SUB_ALIAS[k]||[]).some(a=>s.includes(a)))||''; }
 function luDoc(key){ const T=C.d.text=C.d.text||{}; if(!T[key]?.value?.data) T[key]={value:{data:{type:'doc',content:[]}}}; return T[key].value.data; }
 function luSpoiler(key,title,desc,label,bid){ luDoc(key).content.push({type:'spoiler',attrs:{open:false,source:'levelup',sourceLabel:label,sourceRev:null,blockId:bid||null,removed:false,tag:null,tone:null},content:[{type:'spoilerSummary',content:[{type:'text',text:title}]},{type:'spoilerContent',content:[{type:'paragraph',content:[{type:'text',text:desc||' '}]}]}]}); }
-function luFeatures(L,sub){ const c=luCls(); if(!c) return []; const out=(c.f[L]||[]).map(f=>[f[0],f[1],CLASS_RU[cls()]]);
+function luFeatures(L,sub){ const c=luCls(); if(!c) return []; const out=(c.f[L]||[]).map(f=>f[0]==='Боевой стиль'&&typeof LV!=='undefined'&&LV&&LV.style?['Боевой стиль: '+LV.style,'Выбрано на шаге «Боевой стиль». '+(((STYLES.concat(Object.values(STYLES_ALT)).find(x=>x[0]===LV.style))||[])[1]||'')+(/Благословенный|Друидический/.test(LV.style)?' Заговоры выберите на шаге «Заклинания» или потом во вкладке «Магия».':''),CLASS_RU[cls()],'style']:[f[0],f[1],CLASS_RU[cls()]]);
   const sk=sub||luSubKey(); if(sk&&c.subs[sk]) (c.subs[sk].f[L]||[]).forEach(f=>out.push([f[0],f[1],c.subs[sk].n]));
   else if(L>=c.sub&&(C.d.info?.charSubclass?.value||LV.subName)&&!sk&&[3,6,7,9,10,11,13,14,15,17,18,20].includes(L)) out.push(['Умение подкласса','Посмотрите, что даёт подкласс «'+(LV.subName||C.d.info.charSubclass.value)+'» на '+L+' уровне (dnd.su), и впишите сюда.',LV.subName||C.d.info.charSubclass.value]);
   const sp=SPECIES[luSpecies()]; if(sp&&sp[L]) sp[L].forEach(f=>out.push([f[0],f[1],C.d.info?.race?.value||'Вид']));
@@ -312,7 +312,7 @@ function luStep(s){ const c=luCls(), L=LV.L, K=cls();
     const pr0=PREPARED[K]?.[L-2], pr1=PREPARED[K]?.[L-1], c0=cantripLimit(K,L-1), c1=cantripLimit(K,L);
     return '<div class="card textcard"><b>Ячейки</b><div>'+ks.map(k=>k+' круг: '+(a[k]||0)+(b[k]!==a[k]?' → <b>'+(b[k]||0)+'</b>':'')).join('<br>')+'</div></div>'+
      (pr1!=null?'<div class="card textcard"><b>Подготовленные заклинания</b>: '+pr0+(pr1!==pr0?' → <b>'+pr1+'</b> (+'+(pr1-pr0)+')':' (без изменений)')+'</div>':'')+
-     (c1!=null?'<div class="card textcard"><b>Заговоры</b>: '+c0+(c1!==c0?' → <b>'+c1+'</b> (+1 новый)':' (без изменений)')+'</div>':'')+
+     (c1!=null?'<div class="card textcard"><b>Заговоры</b>: '+(c0||0)+(c1!==(c0||0)?' → <b>'+c1+'</b> (+'+(c1-(c0||0))+(c1-(c0||0)>1?' новых':' новый')+(/Благословенный/.test(LV.style||'')?', заговоры жреца':/Друидический/.test(LV.style||'')?', заговоры друида':'')+')':' (без изменений)')+'</div>':'')+
      (K==='wizard'?'<div class="card textcard"><b>Книга заклинаний</b>: +2 заклинания волшебника в книгу бесплатно (круг, для которого есть ячейки).</div>':'')+
      luGrantPreview(L)+'<div class="note">Можно заменить одно подготовленное заклинание на другое из списка класса (волшебник и жрец/друид меняют набор после долгого отдыха). После применения откроется «Набор заклинаний».</div>'; }
   if(s==='done'){ const r=[];
@@ -359,7 +359,7 @@ function luApply(){ const K=cls(), c=luCls(), L=LV.L, d=C.d;
   LV.exp.forEach(k=>{ d.skills[k]={...(d.skills[k]||{name:k}),isProf:2}; }); LV.prof.forEach(k=>{ d.skills[k]={...(d.skills[k]||{name:k}),isProf:Math.max(1,+d.skills[k]?.isProf||0)}; });
   LV.meta.forEach(n=>{ const x=META.find(y=>y[0]===n); luSpoiler('features',n,'Метамагия: '+x[1],'Метамагия'); });
   LV.inv.forEach(n=>{ const x=INV.find(y=>y[0]===n); luSpoiler('features',n,'Воззвание: '+x[2],'Воззвание'); });
-  luFeatures(L,LV.sub).forEach(f=>luSpoiler('traits',f[0],f[1],f[2]+', '+L+' ур.'));
+  luFeatures(L,LV.sub).forEach(f=>{ if(f[3]!=='style') luSpoiler('traits',f[0],f[1],f[2]+', '+L+' ур.'); });
   if(luThird(K)) d.spellsInfo={...(d.spellsInfo||{}),base:{code:'int'}};
   if(luCT(K)){ d.bonuses=(d.bonuses||[]).filter(b=>!String(b.target).startsWith('spellSlot.')); Object.entries(luSlots(K,L)).forEach(([k,n])=>d.bonuses.push({target:'spellSlot.'+k,mode:'set',value:n,source:{kind:'classFeature',refId:'spell-slots',label:'Ячейки'}})); }
   d.resources=d.resources||{}; luResMigrate(d); luResAdd(d,LU_RES[K],L,'class');
@@ -499,7 +499,7 @@ const LU_FREE={'cls:paladin':{2:['Divine Smite'],5:['Find Steed']},'cls:warlock'
  'sp:tiefling:abyssal':{3:['Ray of Sickness'],5:['Hold Person']},'sp:tiefling:chthonic':{3:['False Life'],5:['Ray of Enfeeblement']},'sp:tiefling:infernal':{3:['Hellish Rebuke'],5:['Darkness']},
  'sp:gnome:forest':{1:[['Speak with Animals','[PROF]']]}};
 function luFeatBase(n){ return String(n||'').replace(/ \(.*\)$/,'').trim(); }
-function luHasFeat(n,d){ d=d||C.d; const T=d.text||{}; return ['feats','features','traits'].some(k=>(T[k]?.value?.data?.content||[]).some(x=>{ const t=String(x.content?.[0]?.content?.[0]?.text||'').trim(); return t===n||t.startsWith(n+' ')||t.startsWith(n+'(')||t.startsWith('Черта: '+n); })); }
+function luHasFeat(n,d){ d=d||C.d; const T=d.text||{}; return ['feats','features','traits'].some(k=>(T[k]?.value?.data?.content||[]).some(x=>{ const t=String(x.content?.[0]?.content?.[0]?.text||'').trim(); return t===n||t.startsWith(n+' ')||t.startsWith(n+'(')||t.startsWith('Черта: '+n)||t==='Боевой стиль: '+n; })); }
 function luBoonAbs(){ const b=BOONS.find(x=>x[0]===LV.boon); if(!b) return []; return !b[2]||b[2]==='any'?AB:b[2].split(' '); }
 function luBoonAbUI(){ if(!LV.boon||LV.boon==='asi') return ''; return '<div class="muted" style="margin:10px 0 4px">Дар даёт +1 к характеристике (максимум 30):</div><div class="seg3">'+luBoonAbs().map(a=>'<button class="'+(LV.boonAb===a?'on':'')+'" onclick="LV.boonAb=\''+a+'\';const y=$(\'sheet\').scrollTop;luRender();$(\'sheet\').scrollTop=y"'+(score(a)>=30?' disabled title="уже 30 — максимум"':'')+'>'+AB_RU[a]+' '+score(a)+'</button>').join('')+'</div>'; }
 function luSkBtn(f,k,lab){ const on=LV[f]===k; return '<button class="'+(on?'on':'')+'" onclick="LV.'+f+'=\''+k+'\';const y=$(\'sheet\').scrollTop;luRender();$(\'sheet\').scrollTop=y">'+(on?'✔ ':'')+esc(SKILLS[k][0])+(lab?' · '+lab:'')+'</button>'; }

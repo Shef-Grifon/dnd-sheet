@@ -1,6 +1,6 @@
 // Офлайн-кэш: приложение открывается без интернета после первого запуска.
-const V='dnd-sheet-v16';
-const FILES=['./','index.html','spells.json','spells-phb.json','creatures.json','levelup.js','rules.js','summons.js','edit.js','create.js','info.js','ref.js','prof.js','abil.js','icons.js','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png'];
+const V='dnd-sheet-v17';
+const FILES=['./','index.html','spells.json','spells-phb.json','creatures.json','levelup.js','rules.js','summons.js','edit.js','create.js','info.js','ref.js','prof.js','abil.js','icons.js','dsu.js','dsu.json','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)));self.skipWaiting();});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))));self.clients.claim();});
 // Сначала сеть (чтобы обновления приходили сразу), без сети — из кэша.
