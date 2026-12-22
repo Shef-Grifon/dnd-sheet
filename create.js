@@ -17,9 +17,9 @@ const SPEC={
  aasimar:{n:'Аасимар',spd:30,dv:60,size:'Средний или Маленький',tr:[['Небесное сопротивление','Сопротивление некротическому урону и излучению.'],['Тёмное зрение','60 фт.'],['Исцеляющие руки','Действием Магия лечите существо на (бонус владения)к4 хитов, раз в долгий отдых.'],['Несущий свет','Знаете заговор «Свет».'],['Небесное откровение (3 ур.)','С 3 уровня — преображение на минуту раз в долгий отдых.']]}
 };
 const BG={
- acolyte:['Послушник',['int','wis','cha'],'Посвящённый в магию (жрец)',['insight','religion'],'Каллиграфические принадлежности','Каллиграфические принадлежности, книга молитв, священный символ, пергамент (10 листов), ряса, 8 зм'],
+ acolyte:['Послушник',['int','wis','cha'],'Посвящённый в магию (жрец)',['insight','religion'],'Инструменты каллиграфа','Инструменты каллиграфа, книга молитв, священный символ, пергамент (10 листов), ряса, 8 зм'],
  artisan:['Ремесленник',['str','dex','int'],'Ремесленник (происхождение)',['investigation','persuasion'],'Инструменты ремесленника','Инструменты ремесленника, 2 кошеля, дорожная одежда, 32 зм'],
- charlatan:['Шарлатан',['dex','con','cha'],'Умелый (происхождение)',['deception','sleight of hand'],'Набор фальсификатора','Набор фальсификатора, костюм, отличная одежда, 15 зм'],
+ charlatan:['Шарлатан',['dex','con','cha'],'Умелый (происхождение)',['deception','sleight of hand'],'Набор для фальсификации','Набор для фальсификации, костюм, отличная одежда, 15 зм'],
  criminal:['Преступник',['dex','con','int'],'Бдительный (происхождение)',['sleight of hand','stealth'],'Воровские инструменты','2 кинжала, воровские инструменты, монтировка, 2 кошеля, дорожная одежда, 16 зм'],
  entertainer:['Артист',['str','dex','cha'],'Музыкант (происхождение)',['acrobatics','performance'],'Музыкальный инструмент','Музыкальный инструмент, 2 костюма, зеркало, духи, дорожная одежда, 11 зм'],
  farmer:['Фермер',['str','con','wis'],'Крепкий (происхождение)',['animal handling','nature'],'Инструменты плотника','Серп, инструменты плотника, набор лекаря, железный котелок, лопата, дорожная одежда, 30 зм'],
@@ -28,9 +28,9 @@ const BG={
  hermit:['Отшельник',['con','wis','cha'],'Лекарь (происхождение)',['medicine','religion'],'Набор травника','Боевой посох, набор травника, спальник, книга (философия), лампа, масло (3 фляги), дорожная одежда, 16 зм'],
  merchant:['Торговец',['con','int','cha'],'Везунчик (происхождение)',['animal handling','persuasion'],'Инструменты навигатора','Инструменты навигатора, 2 кошеля, дорожная одежда, 22 зм'],
  noble:['Дворянин',['str','int','cha'],'Умелый (происхождение)',['history','persuasion'],'Игровой набор','Игровой набор, отличная одежда, духи, 29 зм'],
- sage:['Мудрец',['con','int','wis'],'Посвящённый в магию (волшебник)',['arcana','history'],'Каллиграфические принадлежности','Боевой посох, каллиграфические принадлежности, книга (история), пергамент (8 листов), ряса, 8 зм'],
+ sage:['Мудрец',['con','int','wis'],'Посвящённый в магию (волшебник)',['arcana','history'],'Инструменты каллиграфа','Боевой посох, инструменты каллиграфа, книга (история), пергамент (8 листов), ряса, 8 зм'],
  sailor:['Моряк',['str','dex','wis'],'Драчун (происхождение)',['acrobatics','perception'],'Инструменты навигатора','Кинжал, инструменты навигатора, верёвка, дорожная одежда, 20 зм'],
- scribe:['Писарь',['dex','int','wis'],'Умелый (происхождение)',['investigation','perception'],'Каллиграфические принадлежности','Каллиграфические принадлежности, отличная одежда, лампа, масло (3 фляги), пергамент (12 листов), 23 зм'],
+ scribe:['Писарь',['dex','int','wis'],'Умелый (происхождение)',['investigation','perception'],'Инструменты каллиграфа','Инструменты каллиграфа, отличная одежда, лампа, масло (3 фляги), пергамент (12 листов), 23 зм'],
  soldier:['Солдат',['str','dex','con'],'Свирепый атакующий (происхождение)',['athletics','intimidation'],'Игровой набор','Копьё, короткий лук, 20 стрел, игровой набор, набор лекаря, колчан, дорожная одежда, 14 зм'],
  wayfarer:['Странник',['dex','wis','cha'],'Везунчик (происхождение)',['insight','stealth'],'Воровские инструменты','2 кинжала, воровские инструменты, игровой набор, спальник, 2 кошеля, дорожная одежда, 16 зм']
 };
@@ -196,7 +196,7 @@ function crCreate(){ const k=CR8.cls, c=CLD[k], sp=SPEC[CR8.sp], bg=BG[CR8.bg];
   sp.tr.forEach(t=>add('features',t[0],t[1],sp.n)); if(lin) add('features',lin[1].split(' — ')[0],lin[2]||lin[1],sp.n);
   feats.forEach(f=>{ const x=FEATS.find(y=>y[0].replace(' (происхождение)','')===f.replace(/ \(.*\)/,'').trim()||y[0]===f)||ORIGIN_FEATS.find(y=>y[0]===f); add('feats',f.replace(' (происхождение)',''),(x?(x[2]||x[1]):'')+' (полное описание — dnd.su)','Черта происхождения'); });
   if(CR8.style){ const st=STYLES.find(x=>x[0]===CR8.style); add('feats','Боевой стиль: '+st[0],st[1],'Черта боевого стиля'); }
-  docData('prof').content=textToParas('Доспехи: '+([...new Set(ar)].map(a=>AR_RU[a]).join(', ')||'нет')+'\nОружие: '+[...new Set(wp)].map(w=>WP_RU[w]).join(', ')+(c.note?' ('+c.note+')':'')+'\nИнструменты: '+[...new Set([c.tool,bg[4]].filter(Boolean))].join(', ')+(c.tool&&bg[4]&&c.tool===bg[4]?' (совпадение класса и предыстории — по правилам можно взять владение другим инструментом)':'')+'\nЯзыки: '+['Общий',...CR8.langs,k==='druid'?'Друидический':'',k==='rogue'?'Воровской жаргон':''].filter(Boolean).join(', '));
+  docData('prof').content=textToParas('Доспехи: '+([...new Set(ar)].map(a=>AR_RU[a]).join(', ')||'нет')+'\nОружие: '+[...new Set(wp)].map(w=>WP_RU[w]).join(', ')+(c.note?' ('+c.note+')':'')+'\nИнструменты: '+[...new Set([c.tool,crBgTool()].filter(Boolean))].join(', ')+(c.tool&&bg[4]&&c.tool===crBgTool()?' (совпадение класса и предыстории — по правилам можно взять владение другим инструментом)':'')+'\nЯзыки: '+['Общий',...CR8.langs,k==='druid'?'Друидический':'',k==='rogue'?'Воровской жаргон':''].filter(Boolean).join(', '));
   // ресурсы
   (LU_RES[k]||[]).forEach(([rid,name,sr,from,f])=>{ if(1<from) return; d.resources['resource:class:'+rid]={id:'resource:class:'+rid,name,max:f(1),current:f(1),...luResFlags(sr),isLongRest:true,location:'traits',isDeleted:false}; });
   if(k==='paladin') d.resources['resource:class:lay-on-hands']={id:'resource:class:lay-on-hands',name:'Возложение рук',maxExpr:'5*[LVL]',current:5,isShortRest:false,isLongRest:true,isDeleted:false};
@@ -222,3 +222,8 @@ function crCreate(){ const k=CR8.cls, c=CLD[k], sp=SPEC[CR8.sp], bg=BG[CR8.bg];
   luGrantSpells(1,''); luFreeSpells(d,1); feats.forEach(f=>luFeatEffects(d,f,1,(kind,label)=>({kind,refId:kind,label}),{}));
   save(); render(); closeSheet(); document.querySelector('nav [data-tab=char]')?.click(); crDropDraft(CR8.did); toast('<b>'+esc(CR8.name||'Персонаж')+' создан!</b>'+(LU_CASTER[k]?'Выберите заклинания.':'Всё можно поменять кнопками ✎.'),5000);
   const was=!!LU_CASTER[k]||k==='warlock'; CR8=null; if(typeof miPending==='function'&&miPending()) miAuto(500); else if(was) setTimeout(openSpellEdit,500); }
+
+/* F10-2: Ремесленник — выбор конкретного инструмента ремесленника (PHB 2024) при создании */
+const ART_TOOLS=()=>TOOLS.map(t=>t[0]).filter(n=>/^Инструменты /.test(n)&&!/навигатора|отравителя|воровские/i.test(n));
+function crBgTool(){ const b=BG[CR8.bg]; if(!b) return ''; return CR8.bg==='artisan'&&CR8.bgTool?CR8.bgTool:b[4]; }
+(function(){ const _s=crStep; crStep=function(s){ let h=_s.apply(this,arguments); if(s==='bg'&&CR8.bg==='artisan') h+='<div class="lvl-h">Инструмент ремесленника — на выбор</div><select style="width:100%" onchange="CR8.bgTool=this.value;crKeep()"><option value="">— выберите —</option>'+ART_TOOLS().map(n=>'<option'+(CR8.bgTool===n?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>'+(CR8.bgTool?'':'<div class="note">⚠ Инструмент не выбран — во владения запишется «Инструменты ремесленника» без уточнения; выбрать можно и позже во «Владениях».</div>'); return h; }; })();

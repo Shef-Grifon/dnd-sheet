@@ -54,3 +54,6 @@ function profBlock(){ const st=pfState(); const chip=n=>'<button data-q="'+esc(n
 /* отдельные виды воинского оружия — в проверку владения оружием */
 if(typeof wProfOk==='function'){ const _wpo=wProfOk; wProfOk=function(w){ const c=wCat(w); if(c&&(C.ui.wProfX||[]).includes(c[0])) return true; return _wpo(w); }; }
 if(typeof C!=='undefined'&&C){ try{ render(); }catch(e){ console.warn(e); } }
+
+/* F10-2: инструменты — старые/другие названия (TOOL_ALIAS из ref.js) тоже засчитываются */
+(function(){ const _h=pfHasText; pfHasText=function(n){ if(_h(n)) return true; const A=typeof TOOL_ALIAS!=='undefined'?TOOL_ALIAS:{}; return Object.keys(A).some(k=>A[k]===n&&k!=='Инструменты ремесленника'&&_h(k)); }; })();
