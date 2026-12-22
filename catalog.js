@@ -81,7 +81,7 @@ const CATX={items:[],gear:[],byName:{},added:{items:0,gear:0},skipped:[],done:fa
 /* ===== Круг 2: бестиарий next.dnd.su (cat/best.json) — существа, которых нет в creatures.json ===== */
 (function(){
   if(typeof CR==='undefined'||typeof statBlock!=='function') return;
-  const BX={added:0,skipped:[],done:false,p:null,f:{type:'',size:'',cr:''}}; window.CATB=BX;
+  const BX={added:0,skipped:[],done:false,p:null,f:{type:'',size:'',cr:'',src:''}}; window.CATB=BX;
   const SZ=['Крошечный','Маленький','Средний','Большой','Огромный','Громадный'];
   const low=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[«»"]/g,'').replace(/\s+/g,' ').trim();
   const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
@@ -103,27 +103,27 @@ const CATX={items:[],gear:[],byName:{},added:{items:0,gear:0},skipped:[],done:fa
   const crKey=c=>CRS(c.cr);
   const sizesOf=c=>String(c.cat?.size||c.sizeX||c.size||'').split(/\s+или\s+/).map(cap);
   const typeOf=c=>low(c.type).replace(/\s*\(.*$/,'');
-  const okF=c=>(!BX.f.type||typeOf(c)===BX.f.type)&&(!BX.f.size||sizesOf(c).includes(BX.f.size))&&(!BX.f.cr||crKey(c)===BX.f.cr);
+  const okF=c=>(!BX.f.type||typeOf(c)===BX.f.type)&&(!BX.f.size||sizesOf(c).includes(BX.f.size))&&(!BX.f.cr||crKey(c)===BX.f.cr)&&(!BX.f.src||(BX.f.src==='World of Warcraft')===isWow(c));
   const _ob=window.openBest; window.openBest=function(mode){ const r=_ob.apply(this,arguments);
     try{ const bl=document.getElementById('blist'); if(bl&&!document.getElementById('bxf')){
       const pool=CR.filter(c=>(mode||'view')!=='wild'||c.type==='зверь');
       const types=[...new Set(pool.map(typeOf))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'ru'));
       const sizes=SZ.filter(s=>pool.some(c=>sizesOf(c).includes(s)));
       const crs=[...new Set(pool.map(c=>c.cr))].sort((a,b)=>a-b).map(CRS);
-      ['type','size','cr'].forEach(k=>{ const v=BX.f[k]; if(v&&!(k==='type'?types:k==='size'?sizes:crs).includes(v)) BX.f[k]=''; });
-      const sel=(k,lbl,vals,show)=>'<select data-bxf="'+k+'" style="flex:1;min-width:0" onchange="CATB.f.'+k+'=this.value;bestList()"><option value="">'+lbl+'</option>'+vals.map(v=>'<option value="'+esc(v)+'"'+(BX.f[k]===v?' selected':'')+'>'+esc(show?show(v):v)+'</option>').join('')+'</select>';
-      bl.insertAdjacentHTML('beforebegin','<div id="bxf" style="display:flex;gap:6px;margin-top:8px">'+sel('type','Тип',types,cap)+sel('size','Размер',sizes)+sel('cr','ПО',crs,v=>'ПО '+v)+'</div><div id="bxn" class="muted" style="font-size:12px;margin-top:4px"></div>'); bestList(); } }catch(e){ console.warn(e); }
+      ['type','size','cr'].forEach(k=>{ const v=BX.f[k]; if(v&&!(k==='type'?types:k==='size'?sizes:crs).includes(v)) BX.f[k]=''; }); const srcs=['Официальные D&D','World of Warcraft'];
+      const sel=(k,lbl,vals,show)=>'<select data-bxf="'+k+'" style="flex:1 1 calc(50% - 6px);min-width:0" onchange="CATB.f.'+k+'=this.value;bestList()"><option value="">'+lbl+'</option>'+vals.map(v=>'<option value="'+esc(v)+'"'+(BX.f[k]===v?' selected':'')+'>'+esc(show?show(v):v)+'</option>').join('')+'</select>';
+      bl.insertAdjacentHTML('beforebegin','<div id="bxf" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">'+sel('type','Тип',types,cap)+sel('size','Размер',sizes)+sel('cr','ПО',crs,v=>'ПО '+v)+sel('src','Источник',srcs)+'</div><div id="bxn" class="muted" style="font-size:12px;margin-top:4px"></div>'); bestList(); } }catch(e){ console.warn(e); }
     return r; };
   /* существа из World of Warcraft: пометка источника; в Диком облике — не «Подходят», а ⚠ (выбрать вручную можно) */
   const isWow=c=>!!(c&&c.cat&&c.cat.wow);
   const markWow=()=>{ document.querySelectorAll('#blist .pkrow').forEach(r=>{ const b=r.querySelector('.pkbody'); const m=/BQ\.open\['([^']+)'\]/.exec(b?.getAttribute('onclick')||''); const c=m&&crById(m[1]); if(!isWow(c)) return;
     const bb=b.querySelector('b'), sm=b.querySelector('small'); if(BQ.mode==='wild'&&bb&&!/⚠/.test(bb.textContent)) bb.textContent+=' ⚠'; if(sm&&!/Warcraft/.test(sm.textContent)) sm.textContent+=' · Warcraft'; }); };
-  const _bl=window.bestList; window.bestList=function(){ const all=CR; const on=BX.f.type||BX.f.size||BX.f.cr; let L=on?all.filter(okF):all; if(BQ.f==='ok') L=L.filter(c=>!isWow(c)); if(L!==all) CR=L;
+  const _bl=window.bestList; window.bestList=function(){ const all=CR; const on=BX.f.type||BX.f.size||BX.f.cr||BX.f.src; let L=on?all.filter(okF):all; if(BQ.f==='ok') L=L.filter(c=>!isWow(c)); if(L!==all) CR=L;
     try{ return _bl.apply(this,arguments); } finally{ CR=all; try{ markWow(); }catch(e){} const n=document.getElementById('bxn'); if(n){ const k=document.querySelectorAll('#blist .pkrow').length; n.textContent='Показано: '+k+(on?' (фильтр)':'')+' из '+all.filter(c=>BQ.mode!=='wild'||c.type==='зверь').length; } } };
   /* карточка: наше описание, доп. строки и ссылка на dnd.su */
   const _sb=window.statBlock; window.statBlock=function(c){ let h=_sb.apply(this,arguments); try{ const x=c&&c.cat;
     if(x){ const row=(l,v)=>v?'<div><b>'+l+'</b> '+esc(v)+'</div>':'';
-      const ext=(x.d?'<p class="muted" style="margin:4px 0">'+esc(x.d)+'</p>':'')+row('Мировоззрение',x.al)+row('Спасброски',x.sv)+row('Уязвимости',x.vul)+row('Сопротивления',x.res)+row('Иммунитеты',x.imm)+row('Языки',x.lang)+row('Источник',x.src?(x.wow?'World of Warcraft (не официальная D&D — решение о составе за пользователем)':x.src):'')+
+      const ext=(x.d?'<p class="muted" style="margin:4px 0">'+esc(x.d)+'</p>':'')+row('Мировоззрение',x.al)+(x.npc?row('Роль','именной неигровой персонаж (НИП)'):'')+row('Спасброски',x.sv)+row('Уязвимости',x.vul)+row('Сопротивления',x.res)+row('Иммунитеты',x.imm)+row('Языки',x.lang)+row('Источник',x.src?(x.wow?'World of Warcraft (не официальная D&D — решение о составе за пользователем)':x.src):'')+
         '<div><b>Опыт</b> '+(x.xp||0)+' · <b>БВ</b> +'+(x.pb||2)+(x.leg?' · <b>Легендарных действий</b> '+x.leg:'')+'</div>';
       h=h.replace(/(<div class="sbab">[\s\S]*?<\/div>)/,'$1'+ext);
       if(x.tsv&&!/истинное зрение/.test(h)) h=h.replace('пасс. Восприятие','истинное зрение '+x.tsv+' фт, пасс. Восприятие');
@@ -167,17 +167,17 @@ const CATX={items:[],gear:[],byName:{},added:{items:0,gear:0},skipped:[],done:fa
   const low=s=>String(s||'').toLowerCase().replace(/ё/g,'е').trim();
   function loadR(){ if(RX.p) return RX.p; RX.p=fetch('cat/r4.json').then(r=>r.json()).catch(()=>null).then(d=>{ RX.d=d||{feats:[],bgs:[],species:[],gloss:[]}; RX.done=true; if(typeof REF_IDX!=='undefined') REF_IDX=null; }); return RX.p; }
   window.catrLoad=loadR;
-  const KIND={feats:'Черта',bgs:'Предыстория',species:'Вид',gloss:'Глоссарий'};
+  const KIND={feats:'Черта',bgs:'Предыстория',species:'Вид',gloss:'Глоссарий',gl2:'Глоссарий'};
   const subOf=(k,x)=>k==='feats'?(x.cat||'Черта'):KIND[k];
   const srcTxt=x=>x.src?(x.wow?'World of Warcraft (не официальная D&D)':x.src):'';
   /* поиск */
   if(typeof refIdxBuild==='function'){ const _ib=refIdxBuild; refIdxBuild=function(){ const L=_ib.apply(this,arguments); try{ if(RX.d){ const have=new Set((L||[]).map(e=>low(e.t)));
-    ['feats','bgs','species','gloss'].forEach(k=>(RX.d[k]||[]).forEach(x=>{ if(have.has(low(x.n))&&k!=='species') return; const s=subOf(k,x);
-      refIdxAdd(L,x.n,s+(x.wow?' · Warcraft':''),x.d,()=>refCard(x.n,s+(srcTxt(x)?' · '+srcTxt(x):''),x.d,U(x.p)),{k:k==='gloss'?'gloss':'feat',a:x.en?[x.en]:[]}); })); } }catch(e){ console.warn('catalog r4',e); } return L; }; }
+    ['feats','bgs','species','gloss','gl2'].forEach(k=>(RX.d[k]||[]).forEach(x=>{ if(have.has(low(x.n))&&k!=='species'){ if(k==='gl2'&&x.al) L.forEach(e=>{ if(low(e.t).replace(/\s*\(.*$/,'')===low(x.n)) e.a=(e.a||[]).concat(x.al.split(' ')); }); return; } if(k==='gl2') have.add(low(x.n)); const s=subOf(k,x);
+      refIdxAdd(L,x.n,s+(x.wow?' · Warcraft':''),x.d,()=>refCard(x.n,s+(srcTxt(x)?' · '+srcTxt(x):''),x.d,U(x.p)),{k:(k==='gloss'||k==='gl2')?'gloss':'feat',a:(x.en?[x.en]:[]).concat(x.al?x.al.split(' '):[])}); })); } }catch(e){ console.warn('catalog r4',e); } return L; }; }
   /* список в справочнике: всё вместе с фильтрами */
   window.openOriginsRef=function(){ if(!RX.done){ loadR().then(()=>openOriginsRef()); return; }
     const items=[]; const P=n=>typeof dsuFind==='function'?dsuFind([n]):null;
-    const push=(n,kind,cat,src,d,url,en)=>items.push({n,en:en||'',sub:cat+(src?' · '+src:''),t:{k:[kind],c:[cat],s:[src||'Player’s Handbook 2024']},h:'<p>'+esc(d)+'</p>'+(url?'<p><a href="'+url+'" target="_blank" rel="noopener">Подробнее на dnd.su →</a></p>':'')});
+    const push=(n,kind,cat,src,d,url,en)=>items.push({n,en:en||'',sub:cat+(src?' · '+src:''),t:{k:[kind],c:kind==='Черта'?[cat]:[],s:[src||'Player’s Handbook 2024']},h:'<p>'+esc(d)+'</p>'+(url?'<p><a href="'+url+'" target="_blank" rel="noopener">Подробнее на dnd.su →</a></p>':'')});
     if(typeof FEATS!=='undefined') FEATS.forEach(f=>{ const n=f[0].replace(' (происхождение)',''); push(n,'Черта',/происхождение/.test(f[0])?'Черта происхождения':'Универсальная черта','',f[2],P(n)); });
     if(typeof BOONS!=='undefined') BOONS.forEach(b=>push(b[0],'Черта','Эпический дар','',b[1],P(b[0])));
     if(typeof STYLES!=='undefined') STYLES.forEach(s=>push(s[0],'Черта','Боевой стиль','',s[1],P(s[0])));
@@ -185,13 +185,100 @@ const CATX={items:[],gear:[],byName:{},added:{items:0,gear:0},skipped:[],done:fa
     if(typeof SPEC!=='undefined') Object.values(SPEC).forEach(s=>push(s.n,'Вид','Вид','','Размер: '+(s.size||'')+'; скорость '+(s.spd||30)+' фт'+(s.dv?'; тёмное зрение '+s.dv+' фт':'')+'. '+(s.tr||[]).map(t=>t[0]).join(', ')+'.',P(s.n)));
     ['feats','bgs','species'].forEach(k=>(RX.d[k]||[]).forEach(x=>push(x.n,KIND[k],subOf(k,x),x.wow?'World of Warcraft':x.src,x.d,U(x.p),x.en)));
     const vals=f=>[...new Set(items.flatMap(i=>i.t[f]))];
-    refView({title:'🧬 Черты, предыстории, виды',filters:[{key:'k',label:'Раздел',values:vals('k')},{key:'c',label:'Категория',values:vals('c')},{key:'s',label:'Источник',values:vals('s')}],
+    refView({title:'🧬 Черты, предыстории, виды',filters:[{key:'k',label:'Раздел',values:vals('k')},{key:'c',label:'Категория черты',values:vals('c')},{key:'s',label:'Источник',values:vals('s')}],
       sorts:[['name','по названию',(a,b)=>a.n.localeCompare(b.n,'ru'),it=>it.n[0].toUpperCase()]],items}); };
   /* пункт меню справочника */
   if(typeof openRef==='function'){ const _or=openRef; openRef=function(){ const r=_or.apply(this,arguments); try{ const m=document.getElementById('refmenu'); if(m&&!m.querySelector('[data-origins]')) m.insertAdjacentHTML('beforeend','<div class="opt" data-origins="1"><button class="ob" onclick="REF_Q=\'\';openOriginsRef()"><b>🧬 Черты, предыстории, виды</b><small>Все черты, эпические дары, боевые стили, предыстории и виды с next.dnd.su</small></button></div>'); }catch(e){} return r; }; }
   /* глоссарий: недостающие термины */
   if(typeof refView==='function'){ const _rv=refView; refView=function(cfg){ try{ if(cfg&&/Глоссарий/.test(cfg.title||'')&&RX.d&&Array.isArray(cfg.items)){ const have=new Set(cfg.items.map(i=>low(i.n)));
-      (RX.d.gloss||[]).forEach(g=>{ if(!have.has(low(g.n))) cfg.items.push({n:g.n,en:g.en,sub:'',t:{},h:'<p>'+esc(g.d)+'</p><p><a href="'+U(g.p)+'" target="_blank" rel="noopener">Подробнее на dnd.su →</a></p>'}); }); } }catch(e){} return _rv(cfg); }; }
+      (RX.d.gloss||[]).concat(RX.d.gl2||[]).forEach(g=>{ if(!have.has(low(g.n))){ have.add(low(g.n)); cfg.items.push({n:g.n,en:g.en,al:g.al||'',sub:'',t:{},h:'<p>'+esc(g.d)+'</p><p><a href="'+U(g.p)+'" target="_blank" rel="noopener">Подробнее на dnd.su →</a></p>'}); } else if(g.al){ const it=cfg.items.find(i=>low(i.n)===low(g.n)); if(it) it.al=((it.al||'')+' '+g.al).trim(); } }); } }catch(e){} return _rv(cfg); }; }
+  /* поиск в списках справочника по словоформам: «обворожена» находит «Очарованный», «захвата» — «Захват» */
+  if(typeof refList2==='function'){ const _rl=refList2; const st=w=>(window.CATL&&CATL.stem)?CATL.stem(w):low(w); const tk=x=>low(x).match(/[a-zа-я0-9]+/g)||[];
+    refList2=function(){ try{ const c=RV.cfg, q=low(RV.q); if(c&&Array.isArray(c.items)){ const qs=tk(q).map(st).filter(x=>x.length>=3);
+        c.items.forEach(it=>{ if(it._en0===undefined) it._en0=it.en||''; it.en=it._en0; if(!qs.length||(it.n+' '+it.en).toLowerCase().includes(q)) return;
+          if(!it._st) it._st=tk(it.n+' '+(it.al||'')+' '+it._en0).map(st); if(qs.every(a=>it._st.some(b=>b.startsWith(a)||(b.length>=4&&a.startsWith(b))))) it.en=it._en0+' '+q+' '+String(RV.q).trim().toLowerCase(); }); } }catch(e){} return _rl.apply(this,arguments); }; }
   if(typeof openGloss==='function'){ const _og=openGloss; openGloss=function(){ const a=arguments; if(RX.done) return _og.apply(this,a); loadR().then(()=>_og.apply(this,a)); }; }
   const idle=window.requestIdleCallback||(f=>setTimeout(f,1500)); idle(()=>loadR(),{timeout:5000});
+})();
+/* ===== Круг 5: перекрёстные ссылки в текстах справочника и листа (как на dnd.su) ===== */
+(function(){
+  const LK={map:null,sig:'',on:true}; window.CATL=LK;
+  const END=['ыми','ими','ого','его','ому','ему','ая','яя','ое','ее','ые','ие','ый','ий','ой','ей','ых','их','ую','юю','ом','ем','ам','ям','ах','ях','ов','ев','ою','ею','ым','им','а','я','о','е','у','ю','ы','и','ь','й'];
+  const stem=w=>{ let s=String(w).toLowerCase().replace(/ё/g,'е'); if(s.length<4) return s; for(const e of END){ if(s.length-e.length>=3&&s.endsWith(e)){ s=s.slice(0,-e.length); break; } } if(/[^аеиоуыяю]и$/.test(s)&&s.length>=5) s=s.slice(0,-1); if(/нн$/.test(s)) s=s.slice(0,-1); return s; };
+  const WR=/[A-Za-zА-Яа-яЁё0-9]+/g;
+  const toks=s=>(String(s).match(WR)||[]);
+  const clean=t=>String(t).replace(/\s*\([^)]*\)/g,'').replace(/^Мастерство:\s*/,'').trim();
+  /* термины и режимы: any — в любом регистре; cap — с большой буквы и не в начале предложения; q — только в «кавычках» */
+  const ANY=['Преимущество','Помеха','Спасбросок','Спасброски от смерти','Сл','Укрытие','Тёмное зрение','Истинное зрение','Слепое зрение','Чувство вибрации','Окровавленный','Окровавлен','Истощение','Концентрация','Временные хиты','Критическое попадание','Труднопроходимая местность','Героическое вдохновение','Провоцированные атаки','Атака по возможности','Бонусное действие','Тест к20','Бонус владения','Сопротивление','Уязвимость','Иммунитет','Эманация','Конус','Куб','Цилиндр','Тусклый свет','Яркий свет','Сильное заслонение','Слабое заслонение','Безоружный удар','Импровизированное оружие','Незанятое пространство','Телепортация','Парение','Короткий отдых','Долгий отдых','Ритуал','Типы урона'];
+  const CAP=['Засада','Затаивание','Помощь','Рывок','Отход','Уклонение','Поиск','Изучение','Влияние','Подготовка','Захват','Толчок','Магия','Реакция','Сфера','Линия','Досягаемость','Инициатива'];
+  const ALIAS={'Обворожённый':'Очарованный','Обворожён':'Очарованный','Очарован':'Очарованный','Ослеплён':'Ослеплённый','Испуган':'Испуганный','Невидим':'Невидимый','Схвачен':'Схваченный','Опутан':'Опутанный','Опрокинут':'Опрокинутый','Отравлен':'Отравленный','Парализован':'Парализованный','Ошеломлён':'Ошеломлённый','Окаменел':'Окаменевший','Оглох':'Оглохший','Недееспособен':'Недееспособный','Без сознания':'Бессознательный','Выведенный из строя':'Недееспособный','Выведен из строя':'Недееспособный','Выведено из строя':'Недееспособный','Засада':'Засада (Hide)','Затаивание':'Засада (Hide)','Провоцированные атаки':'Атака по возможности','Окровавленный':'Окровавлен (Bloodied)','Окровавлен':'Окровавлен (Bloodied)','Сопротивление':'Сопротивление / уязвимость','Уязвимость':'Сопротивление / уязвимость'};
+  let DMG=null; const DMGW='огонь огнём огненный огненного холод холодом холода кислота кислотой кислотный кислотного яд ядом ядовитый ядовитого электричество электричеством электрический звук звуком звуковой звукового некротический некротического некротическим излучение излучением излучения силовой силового силовым психический психического психическим дробящий дробящего колющий колющего рубящий рубящего'.split(' ');
+  function keyOf(name){ const t=toks(name).map(stem); const out=[t.join(' ')]; const l=t[t.length-1]; if(l&&/[^аеиоуыэюя]ок$/.test(l)) out.push(t.slice(0,-1).concat(l.slice(0,-2)+'к').join(' ')); if(l&&/ец$/.test(l)) out.push(t.slice(0,-1).concat(l.slice(0,-2)+'ц').join(' ')); return out; }
+  function build(){ if(typeof REF_IDX==='undefined') return; if(!REF_IDX) refIdxBuild(); const ncat=typeof CAT!=='undefined'?Object.keys(CAT).length:0; const sig=REF_IDX.length+'|'+ncat; if(LK.map&&LK.sig===sig) return; LK.sig=sig;
+    const M=new Map(); const rank={cond:1,gloss:2,rule:3,skill:4,inv:5,weapon:6,armor:6,shield:6,spell:7,magic:8,feat:9,species:9};
+    const put=(name,e,mode)=>{ if(!name||!e) return; keyOf(clean(name)).forEach(k=>{ if(!k) return; const n=k.split(' ').length; if(n>5) return; const cur=M.get(k); if(!cur||(rank[e.k]||9)<(rank[cur.e.k]||9)) M.set(k,{e,mode,n}); }); };
+    const byT=new Map(); REF_IDX.forEach(e=>{ String(e.t).split(/\s*\/\s*/).forEach(p=>{ const k=keyOf(clean(p))[0]; if(!byT.has(k)||(rank[e.k]||9)<(rank[byT.get(k).k]||9)) byT.set(k,e); }); if(!byT.has('#'+e.t)) byT.set('#'+e.t,e); });
+    const find=n=>{ const a=ALIAS[n]; if(a&&byT.get('#'+a)) return byT.get('#'+a); return byT.get(keyOf(clean(a||n))[0]); };
+    REF_IDX.forEach(e=>{ if(e.k==='cond') put(e.t,e,'any'); });
+    Object.keys(ALIAS).forEach(n=>{ const e=find(n); if(e&&(e.k==='cond'||ANY.includes(n))) put(n,e,'any'); });
+    ANY.forEach(n=>put(n,find(n),'any')); CAP.forEach(n=>put(n,find(n),'cap'));
+    REF_IDX.forEach(e=>{ const t=clean(e.t);
+      if(e.k==='skill') put(t,e,'cap');
+      else if(e.k==='inv'&&/Свойства оружия/.test(e.s)) put(t,e,'cap');
+      else if(e.k==='weapon'||e.k==='armor') put(t,e,'cap');
+      else if(e.k==='magic') put(t,e,toks(t).length>1?'cap':'q');
+      else if(e.k==='feat'||e.k==='species') put(t,e,'q'); });
+    if(ncat&&typeof fromLss==='function') Object.values(CAT).forEach(o=>{ const s=fromLss(o); if(!s.n) return; const e={t:s.n,s:'Заклинание'+(s.l===0?' (заговор)':' ('+s.l+' круг)'),sh:[s.sch,s.t,s.r,s.d].filter(Boolean).join(' · ')+'. '+String(s.html||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim(),k:'spell',spell:s.id};
+      put(s.n,e,toks(s.n).length>1?'cap':'q'); });
+    const dt=find('Типы урона'); LK.dt=dt||null; LK.map=M; }
+  const SKIP_TAG=/^(A|SELECT|OPTION|TEXTAREA|INPUT|SCRIPT|STYLE|H1|H2|H3|H4|SUMMARY|B|STRONG|LABEL|SMALL|CODE)$/;
+  function okNode(t,root){ for(let p=t.parentElement;p&&p!==root.parentElement;p=p.parentElement){ if(SKIP_TAG.test(p.tagName)||p.classList.contains('lk')||p.id==='lkpop'||p.isContentEditable||p.dataset.nolink!=null) return false;
+      if(p.tagName==='BUTTON'){ return false; } if(p.classList.contains('muted')&&p.parentElement&&p.parentElement.classList.contains('why')) return false; if(p.classList.contains('pkdesc')||p.classList.contains('sb')||p.classList.contains('textcard')) return true; } return true; }
+  function ctxTitle(el){ let t=''; const d=el.closest('details'); const sm=d&&d.querySelector(':scope>summary'); if(sm) t=(sm.querySelector('b')||sm).textContent; if(!t){ const c=el.closest('.attack,.blk,.pkrow,.card'); const h=c&&c.querySelector(':scope>.name b, :scope>.head .ttl b, .pkbody>b, :scope>h3, :scope>h4, :scope>b'); if(h) t=[...h.childNodes].filter(n=>n.nodeType===3).map(n=>n.nodeValue).join('').trim()||h.textContent; } if(!t){ const h=document.querySelector('#sheet.show h3'); t=h?(h.querySelector('span')?.firstChild?.textContent||h.firstChild?.textContent||''):''; } return keyOf(clean(String(t).replace(/[⚠✔]/g,'')))[0]; }
+  const seen=new WeakSet();
+  function linkText(t,self){ const s=t.nodeValue; if(!s||s.length<2||!/[А-Яа-яA-Za-z]/.test(s)) return; const M=LK.map; const W=[]; let m; WR.lastIndex=0; while((m=WR.exec(s))) W.push({w:m[0],i:m.index,j:m.index+m[0].length,st:stem(m[0])});
+    if(!W.length) return; const R=[];
+    for(let a=0;a<W.length;a++){ let hit=null;
+      for(let n=Math.min(5,W.length-a);n>=1&&!hit;n--){ const k=W.slice(a,a+n).map(x=>x.st).join(' '); const v=M.get(k); if(!v||v.n!==n) continue;
+        const first=W[a], last=W[a+n-1]; if(self&&keyOf(clean(v.e.t))[0]===self) continue; if(n===1&&v.e.k==='cond'&&/(ни[еяюий]|нием)$/i.test(first.w)) continue;
+        const cap=/^[A-ZА-ЯЁ]/.test(first.w); const before=s.slice(0,first.i).replace(/\s+$/,''); const sentStart=!before||/[.!?:;—–(]$/.test(before);
+        const quoted=/«\s*$/.test(s.slice(0,first.i))&&/^\s*»/.test(s.slice(last.j));
+        if(v.mode==='cap'&&!(quoted||(cap&&!sentStart&&n>=1))&&!(cap&&n>1)) continue;
+        if(v.mode==='q'&&!quoted&&!(n>1&&cap)) continue;
+        hit={i:first.i,j:last.j,e:v.e,n}; }
+      if(!DMG) DMG=new Set(DMGW.map(stem)); if(!hit&&LK.dt&&DMG.has(W[a].st)){ const near=W.slice(Math.max(0,a-2),a+3).some(x=>x.st.startsWith('урон')); if(near) hit={i:W[a].i,j:W[a].j,e:LK.dt,n:1}; }
+      if(hit){ R.push(hit); a+=hit.n-1; } }
+    if(!R.length) return; const f=document.createDocumentFragment(); let p=0;
+    R.forEach(h=>{ if(h.i>p) f.appendChild(document.createTextNode(s.slice(p,h.i))); const sp=document.createElement('span'); sp.className='lk'; sp.textContent=s.slice(h.i,h.j); sp._lk=h.e; f.appendChild(sp); p=h.j; });
+    if(p<s.length) f.appendChild(document.createTextNode(s.slice(p))); f.childNodes.forEach(n=>{ if(n.nodeType===3) seen.add(n); }); t.parentNode.replaceChild(f,t); }
+  function sweep(root){ if(!LK.on||!root) return; try{ build(); if(!LK.map) return; const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); const L=[]; let n; while((n=tw.nextNode())){ if(seen.has(n)) continue; const pe=n.parentElement; const cd=pe&&pe.closest('details:not([open])'); if(cd&&!pe.closest('summary')) continue; L.push(n); }
+      const cache=new Map(); L.forEach(t=>{ seen.add(t); if(!t.parentElement||!okNode(t,root)) return; const host=t.parentElement; let self=cache.get(host); if(self===undefined){ self=ctxTitle(host); cache.set(host,self); } linkText(t,self); }); }catch(e){ console.warn('linkify',e); } }
+  LK.sweep=sweep; LK.stem=stem;
+  window.linkify=function(html){ const d=document.createElement('div'); d.innerHTML=html; sweep(d); return d.innerHTML; };
+  /* плашка */
+  const css=document.createElement('style'); css.textContent='.lk{border-bottom:1px dotted var(--link,var(--accent));cursor:pointer}#lkpop{position:fixed;z-index:10000;background:var(--panel2,var(--panel));color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.35);font-size:13px;line-height:1.35;max-height:45vh;overflow:auto}#lkpop b{display:block;margin-bottom:2px}#lkpop .muted{font-size:11px;margin-bottom:6px}#lkpop .btn{margin-top:8px;width:100%}';
+  document.head.appendChild(css);
+  function closePop(){ const p=document.getElementById('lkpop'); if(p) p.remove(); }
+  function openEntry(e){ closePop(); try{ if(e.k==='spell'){ const r=refSearch(e.t,20).find(x=>x.t===e.t&&/^Заклинание/.test(x.s)); if(r) return r.go(); } if(typeof e.go==='function') return e.go(); const r=refSearch(e.t,10).find(x=>x.t===e.t); if(r) r.go(); }catch(err){ console.warn(err); } }
+  function showPop(el){ closePop(); const e=el._lk; if(!e) return; const p=document.createElement('div'); p.id='lkpop'; const sh=String(e.sh||'').replace(/\s+/g,' ').trim();
+    p.innerHTML='<b>'+esc(e.t)+'</b><div class="muted">'+esc(e.s||'')+'</div><div>'+esc(sh.length>320?sh.slice(0,320)+'…':sh)+'</div><button class="btn pri">Открыть в справочнике</button>';
+    document.body.appendChild(p); const vw=window.innerWidth, vh=window.innerHeight, w=Math.min(320,vw-16); p.style.width=w+'px'; const r=el.getBoundingClientRect();
+    let x=Math.min(Math.max(8,r.left+r.width/2-w/2),vw-w-8); let y=r.bottom+6; const ph=p.offsetHeight; if(y+ph>vh-8) y=Math.max(8,r.top-ph-6); p.style.left=x+'px'; p.style.top=y+'px';
+    p.querySelector('button').addEventListener('click',ev=>{ ev.stopPropagation(); openEntry(e); }); LK.cur=el; }
+  document.addEventListener('click',ev=>{ const el=ev.target.closest&&ev.target.closest('.lk'); if(el){ ev.stopPropagation(); ev.preventDefault(); if(LK.cur===el&&document.getElementById('lkpop')){ closePop(); LK.cur=null; } else showPop(el); return; }
+    if(!(ev.target.closest&&ev.target.closest('#lkpop'))){ closePop(); LK.cur=null; } },true);
+  document.addEventListener('keydown',ev=>{ if(ev.key==='Escape') closePop(); });
+  let lkW=window.innerWidth; window.addEventListener('resize',()=>{ if(window.innerWidth!==lkW){ lkW=window.innerWidth; closePop(); } }); document.addEventListener('scroll',ev=>{ if(!(ev.target.closest&&ev.target.closest('#lkpop'))) closePop(); },true);
+  /* наблюдение: окно справочника целиком; на листе — только блоки с текстами */
+  const LIST_SEL='.textcard, .desc, .sb, .pkdesc, details > div, .why, .wildb, .blk > .body';
+  /* источник у заклинаний каталога в окне выбора заклинаний (у PHB уже есть «Книга игрока») */
+  const BOOK={WoW:'World of Warcraft',AU:'Arcana Unleashed',FRHoF:'Heroes of Faerûn',EFA:'Forge of the Artificer'};
+  function markSrc(root){ try{ root.querySelectorAll('.pkbody[onclick*="pkOpen(\'nd:"]').forEach(b=>{ if(b._srcm) return; b._srcm=1; const m=/pkOpen\('([^']+)'\)/.exec(b.getAttribute('onclick')||''); const o=m&&typeof CAT!=='undefined'&&CAT[m[1]]; const bk=o&&o.system&&o.system.source&&o.system.source.book; const sm=b.querySelector(':scope>small'); if(sm&&BOOK[bk]) sm.insertBefore(document.createTextNode(' · '+BOOK[bk]),sm.querySelector('br')); }); }catch(e){} }
+  let q=new Set(), tm=null; const flush=()=>{ tm=null; const L=[...q]; q.clear(); L.forEach(r=>{ if(r.isConnected){ if(r.id==='sheet') markSrc(r); sweep(r); } }); };
+  const enqueue=r=>{ q.add(r); if(!tm) tm=setTimeout(flush,120); };
+  const sh=document.getElementById('sheet'); if(sh) new MutationObserver(()=>enqueue(sh)).observe(sh,{childList:true,subtree:true,characterData:false,attributes:true,attributeFilter:['open']});
+  ['tab-char','tab-feats','tab-fight','tab-items','tab-magic','tab-skills'].forEach(id=>{ const el=document.getElementById(id); if(!el) return;
+    const go=()=>el.querySelectorAll(LIST_SEL).forEach(enqueue); new MutationObserver(go).observe(el,{childList:true,subtree:true,attributes:true,attributeFilter:['open']}); go(); });
+  /* словарь пересобирается после загрузки каталогов */
+  const rb=()=>{ LK.map=null; }; ['catxLoad','catbLoad','catsLoad','catrLoad'].forEach(f=>{ try{ window[f]&&window[f]().then(rb); }catch(e){} });
 })();
