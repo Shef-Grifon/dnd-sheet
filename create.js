@@ -9,7 +9,7 @@ const SPEC={
   lin:[['forest','Лесной гном','«Малая иллюзия»; «Разговор с животными» бонус владения раз в долгий отдых.'],['rock','Скальный гном','«Починка» и «Фокусы»; создаёте маленькие механизмы.']]},
  dragonborn:{n:'Драконорождённый',spd:30,dv:60,size:'Средний',tr:[['Драконье происхождение','Цвет предка задаёт вид урона дыхания и сопротивления.'],['Оружие дыхания','Вместо одной атаки: конус 15 фт или линия 30 фт, 1к10 урона (спасбросок Ловкости, Сл 8 + Тел + бонус владения). Бонус владения раз в долгий отдых.'],['Сопротивление урону','Сопротивление виду урона предка.'],['Тёмное зрение','60 фт.'],['Драконий полёт (5 ур.)','С 5 уровня — крылья на 10 минут раз в долгий отдых.']],
   lin:[['black','Чёрный — кислота'],['blue','Синий — молния'],['brass','Латунный — огонь'],['bronze','Бронзовый — молния'],['copper','Медный — кислота'],['gold','Золотой — огонь'],['green','Зелёный — яд'],['red','Красный — огонь'],['silver','Серебряный — холод'],['white','Белый — холод']]},
- goliath:{n:'Голиаф',spd:35,dv:0,size:'Средний',tr:[['Происхождение великанов','Дар предков (бонус владения раз в долгий отдых).'],['Большая форма (5 ур.)','С 5 уровня — становитесь Большим на 10 минут.'],['Мощное телосложение','Преимущество на спасброски от захвата, грузоподъёмность как у Большого.']],
+ goliath:{n:'Голиаф',spd:35,dv:0,size:'Средний',tr:[['Происхождение великанов','Дар предков (бонус владения раз в долгий отдых).'],['Большая форма (5 ур.)','С 5 уровня бонусным действием становитесь Большим на 10 минут, раз в долгий отдых: преимущество на проверки Силы, скорость +10 фт.'],['Мощное телосложение','Преимущество на проверки характеристик, чтобы освободиться от захвата (Схваченный); грузоподъёмность как у Большого.']],
   lin:[['cloud','Облачный великан — Облачный прыжок: бонусным действием телепорт на 30 фт.'],['fire','Огненный — Огненный ожог: +1к10 огнём при попадании.'],['frost','Ледяной — Ледяной холод: +1к6 холодом и скорость −10 фт.'],['hill','Холмовой — Холмовой удар: попадание сбивает с ног.'],['stone','Каменный — Каменная стойкость: реакцией уменьшаете урон на 1к12 + Тел.'],['storm','Штормовой — Штормовой гром: реакцией 1к8 звуком атакующему.']]},
  orc:{n:'Орк',spd:30,dv:120,size:'Средний',tr:[['Прилив адреналина','Бонусным действием Рывок и временные хиты = бонус владения. Бонус владения раз в короткий отдых.'],['Тёмное зрение','120 фт.'],['Неутомимая стойкость','Раз в долгий отдых при падении до 0 хитов остаётесь с 1 хитом.']]},
  tiefling:{n:'Тифлинг',spd:30,dv:60,size:'Средний или Маленький',tr:[['Тёмное зрение','60 фт.'],['Наследие исчадий','Сопротивление и заговор наследия; заклинания на 3 и 5 уровнях.'],['Потустороннее присутствие','Знаете «Чудотворство».']],
@@ -54,7 +54,7 @@ const AR_RU={light:'лёгкие доспехи',medium:'средние досп
 let CR8=null;
 const CR_STEPS=['cls','species','bg','abil','bgasi','skills','cls1','equip','persona','done'];
 const CR_T={cls:'Класс',species:'Вид',bg:'Предыстория',abil:'Характеристики',bgasi:'Бонусы предыстории',skills:'Навыки и черта',cls1:'Выборы класса',equip:'Снаряжение',persona:'Имя, мировоззрение, языки',done:'Проверка'};
-function crBlank(){ return {i:0,name:'',cls:'',sp:'',lin:'',bg:'',m:'arr',sc:{str:8,dex:8,con:8,int:8,wis:8,cha:8},arr:{},bgMode:'21',bgB:{},skills:[],spSkill:'',feat:'',featSkills:[],order:'',style:'',exp:[],inv:[],eq:0,bgEq:0,langs:[],align:'',info:null}; }
+function crBlank(){ return {i:0,name:'',cls:'',sp:'',lin:'',bg:'',m:'arr',sc:{str:8,dex:8,con:8,int:8,wis:8,cha:8},arr:{},bgMode:'21',bgB:{},skills:[],spSkill:'',feat:'',featSkills:[],bgFeatSkills:[],size:'',order:'',style:'',exp:[],inv:[],eq:0,bgEq:0,langs:[],align:'',info:null}; }
 function crDrafts(){ try{ const o=JSON.parse(localStorage.getItem('dnd.drafts')||'{}'); const old=localStorage.getItem('dnd.draft'); if(old){ const d=JSON.parse(old); d.did=d.did||'d'+Date.now(); o[d.did]=d; localStorage.removeItem('dnd.draft'); localStorage.setItem('dnd.drafts',JSON.stringify(o)); } return o; }catch(e){ return {}; } }
 function crSaveDraft(){ if(!CR8) return; CR8.did=CR8.did||'d'+Date.now()+Math.random().toString(36).slice(2,5); CR8.ts=Date.now(); const o=crDrafts(); o[CR8.did]={...CR8,info:null}; localStorage.setItem('dnd.drafts',JSON.stringify(o)); }
 function crDropDraft(id){ const o=crDrafts(); delete o[id]; localStorage.setItem('dnd.drafts',JSON.stringify(o)); }
@@ -63,7 +63,7 @@ function newChar(){ const o=crDrafts(), L=Object.values(o).sort((a,b)=>(b.ts||0)
   openSheet('<h3>Новый персонаж <button class="done alt" onclick="closeSheet()">Закрыть</button></h3><button class="btn pri" style="width:100%;margin-bottom:12px" onclick="CR8=crBlank();crRender()">+ Начать нового</button><div class="lvl-h">Незаконченные ('+L.length+')</div>'+
    L.map(d=>'<div class="card res"><button class="t" style="text-align:left" onclick="CR8=Object.assign(crBlank(),crDrafts()[\''+d.did+'\']);crRender()"><b>'+esc(crDraftName(d))+'</b><small>шаг '+((d.i||0)+1)+' из '+CR_STEPS.length+(d.ts?' · '+new Date(d.ts).toLocaleString('ru',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'')+'</small></button><button class="btn pri" onclick="CR8=Object.assign(crBlank(),crDrafts()[\''+d.did+'\']);crRender()">Продолжить</button><button class="x" onclick="if(confirm(\'Удалить черновик?\')){crDropDraft(\''+d.did+'\');newChar();}">✕</button></div>').join('')); }
 /* строка выбора: слева — выбрать, справа — ⓘ подробнее */
-function crOpt(on,sel,title,small,info,dis){ return '<div class="opt'+(on?' on':'')+(dis?' dis':'')+'"><button class="ob" '+(dis?'disabled':'onclick="'+sel+'"')+'><b>'+(on?'✔ ':'')+title+'</b>'+(small?'<small>'+small+'</small>':'')+'</button>'+(info?'<button class="oi" onclick="'+info+'" aria-label="Подробнее">ⓘ</button>':'')+'</div>'; }
+function crOpt(on,sel,title,small,info,dis){ return '<div class="opt'+(on?' on':'')+(dis?' dis':'')+'"><button class="ob" '+(dis?'disabled':'onclick="'+sel+'"')+'><b>'+(on?'✔ ':'')+title+'</b>'+(small?'<small>'+small+'</small>':'')+'</button>'+(info?'<button class="oi" onclick="'+info+'" aria-label="Подробнее"><span class="ii">i</span></button>':'')+'</div>'; }
 function crInfo(title,html,sel){ CR8.info={t:title,h:html,sel:sel||'',y:$('sheet').scrollTop}; crRender(); $('sheet').scrollTop=0; }
 function crBack(){ const y=CR8.info?.y||0; CR8.info=null; crRender(); $('sheet').scrollTop=y; }
 function crRender(){ crSaveDraft();
@@ -89,7 +89,7 @@ function crCheck(s){ const c=CLD[CR8.cls], sp=SPEC[CR8.sp];
   return ''; }
 function crFeatName(){ return CR8.sp==='human'&&CR8.feat?CR8.feat:''; }
 function crBgSkills(){ return CR8.bg?BG[CR8.bg][3]:[]; }
-function crHas(k){ return crBgSkills().includes(k)||CR8.skills.includes(k)||CR8.spSkill===k||CR8.featSkills.includes(k); }
+function crHas(k){ return crBgSkills().includes(k)||CR8.skills.includes(k)||CR8.spSkill===k||CR8.featSkills.includes(k)||(CR8.bgFeatSkills||[]).includes(k); }
 const sk=k=>SKILLS[k][0];
 const skLine=k=>'<b>'+sk(k)+'</b> ('+AB_RU[SKILLS[k][1]]+') — '+SKILL_INFO[k];
 /* ---------- подробные справки ---------- */
@@ -119,7 +119,8 @@ function bgInfoHtml(k){ const b=BG[k]; return '<div class="lvl-h">Характе
 /* ---------- шаги ---------- */
 function crStep(s){ const c=CLD[CR8.cls];
   if(s==='cls') return '<div class="optlist">'+Object.keys(CLD).map(k=>crOpt(CR8.cls===k,"CR8.cls='"+k+"';CR8.skills=[];CR8.exp=[];CR8.order='';CR8.style='';CR8.inv=[];crKeep()",CLASS_RU[k],CLASS_ABOUT[k][0]+' к'+HIT_DIE[k]+' · '+CLASS_ABOUT[k][3],"crInfo('"+CLASS_RU[k]+"',clsInfoHtml('"+k+"'),&quot;CR8.cls='"+k+"';CR8.skills=[]&quot;)")).join('')+'</div>';
-  if(s==='species') return '<div class="optlist">'+Object.entries(SPEC).map(([k,x])=>crOpt(CR8.sp===k,"CR8.sp='"+k+"';CR8.lin='';CR8.spSkill='';crKeep();setTimeout(()=>$('linh')?.scrollIntoView({behavior:'smooth'}),60)",x.n,x.size+' · скорость '+x.spd+' фт'+(x.dv?' · тёмное зрение '+x.dv+' фт':'')+'<br>'+x.tr.map(t=>t[0]).join(', '),"crInfo('"+x.n+"',spInfoHtml('"+k+"'),&quot;CR8.sp='"+k+"';CR8.lin=''&quot;)")).join('')+'</div>'+
+  if(s==='species') return '<div class="optlist">'+Object.entries(SPEC).map(([k,x])=>crOpt(CR8.sp===k,"CR8.sp='"+k+"';CR8.lin='';CR8.spSkill='';CR8.size='';crKeep();setTimeout(()=>$('linh')?.scrollIntoView({behavior:'smooth'}),60)",x.n,x.size+' · скорость '+x.spd+' фт'+(x.dv?' · тёмное зрение '+x.dv+' фт':'')+'<br>'+x.tr.map(t=>t[0]).join(', '),"crInfo('"+x.n+"',spInfoHtml('"+k+"'),&quot;CR8.sp='"+k+"';CR8.lin=''&quot;)")).join('')+'</div>'+
+    (CR8.sp&&/или/.test(SPEC[CR8.sp].size)?'<div class="lvl-h">Размер</div><div class="seg3" style="grid-template-columns:1fr 1fr">'+['Средний','Маленький'].map(z=>'<button class="'+((CR8.size||'Средний')===z?'on':'')+'" onclick="CR8.size=\''+z+'\';crKeep()">'+z+'</button>').join('')+'</div>':'')+
     (CR8.sp&&SPEC[CR8.sp].lin?'<div class="lvl-h" id="linh">'+(CR8.sp==='dragonborn'?'Драконий предок — вид урона дыхания и сопротивления':CR8.sp==='goliath'?'Предки-великаны — особый дар':CR8.sp==='tiefling'?'Наследие исчадий — сопротивление и заклинания':'Родословная — заклинания и особенности')+'</div><div class="optlist">'+SPEC[CR8.sp].lin.map(l=>crOpt(CR8.lin===l[0],"CR8.lin='"+l[0]+"';crKeep()",esc(l[1].split(' — ')[0]),esc(l[1].split(' — ').slice(1).join(' — ')||l[2]||''),"crInfo('"+esc(l[1].split(' — ')[0])+"',linInfoHtml('"+CR8.sp+"','"+l[0]+"'),&quot;CR8.lin='"+l[0]+"'&quot;)")).join('')+'</div>':'');
   if(s==='bg') return '<div class="optlist">'+Object.entries(BG).map(([k,b])=>crOpt(CR8.bg===k,"CR8.bg='"+k+"';CR8.bgB={};CR8.skills=CR8.skills.filter(x=>!BG['"+k+"'][3].includes(x));crKeep()",b[0],b[1].map(a=>AB_SH[a]).join(' / ')+' · '+b[3].map(sk).join(', ')+'<br>Черта: '+esc(b[2]),"crInfo('"+b[0]+"',bgInfoHtml('"+k+"'),&quot;CR8.bg='"+k+"';CR8.bgB={}&quot;)")).join('')+'</div>';
   if(s==='abil'){ const main=CLASS_ABOUT[CR8.cls][2]; const seg='<div class="seg3">'+[['arr','Стандартный набор'],['pb','Покупка очков'],['roll','Броски / вручную']].map(([k,v])=>'<button class="'+(CR8.m===k?'on':'')+'" onclick="CR8.m=\''+k+'\';crKeep()">'+v+'</button>').join('')+'</div>';
@@ -137,7 +138,7 @@ function crStep(s){ const c=CLD[CR8.cls];
     h+='<div class="lvl-h">Черта происхождения</div><div class="card textcard"><b>'+esc(BG[CR8.bg][2])+'</b> — от предыстории. '+esc(featText(BG[CR8.bg][2]))+'</div>';
     if(CR8.sp==='human') h+='<div class="muted" style="margin:6px 0">Человек (Разносторонний) выбирает ещё одну черту происхождения:</div><div class="optlist">'+ORIGIN_FEATS.map(f=>crOpt(CR8.feat===f[0],"CR8.feat='"+f[0]+"';CR8.featSkills=[];crKeep()",esc(f[0]),esc(f[1]),'')).join('')+'</div>';
     if(crFeatName()==='Умелый') h+='<div class="lvl-h">Черта «Умелый»: 3 навыка ('+CR8.featSkills.length+' из 3)</div><div class="optlist">'+Object.keys(SKILLS).filter(k=>!bgS.includes(k)&&!CR8.skills.includes(k)&&CR8.spSkill!==k).map(k=>skOpt(k,CR8.featSkills.includes(k),"crTog('featSkills','"+k+"',3)",false,'')).join('')+'</div>';
-    if(/Умелый/.test(BG[CR8.bg][2])) h+='<div class="note">Черта предыстории «Умелый» даёт ещё 3 навыка или инструмента — отметьте их после создания: «Навыки» → ✎ Изменить.</div>';
+    if(/Умелый/.test(BG[CR8.bg][2])){ CR8.bgFeatSkills=CR8.bgFeatSkills||[]; h+='<div class="lvl-h">Черта предыстории «Умелый»: 3 навыка ('+CR8.bgFeatSkills.length+' из 3)</div><div class="muted" style="margin-bottom:6px">Вместо навыка можно взять инструмент — тогда отметьте его после создания во «Владениях».</div><div class="optlist">'+Object.keys(SKILLS).filter(k=>!bgS.includes(k)&&!CR8.skills.includes(k)&&CR8.spSkill!==k&&!CR8.featSkills.includes(k)).map(k=>skOpt(k,CR8.bgFeatSkills.includes(k),"crTog('bgFeatSkills','"+k+"',3)",false,'')).join('')+'</div>'; }
     return h; }
   if(s==='cls1'){ const k=CR8.cls; let h='';
     if(k==='fighter') h+='<div class="lvl-h">Боевой стиль</div><div class="optlist">'+STYLES.map(b=>crOpt(CR8.style===b[0],"CR8.style='"+b[0]+"';crKeep()",b[0],b[1],'')).join('')+'</div>';
@@ -173,7 +174,7 @@ function crCreate(){ const k=CR8.cls, c=CLD[k], sp=SPEC[CR8.sp], bg=BG[CR8.bg];
   bg[3].forEach(x=>B.push({target:'prof.skill.'+x,mode:'upgrade',value:1,source:src('background',bg[0])}));
   CR8.skills.forEach(x=>B.push({target:'prof.skill.'+x,mode:'upgrade',value:1,source:src('classFeature',CLASS_RU[k],'skill-pick-class')}));
   if(CR8.spSkill) B.push({target:'prof.skill.'+CR8.spSkill,mode:'upgrade',value:1,source:src('origin',sp.n)});
-  CR8.featSkills.forEach(x=>B.push({target:'prof.skill.'+x,mode:'upgrade',value:1,source:src('feat','Умелый')}));
+  CR8.featSkills.forEach(x=>B.push({target:'prof.skill.'+x,mode:'upgrade',value:1,source:src('feat','Умелый')})); if(/Умелый/.test(bg[2])) (CR8.bgFeatSkills||[]).forEach(x=>B.push({target:'prof.skill.'+x,mode:'upgrade',value:1,source:src('feat','Умелый')}));
   CR8.exp.forEach(x=>B.push({target:'prof.skill.'+x,mode:'upgrade',value:2,source:src('classFeature','Компетентность')}));
   const slots=luSlots(k,1); Object.entries(slots).forEach(([l,n])=>B.push({target:'spellSlot.'+l,mode:'set',value:n,source:{kind:'classFeature',refId:'spell-slots',label:'Ячейки'}}));
   if(CR8.style==='Оборона') B.push({target:'ac',mode:'add',value:1,cond:'armor',source:src('feat','Оборона')});
@@ -182,7 +183,7 @@ function crCreate(){ const k=CR8.cls, c=CLD[k], sp=SPEC[CR8.sp], bg=BG[CR8.bg];
   const stats={}; AB.forEach(a=>stats[a]={name:a,score:CR8.m==='arr'?CR8.arr[a]:CR8.sc[a]});
   const lin=sp.lin?.find(l=>l[0]===CR8.lin);
   const d={name:{value:CR8.name.trim()||'Без имени'},info:{charClass:{name:'charClass',value:CLASS_RU[k],id:k},charSubclass:{name:'charSubclass',value:'',id:''},level:{name:'level',value:1},race:{name:'race',value:sp.n,id:CR8.sp},subrace:{name:'subrace',value:lin?lin[1].split(' — ')[0]:'',id:CR8.lin},background:{name:'background',value:bg[0],id:CR8.bg},experience:{name:'experience',value:0},alignment:{name:'alignment',value:CR8.align}},
-   subInfo:{size:{name:'size',value:sp.size}},stats,saves:{},skills:{},proficiency:2,bonuses:B,
+   subInfo:{size:{name:'size',value:/или/.test(sp.size)?(CR8.size||'Средний'):sp.size}},stats,saves:{},skills:{},proficiency:2,bonuses:B,
    vitality:{'hp-max':{value:HIT_DIE[k]},'hp-current':{value:''},'hp-temp':{value:0},'hit-die':{value:'d'+HIT_DIE[k]},'hp-dice-current':{value:1},ac:{value:c.ac||'10+[DEX]'},darkvision:{value:CR8.sp==='elf'&&CR8.lin==='drow'?120:sp.dv},speed:{value:spd}},
    weaponsList:[],text:{},coins:{},resources:{},spellsInfo:{base:{code:({wizard:'int',cleric:'wis',druid:'wis',ranger:'wis',paladin:'cha',bard:'cha',sorcerer:'cha',warlock:'cha'})[k]||''}},attunementsList:[]};
   const id='c'+Date.now(); const ch={id,lss:{jsonType:'character',version:'2',spells:{prepared:[],book:[],granted:[]},data:''},d,ui:{slotsUsed:{},pins:[],fx:[],exh:0,goals:'',treasure:'',notes:'',favs:[],lineage:CR8.lin||''}};
@@ -195,11 +196,11 @@ function crCreate(){ const k=CR8.cls, c=CLD[k], sp=SPEC[CR8.sp], bg=BG[CR8.bg];
   sp.tr.forEach(t=>add('features',t[0],t[1],sp.n)); if(lin) add('features',lin[1].split(' — ')[0],lin[2]||lin[1],sp.n);
   feats.forEach(f=>{ const x=FEATS.find(y=>y[0].replace(' (происхождение)','')===f.replace(/ \(.*\)/,'').trim()||y[0]===f)||ORIGIN_FEATS.find(y=>y[0]===f); add('feats',f.replace(' (происхождение)',''),(x?(x[2]||x[1]):'')+' (полное описание — dnd.su)','Черта происхождения'); });
   if(CR8.style){ const st=STYLES.find(x=>x[0]===CR8.style); add('feats','Боевой стиль: '+st[0],st[1],'Черта боевого стиля'); }
-  docData('prof').content=textToParas('Доспехи: '+([...new Set(ar)].map(a=>AR_RU[a]).join(', ')||'нет')+'\nОружие: '+[...new Set(wp)].map(w=>WP_RU[w]).join(', ')+(c.note?' ('+c.note+')':'')+'\nИнструменты: '+[c.tool,bg[4]].filter(Boolean).join(', ')+'\nЯзыки: '+['Общий',...CR8.langs,k==='druid'?'Друидический':'',k==='rogue'?'Воровской жаргон':''].filter(Boolean).join(', '));
+  docData('prof').content=textToParas('Доспехи: '+([...new Set(ar)].map(a=>AR_RU[a]).join(', ')||'нет')+'\nОружие: '+[...new Set(wp)].map(w=>WP_RU[w]).join(', ')+(c.note?' ('+c.note+')':'')+'\nИнструменты: '+[...new Set([c.tool,bg[4]].filter(Boolean))].join(', ')+(c.tool&&bg[4]&&c.tool===bg[4]?' (совпадение класса и предыстории — по правилам можно взять владение другим инструментом)':'')+'\nЯзыки: '+['Общий',...CR8.langs,k==='druid'?'Друидический':'',k==='rogue'?'Воровской жаргон':''].filter(Boolean).join(', '));
   // ресурсы
   (LU_RES[k]||[]).forEach(([rid,name,sr,from,f])=>{ if(1<from) return; d.resources['resource:class:'+rid]={id:'resource:class:'+rid,name,max:f(1),current:f(1),...luResFlags(sr),isLongRest:true,location:'traits',isDeleted:false}; });
   if(k==='paladin') d.resources['resource:class:lay-on-hands']={id:'resource:class:lay-on-hands',name:'Возложение рук',maxExpr:'5*[LVL]',current:5,isShortRest:false,isLongRest:true,isDeleted:false};
-  if(k==='bard') d.resources['resource:class:bardic-inspiration']={id:'resource:class:bardic-inspiration',name:'Бардовское вдохновение',maxExpr:'max(1,[CHA])',current:Math.max(1,mod('cha')),isShortRest:false,isLongRest:true,isDeleted:false};
+  if(k==='bard') d.resources['resource:class:bardic-inspiration']={id:'resource:class:bardic-inspiration',name:'Бардовское вдохновение (к6)',maxExpr:'max(1,[CHA])',current:Math.max(1,mod('cha')),isShortRest:false,isLongRest:true,isDeleted:false};
   if(k==='sorcerer') d.resources['resource:class:innate-sorcery']={id:'resource:class:innate-sorcery',name:'Врождённое чародейство',max:2,current:2,isShortRest:false,isLongRest:true,isDeleted:false};
   const R=(id,name,expr,max,sr)=>d.resources['resource:race:'+id]={id:'resource:race:'+id,name,maxExpr:expr,max,current:expr?evalX(expr):max,isShortRest:sr,isLongRest:true,isDeleted:false};
   if(CR8.sp==='dragonborn') R('breath-weapon','Оружие дыхания','[PROF]',null,false); if(CR8.sp==='orc'){ R('adrenaline-rush','Прилив адреналина','[PROF]',null,true); R('relentless-endurance','Неутомимая стойкость',null,1,false); }
@@ -211,7 +212,7 @@ function crCreate(){ const k=CR8.cls, c=CLD[k], sp=SPEC[CR8.sp], bg=BG[CR8.bg];
   C.ui.gear=[{n:CLASS_RU[k],items:gearItems(strip(eq)),note:''},{n:bg[0],items:gearItems(strip(bgEq)),note:''}].filter(g=>g.items.length); gearToDoc();
   const all=(strip(eq)+', '+strip(bgEq)).toLowerCase();
   const stem=w=>{ w=w.toLowerCase().replace(/ё/g,'е'); return w.length<=4?w:w.slice(0,Math.max(4,w.length-2)); };
-  [...C.ui.gear.flatMap(g=>g.items)].forEach(it=>{ const t=it.n.toLowerCase().replace(/ё/g,'е').replace(/коп(ий|ья|ьями?)(?![а-яё])/g,'копье'); if(/фокусиров|колчан|стрел|болт/.test(t)) return; const words=t.split(/[\s(),]+/);
+  [...C.ui.gear.flatMap(g=>g.items)].forEach(it=>{ const t=it.n.toLowerCase().replace(/ё/g,'е').replace(/коп(ий|ья|ьями?)(?![а-яё])/g,'копье'); if(/колчан|стрел|болт/.test(t)||(/фокусиров/.test(t)&&!/посох/.test(t))) return; const words=t.split(/[\s(),]+/);
     let best=null, bw=0; WEAPONS.forEach(w=>{ const ws=w[0].split(' ').map(stem); if(ws.every(x=>words.some(y=>y.startsWith(x)))&&ws.length>bw){ best=w; bw=ws.length; } });
     if(best&&!d.weaponsList.some(x=>x.name.value===best[0])){ const x=weaponFromCat(best[0]); x.id+=Math.random().toString(36).slice(2,5); d.weaponsList.push(x); } });
   if(k==='monk') d.weaponsList.push(weaponFromCat('Безоружный удар'));
@@ -220,4 +221,4 @@ function crCreate(){ const k=CR8.cls, c=CLD[k], sp=SPEC[CR8.sp], bg=BG[CR8.bg];
   if(arm||all.includes('щит')) C.ui.armor={id:arm?AMAP[arm]:'none',shield:all.includes('щит'),bonus:0};
   luGrantSpells(1,''); luFreeSpells(d,1); feats.forEach(f=>luFeatEffects(d,f,1,(kind,label)=>({kind,refId:kind,label}),{}));
   save(); render(); closeSheet(); document.querySelector('nav [data-tab=char]')?.click(); crDropDraft(CR8.did); toast('<b>'+esc(CR8.name||'Персонаж')+' создан!</b>'+(LU_CASTER[k]?'Выберите заклинания.':'Всё можно поменять кнопками ✎.'),5000);
-  const was=!!LU_CASTER[k]||k==='warlock'; CR8=null; if(was) setTimeout(openSpellEdit,500); }
+  const was=!!LU_CASTER[k]||k==='warlock'; CR8=null; if(typeof miPending==='function'&&miPending()) miAuto(500); else if(was) setTimeout(openSpellEdit,500); }

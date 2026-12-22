@@ -101,7 +101,7 @@ h2 .act{order:3;font-weight:600;color:var(--accent);text-transform:none;font-siz
 .btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .btn.danger{color:var(--dmg)}
 .row{display:flex;gap:8px;align-items:center}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.grid2>select{min-width:0;width:100%;max-width:100%;text-overflow:ellipsis}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 
 /* атаки */
@@ -259,7 +259,7 @@ h2 .chev{font-size:16px;width:30px;height:30px;flex:none;display:inline-grid;pla
 .gearrow{display:flex;align-items:center;gap:6px;border-bottom:1px solid color-mix(in srgb,var(--line) 45%,transparent);min-height:46px}
 .gearrow .t{flex:1;text-align:left;padding:10px 4px;font-size:14px}
 .sheet.tall{height:88dvh;max-height:88dvh}
-.sheet .srch{position:sticky;top:-10px;z-index:3;box-shadow:0 6px 10px -6px rgba(0,0,0,.5)}
+.sheet .srch{position:sticky;top:-10px;z-index:2;box-shadow:0 -8px 0 var(--panel),0 6px 10px -6px rgba(0,0,0,.5)}
 .crop{width:100%;max-width:300px;aspect-ratio:1;margin:0 auto;border:2px solid var(--accent);border-radius:12px;overflow:hidden;touch-action:none}
 .crop canvas{width:100%;height:100%;display:block;cursor:grab}
 .note-e{padding:10px 12px;margin-bottom:6px}.note-e .nt{margin-top:4px;font-size:14px;line-height:1.45;cursor:pointer}
@@ -284,7 +284,9 @@ h2 .act{padding:6px 10px;border:1px solid var(--line);border-radius:8px;backgrou
 .opt .ob b{display:block;font-size:15px}.opt .ob small{display:block;font-size:12px;color:var(--muted);margin-top:3px;line-height:1.35}
 .opt.on .ob{border-color:var(--accent);background:var(--accent-soft)}
 .opt.dis .ob{opacity:.5}
-.opt .oi{border:1px solid var(--line);border-radius:var(--r);background:var(--panel2);font-size:22px;color:var(--accent)}
+.opt .oi{border:1px solid var(--line);border-radius:var(--r);background:var(--panel2);font-size:22px;color:var(--accent);display:flex;align-items:center;justify-content:center;padding:0}
+.ii{display:inline-flex;align-items:center;justify-content:center;width:1em;height:1em;box-sizing:border-box;border:.09em solid currentColor;border-radius:50%;font:700 .62em/1 Georgia,"Times New Roman",serif;font-style:normal;line-height:1;padding:0 0 .02em;flex:none}
+.opt .oi .ii{width:24px;height:24px;font-size:15px;border-width:2px}.ib .ii{width:20px;height:20px;font-size:13px;border-width:1.6px}
 .crinfo{font-size:14px;line-height:1.5}.crinfo p{margin:6px 0}
 .chips{display:flex;gap:6px;margin:10px 0 2px}.chips span{flex:1;text-align:center;padding:8px 0;border:1px solid var(--accent);border-radius:var(--r);font-weight:700;font-size:17px}
 .chips span.used{opacity:.35;text-decoration:line-through}
@@ -354,9 +356,9 @@ nav button.on svg{color:var(--accent)}
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:30}
 .sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:520px;max-height:85vh;overflow:auto;background:var(--panel);border-radius:14px 14px 0 0;border-top:1px solid var(--line);padding:10px 16px calc(18px + env(safe-area-inset-bottom));z-index:31;transform:translateY(110%);transition:transform .2s}
 .sheet.show{transform:none}
-.sheet .grabbar{position:sticky;top:-10px;margin:-10px -16px 4px;padding:12px 0 10px;background:var(--panel);z-index:2;touch-action:none;cursor:grab}
+.sheet .grabbar{position:sticky;top:-10px;margin:-10px -16px 4px;padding:12px 0 10px;background:var(--panel);z-index:3;touch-action:none;cursor:grab;box-shadow:0 -4px 0 var(--panel)}
 .sheet .grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto}
-.sheet h3{position:sticky;top:21px;z-index:2;background:var(--panel);padding-bottom:8px;margin-bottom:6px!important}
+.sheet h3{position:sticky;top:21px;z-index:2;background:var(--panel);box-shadow:0 -6px 0 var(--panel);padding-bottom:8px;margin-bottom:6px!important}
 .sheet{overscroll-behavior:contain}
 .sheet h3{margin:0 0 10px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
 .bignum{font-family:"PT Mono",monospace;font-size:38px;text-align:center}
@@ -505,8 +507,8 @@ const SP={
  '8b82':{n:'Искусство друидов',en:'Druidcraft',l:0,t:'Действие',r:'30 фт',d:'мгновенно',kind:'util',eff:'польза',txt:'Мелкие природные эффекты: предсказание погоды, распускание цветка, искры.'},
  '914e':{n:'Скороход',en:'Longstrider',l:1,t:'Действие',r:'касание',d:'1 час',kind:'util',eff:'+10 фт',txt:'Скорость цели +10 фт.'}
 };
-const CONDS=[['Бессознательный','Недееспособен, ничком, роняет вещи; атаки по нему с преимуществом, вблизи — крит'],['Испуганный','Помеха на проверки и атаки, пока виден источник; нельзя приближаться'],['Невидимый','Атаки по вам с помехой, ваши — с преимуществом'],['Недееспособный','Нет действий, бонусных действий и реакций'],['Оглохший','Ничего не слышит'],['Окаменевший','Недееспособен, сопротивление всему урону'],['Опрокинутый','Ползком; ваши атаки с помехой; по вам вблизи — преимущество'],['Опутанный','Скорость 0; ваши атаки и спасброски Лов с помехой'],['Ослеплённый','Атаки по вам с преимуществом, ваши — с помехой'],['Отравленный','Помеха на броски атаки и проверки характеристик'],['Очарованный','Нельзя атаковать очаровавшего'],['Ошеломлённый','Недееспособен; провал спасбросков Сил и Лов'],['Парализованный','Недееспособен, скорость 0; вблизи по вам — крит'],['Схваченный','Скорость 0; атаки по другим целям с помехой']];
-const BUFFS=[['Концентрация','При уроне — спасбросок Тел, Сл 10 или половина урона'],['Магический доспех','КЗ 13 + Ловкость без брони · 8 часов'],['Благословение','+1d4 к атакам и спасброскам'],['Ярость','+урон, сопротивление дробящему, колющему, рубящему'],['Ускорение','+2 КЗ, двойная скорость, доп. действие'],['Щит веры','+2 КЗ · концентрация, до 10 минут']];
+const CONDS=[['Бессознательный','Недееспособен, ничком, роняет вещи, скорость 0; провал спасбросков Сил и Лов; атаки по нему с преимуществом, вблизи — крит'],['Испуганный','Помеха на проверки и атаки, пока виден источник; нельзя приближаться'],['Невидимый','Атаки по вам с помехой, ваши — с преимуществом; преимущество на инициативу'],['Недееспособный','Нет действий, бонусных действий и реакций; концентрация прерывается; помеха на инициативу'],['Оглохший','Ничего не слышит'],['Окаменевший','Недееспособен, сопротивление всему урону'],['Опрокинутый','Ползком; ваши атаки с помехой; по вам вблизи — преимущество'],['Опутанный','Скорость 0; атаки по вам с преимуществом; ваши атаки и спасброски Лов с помехой'],['Ослеплённый','Атаки по вам с преимуществом, ваши — с помехой'],['Отравленный','Помеха на броски атаки и проверки характеристик'],['Очарованный','Нельзя атаковать очаровавшего'],['Ошеломлённый','Недееспособен; провал спасбросков Сил и Лов; атаки по вам с преимуществом'],['Парализованный','Недееспособен, скорость 0; провал спасбросков Сил и Лов; атаки по вам с преимуществом, вблизи — крит'],['Схваченный','Скорость 0; атаки по другим целям с помехой']];
+const BUFFS=[['Концентрация','При уроне — спасбросок Тел, Сл 10 или половина урона'],['Магический доспех','КЗ 13 + Ловкость без брони · 8 часов'],['Благословение','+1d4 к атакам и спасброскам'],['Ярость','+урон, сопротивление дробящему, колющему, рубящему'],['Ускорение','+2 КЗ, двойная скорость, доп. действие'],['Щит веры','+2 КЗ · концентрация, до 10 минут'],['Зелье силы холмового великана','Сила 21 на 1 час'],['Зелье силы ледяного великана','Сила 23 на 1 час'],['Зелье силы каменного великана','Сила 23 на 1 час'],['Зелье силы огненного великана','Сила 25 на 1 час'],['Зелье силы облачного великана','Сила 27 на 1 час'],['Зелье силы штормового великана','Сила 29 на 1 час']];
 const GLOSS={'proficiency-bonus':['Бонус владения','Добавляется к броскам, где у вас есть владение. +2 на 1–4 уровнях, +3 на 5–8 и т. д.'],'long-rest':['Долгий отдых','8 часов. Восстанавливает все хиты, ячейки, половину Костей хитов и большинство способностей.'],'short-rest':['Короткий отдых','1 час. Можно потратить Кости хитов на лечение; восстанавливает часть способностей.'],'d20-test':['Тест к20','Бросок атаки, спасбросок или проверка характеристики.'],'advantage':['Преимущество','Бросьте два к20 и возьмите больший.'],'disadvantage':['Помеха','Бросьте два к20 и возьмите меньший.'],'attack-roll':['Бросок атаки','к20 + модификатор + бонус владения против КЗ цели.'],'incapacitated':['Недееспособный','Не может совершать действия, бонусные действия и реакции.'],'heroic-inspiration':['Героическое вдохновение','Позволяет перебросить один к20.'],'initiative':['Инициатива','Проверка Ловкости в начале боя, задаёт порядок ходов.']};
 const COIN={cp:['мм',1],sp:['см',10],ep:['эм',50],gp:['зм',100],pp:['пм',1000]};
 const COIN_ORDER=['cp','sp','ep','gp','pp'];
@@ -527,7 +529,10 @@ function importLss(obj){
 }
 async function importFiles(files){
   const rep=[];
-  for(const f of files){ try{ const c=importLss(JSON.parse(await f.text())); chars.push(c); C=c; rep.push('✔ '+(c.d.name?.value||f.name)); }catch(e){ rep.push('✖ '+f.name+': '+e.message); } }
+  for(const f of files){ try{ const c=importLss(JSON.parse(await f.text())); const nm=c.d.name?.value||f.name;
+    const same=chars.find(x=>(x.d.name?.value||'')===nm&&(x.d.info?.charClass?.id||'')===(c.d.info?.charClass?.id||'')); // F3-3: тот же персонаж уже есть
+    if(same&&confirm('«'+nm+'» уже есть на этом устройстве.\n\nОК — заменить его данными из файла (заметки и отметки приложения сохранятся).\nОтмена — добавить отдельной копией.')){ c.id=same.id; c.ui=Object.assign({},same.ui,{exh:c.ui.exh}); if(same.ava) c.ava=same.ava; chars=chars.map(x=>x.id===same.id?c:x); C=c; rep.push('✔ '+nm+' — заменён'); continue; }
+    if(same){ c.d.name={...(c.d.name||{}),value:nm+' (копия)'}; } chars.push(c); C=c; rep.push('✔ '+(c.d.name?.value||f.name)); }catch(e){ rep.push('✖ '+f.name+': '+e.message); } }
   save(); start(); toast('<b>Импорт</b>'+rep.join('<br>'));
   if(C) showReport();
 }
@@ -541,11 +546,19 @@ function newChar(){
 
 /* ================= вычисления ================= */
 const lvl=()=>+(C.d.info?.level?.value||1);
+/* F2-3: мультикласс — C.ui.mc=[{k,L}] (доп. классы); lvl() — общий уровень персонажа, clsLvl() — уровень основного класса */
+const mcSum=()=>(C.ui?.mc||[]).reduce((a,m)=>a+(+m.L||0),0);
+const clsLvl=()=>Math.max(1,lvl()-mcSum());
 const prof=()=>+(C.d.proficiency||Math.ceil(lvl()/4)+1);
 const B=()=>(C.d.bonuses||[]).filter(b=>!b.disabled&&!featGone(b));
 /* F1-8: бонус черты (source.kind='feat', создан приложением) действует, только пока черта есть в тексте листа */
 function featGone(b){ if(b.source?.kind!=='feat'||typeof luHasFeat!=='function') return false; const n=b.source.label; if(!n) return false; return !luHasFeat(n); }
-function score(a){ let s=+(C.d.stats?.[a]?.score||10); const bs=B().filter(b=>b.target==='stat.'+a+'.score'); bs.forEach(b=>{ if(b.mode==='add') s+=+(b.value??evalX(b.expr)); }); bs.forEach(b=>{ if(b.mode==='set') s=Math.max(s,+b.value||0); }); return s; } // «становится N» (пояса, перчатки) не понижает и не складывается
+function score(a){ let s=+(C.d.stats?.[a]?.score||10); const bs=B().filter(b=>b.target==='stat.'+a+'.score'); bs.forEach(b=>{ if(b.mode==='add') s+=+(b.value??evalX(b.expr)); }); bs.forEach(b=>{ if(b.mode==='set') s=Math.max(s,+b.value||0); }); return Math.max(s,itemSet(a)); }
+/* F5-1: «характеристика становится N» — настроенные пояса силы великана, перчатки силы огра, амулет здоровья, обруч интеллекта; выпитое зелье силы великана (эффект). Не понижает. */
+const SET_ITEMS=[[/пояс силы холмового великана/i,'str',21],[/пояс силы (ледяного|морозного|каменного) великана/i,'str',23],[/пояс силы огненного великана/i,'str',25],[/пояс силы облачного великана/i,'str',27],[/пояс силы штормового великана/i,'str',29],[/перчатки силы огра/i,'str',19],[/амулет здоровья/i,'con',19],[/(головной )?обруч интеллекта/i,'int',19]];
+const POT_SET=[[/холмового/i,21],[/(ледяного|морозного|каменного)/i,23],[/огненного/i,25],[/облачного/i,27],[/штормового/i,29]];
+function itemSet(a){ let v=0; (C.d.attunementsList||[]).forEach(x=>{ if(!x.value||!x.checked) return; const f=SET_ITEMS.find(y=>y[0].test(x.value)); if(f&&f[1]===a) v=Math.max(v,f[2]); });
+  if(a==='str') (C.ui?.fx||[]).forEach(f=>{ if(/^Зелье силы .*великана/i.test(f[0])){ const p=POT_SET.find(y=>y[0].test(f[0])); if(p) v=Math.max(v,p[1]); } }); return v; } // «становится N» (пояса, перчатки) не понижает и не складывается
 const mod=a=>Math.floor((score(a)-10)/2);
 const sg=n=>(n>=0?'+':'')+n;
 function evalX(x){ if(x==null||x==='') return 0; if(typeof x==='number') return x;
@@ -572,7 +585,7 @@ function focusB(kind){ let best=0, why=''; (C.d.attunementsList||[]).forEach(a=>
 const exhP=()=>2*(C.ui?.exh||0); // истощение 2024: −2 × уровень к каждому к20
 const saveV=a=>mod(a)+(saveP(a)?prof():0)+bsum('save.'+a)+protItems()+luckStone()-exhP();
 const skillP=k=>profLv('prof.skill.'+k,C.d.skills?.[k]?.isProf);
-const jack=()=>cls()==='bard'&&lvl()>=2?Math.floor(prof()/2):0; // Мастер на все руки
+const jack=()=>cls()==='bard'&&clsLvl()>=2?Math.floor(prof()/2):0; // Мастер на все руки
 const skillV=k=>mod(SKILLS[k][1])+(skillP(k)?skillP(k)*prof():jack())+bsum('skill.'+k)+luckStone()-exhP();
 const init=()=>mod('dex')+bsum('initiative')+luckStone()-exhP(); // Мастер на все руки (2024) — только к проверкам навыков, инициатива без навыка
 const ARMOR={none:['Без доспеха',10,'dex',0],padded:['Стёганый доспех',11,'dex',1,'light'],leather:['Кожаный доспех',11,'dex',0,'light'],studded:['Проклёпанный кожаный доспех',12,'dex',0,'light'],hide:['Шкурный доспех',12,'dex2',0,'medium'],chainshirt:['Кольчужная рубаха',13,'dex2',0,'medium'],scale:['Чешуйчатый доспех',14,'dex2',1,'medium'],breastplate:['Кираса',14,'dex2',0,'medium'],halfplate:['Полулаты',15,'dex2',1,'medium'],ring:['Колечный доспех',14,'',1,'heavy'],chain:['Кольчужный доспех',16,'',1,'heavy',13],splint:['Пластинчатый доспех',17,'',1,'heavy',15],plate:['Латный доспех',18,'',1,'heavy',15]};
@@ -620,7 +633,7 @@ function spdSpecies(){ const o=B().find(b=>b.target==='speed.walk'&&b.mode==='se
   const k=String(o.source?.refId||'').replace(/^srd-2024:/,''); const s=typeof SPEC!=='undefined'&&SPEC[k];
   if(s&&s.spd) return s.spd+(k==='elf'&&typeof luLineage==='function'&&luLineage()==='wood'?5:0); return +o.value||30; }
 const MONK_SPD=L=>L>=18?30:L>=14?25:L>=10?20:L>=6?15:L>=2?10:0;
-function speedAdj(){ const A=C.ui.armor, id=A?(A.id||'none'):'', a=id?ARMOR[id]:null, heavy=!!a&&a[4]==='heavy', armored=!!id&&id!=='none', sh=shieldOn(), L=lvl(), k=cls(), r={d:0,why:[]};
+function speedAdj(){ const A=C.ui.armor, id=A?(A.id||'none'):'', a=id?ARMOR[id]:null, heavy=!!a&&a[4]==='heavy', armored=!!id&&id!=='none', sh=shieldOn(), L=clsLvl(), k=cls(), r={d:0,why:[]};
   const base=bset('speed.walk')??+(C.d.vitality?.speed?.value||30), org=spdSpecies(), baked=Math.max(0,base-(+org||30));
   const off=(n,t)=>{ n=Math.min(n,baked); if(n>0){ r.d-=n; r.why.push(t); } };
   if(k==='barbarian'&&L>=5&&heavy) off(10,'Быстрое передвижение варвара не действует в тяжёлом доспехе');
@@ -683,8 +696,9 @@ function inspTog(){ C.d.inspiration=!C.d.inspiration; save(); renderHeader(); to
 /* спасброски от смерти (P46) — хранятся в C.d.vitality как в LSS */
 function dsBlock(){ const v=C.d.vitality||{}; if(hp()>0) return ''; const s=+v.deathSuccesses||0, f=+v.deathFails||0;
   const dots=(k,n,cl)=>[0,1,2].map(i=>'<button class="ds '+cl+(i<n?' on':'')+'" onclick="dsTog(\''+k+'\','+i+')" aria-label="'+(i+1)+'"></button>').join('');
-  return '<div class="card dsv"><div class="dsr"><span>Успехи</span>'+dots('deathSuccesses',s,'ok')+'</div><div class="dsr"><span>Провалы</span>'+dots('deathFails',f,'bad')+'</div>'+(f>=3?'<div class="dsm bad">Персонаж погиб</div>':s>=3?'<div class="dsm ok">Стабилизирован — без сознания, но не умирает</div>':'')+'<div class="note" style="margin:6px 0 0">Спасбросок от смерти в начале хода — к20 без модификаторов: 10+ успех, 9− провал, 1 — два провала, 20 — встаёте с 1 хитом. Урон при 0 хитов — провал (критический — два). 3 успеха — стабилизирован, 3 провала — смерть. Лечение сбрасывает счётчики.</div></div>'; }
+  return '<div class="card dsv"><div class="dsr"><span>Успехи</span>'+dots('deathSuccesses',s,'ok')+'</div><div class="dsr"><span>Провалы</span>'+dots('deathFails',f,'bad')+'</div>'+(f>=3?'<div class="dsm bad">Персонаж погиб</div>':s>=3?'<div class="dsm ok">Стабилизирован — без сознания, но не умирает</div>':'')+'<button class="btn" style="width:100%;margin-top:6px" onclick="dsNat20()">Выпала 20 — встать с 1 хитом</button><div class="note" style="margin:6px 0 0">Спасбросок от смерти в начале хода — к20 без модификаторов: 10+ успех, 9− провал, 1 — два провала, 20 — встаёте с 1 хитом. Урон при 0 хитов — провал (критический — два). 3 успеха — стабилизирован, 3 провала — смерть. Лечение сбрасывает счётчики.</div></div>'; }
 function dsTog(k,i){ const v=C.d.vitality; const n=+v[k]||0; v[k]=n>i?i:i+1; v.isDying=true; save(); renderFight(); applyCollapse(); if(k==='deathFails'&&v[k]>=3) toast('<b>Персонаж погиб</b> — три провала. Лист не удаляется.'); }
+function dsNat20(){ const v=C.d.vitality; v['hp-current']={value:1}; dsReset(); C.ui.fx=(C.ui.fx||[]).filter(f=>f[0]!=='Бессознательный'); save(); renderHeader(); renderFight(); applyCollapse(); toast('Естественная 20: <b>1 хит</b>, вы в сознании'); } // F6-7
 function dsReset(){ const v=C.d.vitality; v.deathSuccesses=0; v.deathFails=0; v.isDying=false; }
 function H(title,extra=''){ return '<h2 data-k="'+esc(title)+'"><span class="chev">▾</span>'+esc(title)+extra+'</h2>'; }
 function sec(title,html,extra=''){ return H(title,extra)+'<div class="sec">'+html+'</div>'; }
@@ -696,7 +710,7 @@ function wProfOk(w){ if(w.pact&&typeof luHasFeat==='function'&&luHasFeat('Дог
 /* F1-3: доспех, который сейчас надет (выбор в окне КЗ или доспех из вещей, совпавший с КЗ из LSS) */
 function wornArmor(){ const A=C.ui.armor; if(A) return A.id&&A.id!=='none'?A.id:''; const inv=typeof invArmor==='function'?invArmor():null; return inv&&+C.d.vitality?.ac?.value===armorAcOf(inv)?inv:''; }
 const rageHeavy=()=>{ const k=wornArmor(); return !!k&&ARMOR[k]?.[4]==='heavy'; };
-function wCalc(w){ const c=wCat(w), L=lvl(); let a=w.ability||'str', dmg=String(w.dmg?.value||'');
+function wCalc(w){ const c=wCat(w), L=clsLvl(); let a=w.ability||'str', dmg=String(w.dmg?.value||'');
   const best=()=>mod('dex')>mod('str')?'dex':'str';
   if(c&&c[4]==='fin'&&(a==='str'||a==='dex')){ const b=best(); if(b!==a){ dmg=dmg.replace('['+a.toUpperCase()+']','['+b.toUpperCase()+']'); a=b; } }
   const unarmed=(c&&c[0]==='Безоружный удар')||/^Безоружный удар/i.test(w.name?.value||'');
@@ -714,36 +728,40 @@ function wCalc(w){ const c=wCat(w), L=lvl(); let a=w.ability||'str', dmg=String(
   if(!ranged&&!unarmed&&hasStyle('Дуэлянт')&&!(c&&/двуручн/i.test(c[3]))){ dmg+='+2'; extra.push('Дуэлянт +2 (одной рукой, без второго оружия)'); }
   if(thr&&hasStyle('Метательное оружие')) extra.push('Метательное оружие: +2 к урону при броске');
   if(w.pact&&typeof luHasFeat==='function'&&luHasFeat('Договор клинка')) extra.push('Пактовое оружие (Договор клинка)');
+  if(fxOn('Благословение')) extra.push('Благословение: +1к4 к броску атаки'); if(fxOn('Отравленный')) extra.push('Отравленный: помеха к броску атаки');
   return {a,dmg,p,mag,arch,extra,atk:mod(a)+(p?prof():0)+bsum('attack.weapon')+mag+arch-exhP()}; }
 function weaponRows(){
   const W=C.d.weaponsList||[]; const add='<button class="addbtn big" onclick="editWeapon(-1)">+ добавить оружие</button>'; if(!W.length) return '<div class="empty">Оружия нет</div>'+add;
   return W.map((w,wi)=>{ const R=wCalc(w), a=R.a, m=mod(a), p=R.p?prof():0, atk=R.atk;
     const dm=dice(R.dmg);
     const am=ammoOf(w); const br=/^Оружие дыхания/i.test(w.name?.value||'');
-    return '<div class="attack" onclick="this.classList.toggle(\'open\')"><button class="name"><b>'+esc(w.name?.value||'Оружие')+'</b><small>'+(R.p||!wCat(w)?'':'<span style="color:var(--dmg)">⚠ нет владения — без бонуса владения. </span>')+esc((w.notes?.value||'').replace(/\.?\s*Осталось:\s*\d+/,''))+'</small>'+(am!=null?'<span class="ammo" onclick="event.stopPropagation()"><span class="muted">'+(/лук|арбалет|праща|боеприпас/i.test((w.name?.value||'')+(w.notes?.value||''))?'Боеприпасы':'Осталось')+'</span><span class="pm s" onclick="ammoStep(\''+w.id+'\',-1)">−</span><b>'+am+'</b><span class="pm s" onclick="ammoStep(\''+w.id+'\',1)">+</span></span>':'')+'</button><div class="val">'+(br?'<small style="display:block;font-size:9px">Сл</small>'+(8+mod('con')+prof()):sg(atk))+'</div><div class="val dmg">'+esc(dm||'—')+'<small>'+esc((w.dmgType?.value||'').toLowerCase())+'</small></div><div class="why">'+(R.extra&&R.extra.length?'<div class="muted" style="font-size:12px">'+R.extra.map(esc).join(' · ')+'</div>':'')+(exhP()?'<div class="muted" style="font-size:12px">истощение −'+exhP()+' к атаке</div>':'')+'<b>Атака '+sg(atk)+'</b> = '+AB_RU[a]+' '+sg(m)+(p?' + бонус владения +'+p:' (нет владения)')+'<br><b>Урон</b> '+esc(w.dmg?.value||'')+' → '+esc(dm)+'<br><button class="pen" onclick="event.stopPropagation();editWeapon('+wi+')">✎ Изменить оружие</button>'+(typeof infoHas==='function'&&infoHas(w.name?.value||'')?' <button class="pen" onclick="event.stopPropagation();infoCard(C.d.weaponsList['+wi+'].name.value)">ⓘ Что даёт</button>':'')+'</div></div>'; }).join('')+poleRow(W)+add;
+    return '<div class="attack" onclick="this.classList.toggle(\'open\')"><button class="name"><b>'+esc(w.name?.value||'Оружие')+'</b><small>'+(R.p||!wCat(w)?'':'<span style="color:var(--dmg)">⚠ нет владения — без бонуса владения. </span>')+esc((w.notes?.value||'').replace(/\.?\s*Осталось:\s*\d+/,''))+'</small>'+(am!=null?'<span class="ammo" onclick="event.stopPropagation()"><span class="muted">'+(/лук|арбалет|праща|боеприпас/i.test((w.name?.value||'')+(w.notes?.value||''))?'Боеприпасы':'Осталось')+'</span><span class="pm s" onclick="ammoStep(\''+w.id+'\',-1)">−</span><b>'+am+'</b><span class="pm s" onclick="ammoStep(\''+w.id+'\',1)">+</span></span>':'')+'</button><div class="val">'+(br?'<small style="display:block;font-size:9px">Сл</small>'+(8+mod('con')+prof()):sg(atk)+fxAtk())+'</div><div class="val dmg">'+esc(dm||'—')+'<small>'+esc((w.dmgType?.value||'').toLowerCase())+'</small></div><div class="why">'+(R.extra&&R.extra.length?'<div class="muted" style="font-size:12px">'+R.extra.map(esc).join(' · ')+'</div>':'')+(exhP()?'<div class="muted" style="font-size:12px">истощение −'+exhP()+' к атаке</div>':'')+(br?'<b>Сл '+(8+mod('con')+prof())+'</b> = 8 + Телосложение '+sg(mod('con'))+' + бонус владения +'+prof()+' · спасбросок, бонуса атаки нет':'<b>Атака '+sg(atk)+'</b> = '+AB_RU[a]+' '+sg(m)+(p?' + бонус владения +'+p:' (нет владения)'))+'<br><b>Урон</b> '+esc(w.dmg?.value||'')+' → '+esc(dm)+'<br><button class="pen" onclick="event.stopPropagation();editWeapon('+wi+')">✎ Изменить оружие</button>'+(typeof infoHas==='function'&&infoHas(w.name?.value||'')?' <button class="pen" onclick="event.stopPropagation();infoCard(C.d.weaponsList['+wi+'].name.value)">ⓘ Что даёт</button>':'')+'</div></div>'; }).join('')+poleRow(W)+add;
 }
 /* F1-5: Мастер древкового оружия — удар противоположным концом (бонусное действие после Атаки боевым посохом, копьём или тяжёлым оружием с досягаемостью) */
 function poleRow(W){ if(typeof luHasFeat!=='function'||!luHasFeat('Мастер древкового оружия')) return ''; const w=W.find(x=>{ const c=wCat(x); return c&&(['Боевой посох','Копьё'].includes(c[0])||/тяжёл/i.test(c[3])&&/досягаем/i.test(c[3])); }); if(!w) return '';
   const R=wCalc(w), m=mod(R.a), dm=dice('1d4+'+m);
   return '<div class="attack" onclick="this.classList.toggle(\'open\')"><button class="name"><b>Удар древком ('+esc(w.name?.value||'')+')</b><small>Бонусное действие после действия Атака этим оружием</small></button><div class="val">'+sg(R.atk)+'</div><div class="val dmg">'+esc(dm)+'<small>дробящий</small></div><div class="why"><b>Мастер древкового оружия</b>: тем же оружием, бонус атаки как у него; урон 1к4 + '+AB_RU[R.a]+' '+sg(m)+'. Также: атака реакцией, когда существо входит в зону досягаемости.</div></div>'; }
-function ammoOf(w){ C.ui.ammo=C.ui.ammo||{}; if(C.ui.ammo[w.id]!=null) return C.ui.ammo[w.id]; const t=(w.name?.value||'')+' '+(w.notes?.value||''); const m=t.match(/Осталось:\s*(\d+)/); if(m) return +m[1]; return /метательн|боеприпас|\bлук|арбалет|праща|дротик/i.test(t)?1:null; }
+function ammoOf(w){ C.ui.ammo=C.ui.ammo||{}; if(C.ui.ammo[w.id]!=null) return C.ui.ammo[w.id]; const t=(w.name?.value||'')+' '+(w.notes?.value||''); const m=t.match(/Осталось:\s*(\d+)/); if(m) return +m[1];
+  { const nm=(w.name?.value||'').toLowerCase().replace(/ё/g,'е'), want=/(^|[^а-я])лук/.test(nm)?/^стрел/:/арбалет/.test(nm)?/^болт/:/праща/.test(nm)?/^пул/:/трубк/.test(nm)?/^игл/:null; // F2-4: количество из «Снаряжения»
+    const it=(C.ui.gear||[]).flatMap(g=>g.items||[]).find(x=>x.qty!=null&&(want?want.test(String(x.n).toLowerCase()):String(x.n).toLowerCase().replace(/ё/g,'е')===nm)); if(it) return +it.qty; } return /метательн|боеприпас|\bлук|арбалет|праща|дротик/i.test(t)?1:null; }
 function ammoStep(id,d){ const w=(C.d.weaponsList||[]).find(x=>x.id===id); C.ui.ammo[id]=Math.max(0,ammoOf(w)+d); save(); renderFight(); applyCollapse(); }
-function potentOn(){ if(!['cleric','druid'].includes(cls())||lvl()<7||typeof luHasFeat!=='function') return false; return ['Могущественные заклинания','Благословлённые удары: Могущественные заклинания','Ярость стихий: Могущественные заклинания','Potent Spellcasting'].some(n=>luHasFeat(n)); }
+function agonOn(s){ if(!s||s.l!==0||typeof luHasFeat!=='function'||!luHasFeat('Мучительный взрыв')) return false; const a=C.ui?.agon; return a&&a.length?a.includes(s.id):/eldritch blast/i.test(s.en||''); }
+function potentOn(){ if(!['cleric','druid'].includes(cls())||clsLvl()<7||typeof luHasFeat!=='function') return false; return ['Могущественные заклинания','Благословлённые удары: Могущественные заклинания','Ярость стихий: Могущественные заклинания','Potent Spellcasting'].some(n=>luHasFeat(n)); }
 function spellRow(s,opts={}){
-  const ab=spellAb(), dc=spellDC(), at=spellAtk();
+  const gA=(C.lss?.spells?.granted||[]).find(g=>g.id===s.id&&g.ab)?.ab, own=!gA||gA===spellAb(), ab=gA||spellAb(), dc=own?spellDC():8+prof()+mod(ab), at=own?spellAtk():prof()+mod(ab)-exhP(); // F3-1: заклинания черты — своя характеристика
   const marks=(s.c?'<span class="mk c">К</span>':'')+(s.rit?'<span class="mk r">Р</span>':'');
   let v1='—',v2=s.eff||'',cl1='val util',cl2='val dmg util';
-  if(s.kind==='atk'){ v1=sg(at); cl1='val'; }
+  if(s.kind==='atk'){ v1=sg(at)+fxAtk(); cl1='val'; }
   if(s.kind==='save'){ v1='Сл '+dc+'<small>'+AB_SH[s.save]+'</small>'; cl1='val sv'; }
   let dm=s.dmg; if(dm&&s.scale){ const L=lvl(), n=L>=17?4:L>=11?3:L>=5?2:1; dm=dm.replace(/^1/,n); }
-  if(dm&&/eldritch blast/i.test(s.en||'')&&typeof luHasFeat==='function'&&luHasFeat('Мучительный взрыв')&&!/\+MOD/.test(dm)) dm+='+'+mod('cha'); // Мучительный взрыв: + Хар к урону
+  if(dm&&agonOn(s)&&!/\+MOD/.test(dm)) dm+=sg(mod('cha')); // Мучительный взрыв: + Хар к урону выбранного заговора
   if(dm&&s.l===0&&s.kind!=='heal'&&potentOn()&&(!s.cls?.length||s.cls.includes(cls()))&&!/\+MOD/.test(dm)) dm+=sg(mod('wis')); // F1-15: Могущественные заклинания (жрец/друид 7) — + Мдр к урону заговоров класса
   if(dm){ dm=dm.replace(/\+MOD/g,(ab?sg(mod(ab)):'')); v2=esc(dm)+'<small>'+esc(s.dt||'')+'</small>'; cl2='val dmg'+(s.kind==='heal'?' heal':''); }
   if(s.kind==='heal'&&v1==='—'){ v1='лечение'; } else if(s.eff){ v2=esc(s.eff)+'<small>'+(s.html?'длительность':'без урона')+'</small>'; }
   const pin=opts.pin?'<span class="pin'+(opts.pinned?' on':'')+'" data-pin="'+s.id+'" title="Закрепить вне лимита">📌</span>':'';
   const prep=opts.prep!=null?'<span class="prep'+(opts.prep?' on':'')+'" data-prep="'+s.id+'" title="Подготовлено"></span>':'';
   const sub=opts.sub||[s.r,s.t,s.d].filter(Boolean).join(' · ');
-  const why=(s.kind==='atk'?'<b>Атака '+sg(at)+'</b> = '+AB_RU[ab]+' '+sg(mod(ab))+' + бонус владения +'+prof()+(focusB('atk')&&C.ui.spellOv?.atk==null?' + '+esc(focusB('why'))+' +'+focusB('atk'):'')+'<br>':'')+(s.kind==='save'?'<b>Сл '+dc+'</b> = 8 + '+AB_RU[ab]+' '+sg(mod(ab))+' + бонус владения +'+prof()+(focusB('dc')&&C.ui.spellOv?.dc==null?' + фокусировка +'+focusB('dc'):'')+' · спасбросок '+AB_RU[s.save]+'<br>':'')+'<span class="muted">'+[s.l===0?'Заговор':s.l?s.l+' круг':'',s.sch,s.t,s.r,s.d,s.comp?'Компоненты: '+s.comp:''].filter(Boolean).map(esc).join(' · ')+'</span><br>'+(s.html?'<div class="desc">'+s.html+'</div>':esc(s.txt||''))+(s.up?'<br>+'+esc(s.up)+' за каждый круг ячейки выше '+s.l+'-го':'')+(s.rit?'<br><b>Ритуал</b>':'')+(s.en?'<br><span class="muted">'+esc(s.en)+(s.src?' · '+esc(s.src):'')+'</span>':'')+spellCreatureBtn(s)+(typeof spellFreeBtn==='function'?spellFreeBtn(s):'');
+  const why=(s.kind==='atk'?'<b>Атака '+sg(at)+'</b> = '+AB_RU[ab]+' '+sg(mod(ab))+' + бонус владения +'+prof()+(focusB('atk')&&C.ui.spellOv?.atk==null?' + '+esc(focusB('why'))+' +'+focusB('atk'):'')+'<br>':'')+(s.kind==='save'?'<b>Сл '+dc+'</b> = 8 + '+AB_RU[ab]+' '+sg(mod(ab))+' + бонус владения +'+prof()+(focusB('dc')&&C.ui.spellOv?.dc==null?' + фокусировка +'+focusB('dc'):'')+' · спасбросок '+AB_RU[s.save]+'<br>':'')+'<span class="muted">'+[s.l===0?'Заговор':s.l?s.l+' круг':'',s.sch,s.t,s.r,s.d,s.comp?'Компоненты: '+s.comp:''].filter(Boolean).map(esc).join(' · ')+'</span><br>'+(s.html?'<div class="desc">'+s.html+'</div>':esc(s.txt||''))+(s.up&&!/^0\s*[dк]/i.test(String(s.up))?'<br>+'+esc(s.up)+' за каждый круг ячейки выше '+s.l+'-го':'')+(s.rit?'<br><b>Ритуал</b>':'')+(s.en?'<br><span class="muted">'+esc(s.en)+(s.src?' · '+esc(s.src):'')+'</span>':'')+spellCreatureBtn(s)+(typeof spellFreeBtn==='function'?spellFreeBtn(s):'');
   return '<div class="attack'+(s.unknown?' unknown':'')+(opts.pinned?' pinned':'')+'" onclick="this.classList.toggle(\'open\')"><button class="name"><b>'+prep+esc(s.n)+marks+pin+'</b><small>'+esc(sub)+'</small></button><div class="'+cl1+'">'+v1+'</div><div class="'+cl2+'">'+v2+'</div><div class="why">'+why+'</div></div>';
 }
 function spellState(){
@@ -755,8 +773,8 @@ function spellState(){
   const cantrips=all.filter(s=>s.l===0&&(prepIds.has(s.id)||gIds.includes(s.id)));
   const leveled=all.filter(s=>s.l!==0&&(prepIds.has(s.id)||isPinned(s.id)));
   const counted=leveled.filter(s=>!isPinned(s.id)&&prepIds.has(s.id)).length;
-  const lim=(typeof luThird==='function'&&luThird(cls())?[0,0,3,4,4,4,5,6,6,7,8,8,9,10,10,11,11,11,12,13]:PREPARED[cls()])?.[lvl()-1]??null;
-  const cCount=cantrips.filter(s=>!gIds.includes(s.id)).length, cLim=cantripLimit(cls(),lvl());
+  const lim=(typeof luThird==='function'&&luThird(cls())?[0,0,3,4,4,4,5,6,6,7,8,8,9,10,10,11,11,11,12,13]:PREPARED[cls()])?.[clsLvl()-1]??null;
+  const cCount=cantrips.filter(s=>!gIds.includes(s.id)).length, cLim=cantripLimit(cls(),clsLvl());
   return {all,cantrips,leveled,counted,lim,cCount,cLim,isPinned,gIds,granted,prepIds,book};
 }
 function grantedSrc(st,id){ const g=st.granted.find(x=>x.id===id); if(!g) return 'закреплено вручную'; if(g.source==='manual') return 'закреплено вручную'; const m=String(g.source).replace(/^srd-2024:/,''); return 'от: '+m; }
@@ -796,22 +814,27 @@ function renderFight(){
   }
   if(Object.keys(slots()).length){ h+=sec('Ячейки заклинаний',slotRows()); }
   h+=sec('Ресурсы',resRows(),' <span class="cnt">'+Object.values(C.d.resources||{}).filter(r=>!r.isDeleted).length+'</span>');
-  h+=sec('Спасброски','<div class="grid3">'+AB.map(a=>'<div class="chk'+(saveP(a)?' p':'')+'">'+AB_MID[a]+' <b>'+sg(saveV(a))+'</b></div>').join('')+'</div>');
+  h+=sec('Спасброски','<div class="grid3">'+AB.map(a=>'<div class="chk'+(saveP(a)?' p':'')+'">'+AB_MID[a]+' <b>'+sg(saveV(a))+'</b>'+fxSave()+'</div>').join('')+'</div>');
   h+='<button class="btn" style="width:100%;margin:16px 0 6px" onclick="openRef()">📖 Справочник: правила, бестиарий, предметы, глоссарий</button>';
   $('tab-fight').innerHTML=h;
 }
 /* F1-12: помеха к Скрытности от доспеха (и к навыкам Сил/Лов — в доспехе без владения) */
-function skDis(k){ const id=wornArmor(), a=id&&ARMOR[id]; if(!a) return ''; const noP=a[4]&&!hasProf('armor-'+a[4]); if((k==='stealth'&&a[3])||(noP&&/str|dex/.test(SKILLS[k][1]))) return ' <small style="color:var(--dmg)" title="'+esc(a[0])+(noP?' без владения':'')+'">помеха</small>'; return ''; }
+/* F2-2: Благословение (+1к4 к атакам и спасброскам), Отравленный (помеха к атакам и проверкам) — пометки у бросков */
+const fxTag=(t,c)=>'<small class="fxtag" style="display:block;font-size:9px;line-height:1.1;color:var('+(c||'--accent')+')">'+t+'</small>';
+function fxAtk(){ return (fxOn('Благословение')?fxTag('+1к4'):'')+(fxOn('Отравленный')?fxTag('помеха','--dmg'):''); }
+const fxSave=()=>fxOn('Благословение')?' <small style="color:var(--accent)">+1к4</small>':'';
+const passV=k=>10+skillV(k)-(skDis(k)?5:0); // пассивная проверка: помеха −5
+function skDis(k){ if(fxOn('Отравленный')) return ' <small style="color:var(--dmg)" title="Отравленный">помеха</small>'; const id=wornArmor(), a=id&&ARMOR[id]; if(!a) return ''; const noP=a[4]&&!hasProf('armor-'+a[4]); if((k==='stealth'&&a[3])||(noP&&/str|dex/.test(SKILLS[k][1]))) return ' <small style="color:var(--dmg)" title="'+esc(a[0])+(noP?' без владения':'')+'">помеха</small>'; return ''; }
 function renderSkills(){
   const view=localStorage.getItem('dnd.skillView')||'groups';
   const sw='<div class="seg"><button class="'+(view==='groups'?'on':'')+'" onclick="localStorage.setItem(\'dnd.skillView\',\'groups\');renderSkills();applyCollapse()">По характеристикам</button><button class="'+(view==='list'?'on':'')+'" onclick="localStorage.setItem(\'dnd.skillView\',\'list\');renderSkills();applyCollapse()">Списком</button></div>';
   const edb='<button class="btn pri" style="width:100%;margin-top:10px" onclick="editStats()">✎ Изменить характеристики, спасброски и навыки</button>';
-  const pp=10+skillV('perception'), pi=10+skillV('investigation'), ps=10+skillV('insight');
+  const pp=passV('perception'), pi=passV('investigation'), ps=passV('insight');
   const tail=sec('Пассивные чувства','<div class="grid3"><div class="chk">Восприятие <b>'+pp+'</b></div><div class="chk">Анализ <b>'+pi+'</b></div><div class="chk">Проница­тельность <b>'+ps+'</b></div></div>'+(C.d.vitality?.darkvision?.value?'<div class="empty">Тёмное зрение '+C.d.vitality.darkvision.value+' фт</div>':''))+sec('Владения и языки',typeof profBlock==='function'?profBlock():doc(C.d.text?.prof,'prof')+(typeof profChips==='function'?profChips():''));
   if(view==='list'){
     const col=AB.map(a=>'<div class="abt"><small>'+AB_RU[a]+'</small><b>'+sg(mod(a))+'</b><i>'+score(a)+'</i></div>').join('');
     const line=(p,v,n,ab,k)=>'<div class="ln"><span class="pd p'+p+'"></span><b>'+sg(v)+'</b><span>'+n+(ab?' <em>('+ab+')</em>':'')+(k?skDis(k):'')+'</span></div>';
-    const saves=AB.map(a=>line(saveP(a)?1:0,saveV(a),AB_RU[a])).join('');
+    const saves=AB.map(a=>line(saveP(a)?1:0,saveV(a),AB_RU[a]+fxSave())).join('');
     const sk=Object.keys(SKILLS).sort((x,y)=>SKILLS[x][0].localeCompare(SKILLS[y][0],'ru')).map(k=>line(skillP(k),skillV(k),SKILLS[k][0],AB_SH[SKILLS[k][1]].charAt(0)+AB_SH[SKILLS[k][1]].slice(1).toLowerCase(),k)).join('');
     $('tab-skills').innerHTML=sw+edb+'<div class="sheetlist"><div class="abcol">'+col+'<div class="abt pb"><small>Бонус владения</small><b>'+sg(prof())+'</b></div></div><div class="lists"><div class="card lbox">'+saves+'<div class="lcap">Спасброски</div></div><div class="card lbox">'+sk+'<div class="lcap">Навыки</div></div></div></div>'+tail;
     return; }
@@ -819,7 +842,7 @@ function renderSkills(){
   AB.forEach(a=>{
     const sk=Object.keys(SKILLS).filter(k=>SKILLS[k][1]===a);
     h+='<div class="card ability"><div class="hd"><b>'+AB_RU[a]+'</b><span class="sc">'+score(a)+'<small>'+sg(mod(a))+'</small></span></div>'+
-      '<div class="pair"><div class="chk">Проверка <b>'+sg(mod(a))+'</b></div><div class="chk'+(saveP(a)?' p':'')+'">Спасбросок <b>'+sg(saveV(a))+'</b></div></div>'+
+      '<div class="pair"><div class="chk">Проверка <b>'+sg(mod(a))+'</b></div><div class="chk'+(saveP(a)?' p':'')+'">Спасбросок <b>'+sg(saveV(a))+'</b>'+fxSave()+'</div></div>'+
       sk.map(k=>{const p=skillP(k); return '<div class="skill p'+p+'"><span><span class="pdot"></span>'+SKILLS[k][0]+skDis(k)+'</span><b>'+sg(skillV(k))+'</b></div>';}).join('')+'</div>';
   });
   h=sw+sec('Характеристики и навыки','<div class="legend"><span class="pdot"></span>нет &nbsp; <span class="p1"><span class="pdot"></span></span>владение &nbsp; <span class="p2"><span class="pdot"></span></span>экспертность</div>'+h)+
@@ -923,9 +946,18 @@ const ITEMS={'Зелья':[['Зелье лечения','2d4+2 хитов, бо�
  'Алхимия и расходники':[['Алхимический огонь','Бросок: 1d4 урона огнём каждый ход, пока не потушат',50],['Кислота (флакон)','Бросок: 2d6 урона кислотой',25],['Святая вода (флакон)','Бросок: 2d8 излучением по нежити и исчадиям',25],['Масло (флакон)','Горит 2 раунда, 5 урона огнём',0.1],['Лечебный набор','10 использований: стабилизировать без проверки',5],['Рацион (1 день)','Еда на день',0.5],['Факел','Свет 20 фт, 1 час',0.01],['Свеча','Свет 5 фт, 1 час',0.01],['Шарики (мешочек)','Площадь 10 фт: спасбросок Лов или упасть',1],['Шипы (мешочек)','Площадь 5 фт: колющий урон и замедление',1],['Кремень и огниво','Разжечь огонь',0.5]],
  'Боеприпасы':[['Стрелы (20 шт.)','Для лука',1],['Арбалетные болты (20 шт.)','Для арбалета',1],['Снаряды для пращи (20 шт.)','Для пращи',0.04],['Иглы для трубки (50 шт.)','Для духовой трубки',1]],
  'Свитки':[['Свиток заклинания (заговор)','Однократно сотворить заговор',30],['Свиток заклинания (1 круг)','Однократно сотворить заклинание 1 круга',50],['Свиток заклинания (2 круг)','Однократно сотворить заклинание 2 круга. Цена по решению мастера (необычный, ориентир ~200 зм)',''],['Свиток заклинания (3 круг)','Однократно сотворить заклинание 3 круга. Цена по решению мастера (необычный, ориентир ~200 зм)',''],['Свиток заклинания (4–5 круг)','Однократно сотворить заклинание 4–5 круга. Цена по решению мастера (редкий, ориентир ~2000 зм)','']]};
+/* F6-3: «Выпить» — зелья лечения лечат по формуле, зелья-эффекты включают эффект; количество −1 */
+const POT_HEAL=[[/превосходного лечения/i,'10d4+20'],[/отличного лечения/i,'8d4+8'],[/большого лечения/i,'4d4+4'],[/лечения/i,'2d4+2']];
+function rollF(f){ const m=String(f).replace(/\s/g,'').match(/^(\d+)d(\d+)([+\-]\d+)?$/); if(!m) return {t:+f||0,r:[]}; const r=[]; for(let i=0;i<+m[1];i++) r.push(1+Math.floor(Math.random()*+m[2])); return {t:r.reduce((a,b)=>a+b,0)+(+m[3]||0),r}; }
+function potDrink(i){ const x=C.ui.loot[i]; if(!x) return; const n=x.n; let msg='';
+  const h=POT_HEAL.find(p=>p[0].test(n));
+  if(h){ const R=rollF(h[1]), v=C.d.vitality, was=hp(), cur=Math.min(hpMax(),was+R.t); v['hp-current']={value:cur}; if(was===0&&cur>0){ dsReset(); C.ui.fx=(C.ui.fx||[]).filter(f=>f[0]!=='Бессознательный'); } msg='Выпито: '+esc(n)+' — '+h[1].replace(/d/g,'к')+' = <b>'+R.t+'</b> ['+R.r.join('+')+'] · хиты '+cur+'/'+hpMax(); }
+  else { const b=BUFFS.find(f=>f[0]===n)||(/скорост/i.test(n)?BUFFS.find(f=>f[0]==='Ускорение'):null); C.ui.fx=C.ui.fx||[]; const nm=b?b[0]:n.replace(/^Зелье\s*/i,'Зелье: '); if(!C.ui.fx.some(f=>f[0]===nm)) C.ui.fx.push([nm,b?b[1]:(x.note||'действует по описанию'),'buff']); msg='Выпито: '+esc(n)+' — эффект «'+esc(nm)+'» в «Состояниях»'; }
+  if(x.qty!=null){ x.qty=(+x.qty||1)-1; if(x.qty<=0) C.ui.loot.splice(i,1); } else C.ui.loot.splice(i,1);
+  save(); render(); toast(msg+'<br>Зелье — бонусным действием.'); }
 const lootTotal=x=>x.price===''||x.price==null?0:Math.round((+x.price)*100)*(x.ptype==='total'?1:(x.qty==null?1:+x.qty||1));
 function treasureRows(){ const L=C.ui.loot=C.ui.loot||[]; const tot=L.reduce((a,x)=>a+lootTotal(x),0);
-  return L.map((x,i)=>'<div class="card res"><div class="t" onclick="editLoot('+i+')"><b>'+esc(x.n)+'</b><small>'+(x.price!==''&&x.price!=null?(x.ptype==='total'?'за всё '+esc(x.price)+' зм':esc(x.price)+' зм/шт.'):'')+(x.note?(x.price?' · ':'')+esc(x.note):'')+'</small></div>'+(typeof infoBtn==='function'?infoBtn(x.n,'infoCard(C.ui.loot['+i+'].n)'):'')+(x.qty!=null?'<button class="pm" onclick="lootStep('+i+',-1)">−</button><span class="count">'+(+x.qty||1)+'</span><button class="pm" onclick="lootStep('+i+',1)">+</button>':'')+(x.price!==''&&x.price!=null?'<button class="btn" onclick="sellLoot('+i+')" title="Продать">₽</button>':'')+'</div>').join('')+
+  return L.map((x,i)=>'<div class="card res"><div class="t" onclick="editLoot('+i+')"><b>'+esc(x.n)+'</b><small>'+(x.price!==''&&x.price!=null?(x.ptype==='total'?'за всё '+esc(x.price)+' зм':esc(x.price)+' зм/шт.'):'')+(x.note?(x.price?' · ':'')+esc(x.note):'')+'</small></div>'+(typeof infoBtn==='function'?infoBtn(x.n,'infoCard(C.ui.loot['+i+'].n)'):'')+(x.qty!=null?'<button class="pm" onclick="lootStep('+i+',-1)">−</button><span class="count">'+(+x.qty||1)+'</span><button class="pm" onclick="lootStep('+i+',1)">+</button>':'')+(/^Зелье/i.test(x.n)?'<button class="btn" onclick="potDrink('+i+')" title="Выпить">Выпить</button>':'')+(x.price!==''&&x.price!=null?'<button class="btn" onclick="sellLoot('+i+')" title="Продать">₽</button>':'')+'</div>').join('')+
   (L.length?(tot?'<div class="total"><span>Стоимость по ценам мастера: '+money(tot)+'</span></div>':''):'<div class="empty">Зелья, самоцветы, произведения искусства, монеты древних царств, магические безделушки — всё, что можно продать или обменять. Нажмите на предмет, чтобы изменить.</div>')+
   '<button class="addbtn big" onclick="openBulk(\'loot\')">+ быстро добавить (через запятую)</button><div class="grid2"><button class="addbtn" onclick="editLoot(-1)">+ один предмет</button><button class="addbtn" onclick="openItemCat()">+ из справочника</button></div>'+(C.ui.treasure?'<div class="lvl-h">Старые заметки</div>'+editable('treasure',''):''); }
 function lootStep(i,d){ const x=C.ui.loot[i]; if(x.qty==null) return; x.qty=(+x.qty||1)+d; if(x.qty<=0){ C.ui.loot.splice(i,1); toast('«'+esc(x.n)+'» закончились — убрано из списка'); } save(); renderItems(); applyCollapse(); }
@@ -948,7 +980,7 @@ function renderChar(){
   const d=C.d, i=d.info||{}, s=d.subInfo||{}, T=d.text||{};
   const kv=(rows)=>'<div class="card kv">'+rows.filter(r=>r[1]!==undefined).map(r=>'<span>'+r[0]+'</span><b>'+esc(r[1]||'—')+'</b>').join('')+'</div>';
   let h='<div class="card" style="margin-top:12px;padding:10px 12px;display:flex;align-items:center;gap:10px"><button onclick="openAvatar()" style="padding:0">'+avaHtml(C)+'</button><div style="flex:1"><b>'+esc(d.name?.value)+'</b><br><small class="muted">'+chars.length+' '+(chars.length===1?'персонаж':'персонажа')+' на устройстве</small></div><button class="btn pri" onclick="openChars()">Сменить</button></div>';
-  h+=sec('Основное','<button class="pen top" onclick="editBasics()">✎ Изменить</button>'+kv([['Класс',[i.charClass?.value,i.charSubclass?.value].filter(Boolean).join(' · ')],['Уровень',String(lvl())],['Опыт',String(i.experience?.value??0)],['Вид',[i.race?.value,i.subrace?.value].filter(Boolean).join(' · ')],['Предыстория',i.background?.value],['Мировоззрение',i.alignment?.value],['Игрок',i.playerName?.value],['Кость хитов',d.vitality?.['hit-die']?.value+' × '+(d.vitality?.['hp-dice-current']?.value??lvl())]]));
+  h+=sec('Основное','<button class="pen top" onclick="editBasics()">✎ Изменить</button>'+kv([['Класс',[i.charClass?.value+(mcSum()?' '+clsLvl():''),i.charSubclass?.value].filter(Boolean).join(' · ')+(C.ui.mc||[]).map(m=>' / '+CLASS_RU[m.k]+' '+m.L).join('')],['Уровень',String(lvl())],['Опыт',String(i.experience?.value??0)],['Вид',[i.race?.value,i.subrace?.value].filter(Boolean).join(' · ')],['Предыстория',i.background?.value],['Мировоззрение',i.alignment?.value],['Игрок',i.playerName?.value],['Кость хитов',d.vitality?.['hit-die']?.value+' × '+(d.vitality?.['hp-dice-current']?.value??lvl())]]));
   h+='<div class="grid2" style="margin-top:8px"><button class="btn pri" onclick="openXp()">✦ Опыт и уровень</button>'+(lvl()<20?'<button class="btn" onclick="openLevelUp()">⬆ Повысить до '+(lvl()+1)+'</button>':'')+'</div>';
   h+=sec('Внешность','<button class="pen top" onclick="editLooks()">✎ Изменить</button>'+kv([['Возраст',s.age?.value],['Рост',s.height?.value],['Вес',s.weight?.value],['Глаза',s.eyes?.value],['Кожа',s.skin?.value],['Волосы',s.hair?.value]])+(T.appearance?'<div style="margin-top:6px">'+doc(T.appearance)+'</div>':''));
   h+=sec('Характер',[['Черты характера','personality'],['Идеалы','ideals'],['Привязанности','bonds'],['Слабости','flaws']].map(([t,k])=>'<div class="lvl-h">'+t+'</div>'+doc(T[k],k)).join(''));
@@ -994,10 +1026,14 @@ function openHp(){ const v=C.d.vitality, nw=hpModeNew();
   const acts='<div class="grid3" style="margin-top:12px"><button class="big d" onclick="hpApply(\'d\')">Урон</button><button class="big h" onclick="hpApply(\'h\')">Лечение</button><button class="big t" onclick="hpApply(\'t\')">Врем. хиты</button></div><div class="note">Урон сначала снимает временные хиты. '+(nw?'Наберите число кнопками или впишите его, затем выберите, что это.':'Переключатель ± вверху — счётчик с подтверждением.')+'</div>';
   if(!nw) openSheet(head+'<input class="num" id="amt" type="number" inputmode="numeric" placeholder="0"><div class="quick">'+[1,2,5,10].map(n=>'<button onclick="$(\'amt\').value=(+$(\'amt\').value||0)+'+n+'">+'+n+'</button>').join('')+'</div>'+acts);
   else openSheet(head+'<div class="muted" style="text-align:center;margin-top:4px">Набрано</div><div class="bignum" id="hpPend" style="font-size:40px;margin:0">0</div><div class="hpstep">'+[-2,-1,1,2,-10,-5,5,10].map(n=>'<button onclick="hpStep('+n+')">'+(n>0?'+':'−')+Math.abs(n)+'</button>').join('')+'</div><input class="num" id="amt" type="number" inputmode="numeric" placeholder="или впишите число" oninput="$(\'hpPend\').textContent=this.value||\'0\'" style="margin-top:8px">'+acts); }
-function hpApply(k){ let n=+$('amt').value||0; if(!n) return; const v=C.d.vitality; let cur=hp(), t=+(v['hp-temp']?.value||0);
-  if(k==='d'){ const a=Math.min(t,n); t-=a; n-=a; cur=Math.max(0,cur-n); } if(k==='h') cur=Math.min(hpMax(),cur+n); if(k==='t') t=Math.max(t,n);
+function hpApply(k){ let n=+$('amt').value||0; if(!n) return; const v=C.d.vitality; let cur=hp(), t=+(v['hp-temp']?.value||0); const n0=n, msg=[]; let dead=false;
+  if(k==='d'){ const a=Math.min(t,n); t-=a; n-=a; const over=n-cur; if(cur>0&&over>0&&over>=hpMax()) dead=true; if(cur===0&&n>=hpMax()) dead=true; cur=Math.max(0,cur-n); // F6-1: мгновенная смерть
+    if(fxOn('Концентрация')&&!dead&&cur>0) msg.push('<b>Концентрация</b>: спасбросок Телосложения, Сл '+Math.min(30,Math.max(10,Math.floor(n0/2)))+' (ваш '+sg(saveV('con'))+')'); } /* F6-2 */ if(k==='h') cur=Math.min(hpMax(),cur+n); if(k==='t') t=Math.max(t,n);
   const was=hp(); if(cur>0) dsReset(); else if(was>0){ dsReset(); v.isDying=true; } else if(k==='d'&&n>0){ v.isDying=true; v.deathFails=Math.min(3,(+v.deathFails||0)+1); toast('Урон при 0 хитов — провал спасброска от смерти (крит — отметьте второй)'); }
-  v['hp-current']={value:cur}; v['hp-temp']={value:t}; save(); renderHeader(); if(typeof renderFight==='function'){ renderFight(); applyCollapse(); } closeSheet(); }
+  if(dead){ v.isDying=true; v.deathFails=3; msg.push('<b>Мгновенная смерть</b>: оставшийся урон не меньше максимума хитов ('+hpMax()+')'); }
+  C.ui.fx=C.ui.fx||[]; if(cur===0&&was>0){ const ci=C.ui.fx.findIndex(f=>f[0]==='Концентрация'); if(ci>=0){ C.ui.fx.splice(ci,1); msg.push('Концентрация прервана (0 хитов)'); } if(!dead&&!fxOn('Бессознательный')){ const c=CONDS.find(x=>x[0]==='Бессознательный'); C.ui.fx.push([c[0],c[1],'cond']); } }
+  if(cur>0&&was===0){ const bi=C.ui.fx.findIndex(f=>f[0]==='Бессознательный'); if(bi>=0) C.ui.fx.splice(bi,1); }
+  v['hp-current']={value:cur}; v['hp-temp']={value:t}; save(); renderHeader(); if(typeof renderFight==='function'){ renderFight(); applyCollapse(); } closeSheet(); if(msg.length) toast(msg.join('<br>')); }
 
 function attRows(){ const L=(C.d.attunementsList||[]); const on=L.filter(a=>a.value&&a.checked).length;
   return '<div class="note" style="margin-top:0">Некоторые магические предметы (кольца, плащи, посохи, амулеты) работают, только если на них <b>настроиться</b>: провести короткий отдых, держа предмет. Одновременно можно быть настроенным максимум на <b>3</b> предмета. Зелья, свитки и обычные вещи настройки не требуют — им место в «Предметах и сокровищах».</div>'+
@@ -1043,10 +1079,12 @@ function srApply(){ const r=+SR.roll||0; if(!r){ toast('Впишите сумм�
 function rest(k){ if(typeof luResMigrate==='function') luResMigrate(C.d); const R=C.d.resources||{};
   Object.values(R).forEach(r=>{ const rg=+r.shortRestRegain||(r.srOne?1:0); if(k!=='l'&&rg) r.current=Math.min(rmax(r),(r.current==null||r.current===''?rmax(r):+r.current||0)+rg); else if(r.isShortRest||k==='l') r.current=rmax(r); });
   // ячейки договора колдуна восстанавливаются коротким отдыхом (A1). TODO мультикласс (P49): разделить ячейки договора и обычные
-  if(k!=='l'&&cls()==='warlock') C.ui.slotsUsed={};
+  if(k!=='l'){ const wl=cls()==='warlock'?clsLvl():+((C.ui.mc||[]).find(m=>m.k==='warlock')?.L||0); if(wl&&!(C.ui.mc||[]).length) C.ui.slotsUsed={}; else if(wl&&typeof luSlots==='function'){ Object.entries(luSlots('warlock',wl)).forEach(([l,n])=>{ C.ui.slotsUsed[l]=Math.max(0,(+C.ui.slotsUsed[l]||0)-n); }); } } // F6-7: у мультикласса — только ячейки Магии договора
   if(k==='l'){ C.d.vitality['hp-current']={value:hpMax()}; C.d.vitality['hp-temp']={value:0}; C.ui.slotsUsed={}; C.ui.exh=Math.max(0,(C.ui.exh||0)-1); C.d.vitality['hp-dice-current']={value:lvl()}; dsReset(); if(/человек|human/i.test((C.d.info?.race?.value||'')+' '+(C.d.info?.race?.id||''))) C.d.inspiration=true; }
   save(); render(); closeSheet(); toast(k==='l'?'Долгий отдых завершён':'Короткий отдых завершён'+(k==='s'?' · хиты '+hp()+'/'+hpMax():'')); }
-function openChars(){ openSheet('<h3>Мои персонажи <button class="done alt" onclick="closeSheet()">Закрыть</button></h3><div class="chars">'+chars.map(c=>{ const d=c.d; return '<div class="card ch'+(c.id===C?.id?' cur':'')+'">'+avaHtml(c)+'<button class="t" onclick="pick(\''+c.id+'\')"><b>'+esc(d.name?.value||'Без имени')+'</b><small>'+esc([d.info?.race?.value,d.info?.charClass?.value].filter(Boolean).join(' — '))+' · '+(d.info?.level?.value||1)+' ур. · '+(()=>{ const k=C; C=c; try{ return hp()+'/'+hpMax(); }catch(e){ return '?'; } finally{ C=k; } })()+'</small></button><button class="x" onclick="delChar(\''+c.id+'\')" title="Удалить">✕</button></div>'; }).join('')+'</div><div class="grid2" style="margin-top:10px"><label class="btn pri">Загрузить JSON<input type="file" accept=".json,application/json" multiple class="hidden" onchange="closeSheet();importFiles(this.files)"></label><button class="btn" onclick="newChar()">Создать нового</button></div>'); }
+function openChars(){ openSheet('<h3>Мои персонажи <button class="done alt" onclick="closeSheet()">Закрыть</button></h3><div class="chars">'+chars.map(c=>{ const d=c.d; return '<div class="card ch'+(c.id===C?.id?' cur':'')+'">'+avaHtml(c)+'<button class="t" onclick="pick(\''+c.id+'\')"><b>'+esc(d.name?.value||'Без имени')+'</b><small>'+esc([d.info?.race?.value,d.info?.charClass?.value].filter(Boolean).join(' — '))+' · '+(d.info?.level?.value||1)+' ур. · '+(()=>{ const k=C; C=c; try{ return hp()+'/'+hpMax(); }catch(e){ return '?'; } finally{ C=k; } })()+'</small></button><button class="x" onclick="copyChar(\''+c.id+'\')" title="Сделать копию">⧉</button><button class="x" onclick="delChar(\''+c.id+'\')" title="Удалить">✕</button></div>'; }).join('')+'</div><div class="grid2" style="margin-top:10px"><label class="btn pri">Загрузить JSON<input type="file" accept=".json,application/json" multiple class="hidden" onchange="closeSheet();importFiles(this.files)"></label><button class="btn" onclick="newChar()">Создать нового</button></div>'); }
+/* F3-4: копия персонажа — полная (данные, заклинания, отметки приложения), с новым id и именем «… (копия)» */
+function copyChar(id){ const c=chars.find(x=>x.id===id); if(!c) return; const n=JSON.parse(JSON.stringify(c)); n.id='c'+Date.now()+Math.random().toString(36).slice(2,6); n.d.name={...(n.d.name||{}),value:(c.d.name?.value||'Персонаж')+' (копия)'}; chars.push(n); C=n; save(); render(); openChars(); toast('Создана копия: <b>'+esc(n.d.name.value)+'</b>'); }
 function pick(id){ C=chars.find(c=>c.id===id); save(); render(); closeSheet(); window.scrollTo(0,0); }
 function delChar(id){ const c=chars.find(x=>x.id===id); if(!confirm('Удалить «'+(c.d.name?.value||'персонажа')+'» с этого устройства? Файл на LSS не пострадает.')) return; chars=chars.filter(x=>x.id!==id); localStorage.setItem('dnd.chars',JSON.stringify(chars)); if(C?.id===id){ C=chars[0]||null; } save(); closeSheet(); start(); }
 
@@ -1095,25 +1133,27 @@ function statBlock(c){ const ab=['СИЛ','ЛОВ','ТЕЛ','ИНТ','МДР','�
    '<div class="sbh">Действия</div>'+c.act.map(a=>'<p><b>'+esc(a.n)+'.</b> <i>'+T[a.t]+'</i>'+esc(a.d)+'</p>').join('')+'<div class="muted" style="font-size:11px">SRD 5.2, CC-BY-4.0</div></div>'; }
 function crShow(id){ const c=crById(id); openSheet('<h3>'+esc(c.n)+' <button class="done alt" onclick="closeSheet()">Закрыть</button></h3>'+statBlock(c)); }
 // Дикий облик (правила 2024): лимит ПО и полёта по уровню друида — только предупреждение
-function wildLim(){ const L=lvl(); return {cr:L>=8?1:L>=4?0.5:0.25, fly:L>=8, known:L>=8?8:L>=4?6:4, uses:L>=17?4:L>=6?3:2}; }
+function wildLim(){ const L=clsLvl(); return {cr:L>=8?1:L>=4?0.5:0.25, fly:L>=8, known:L>=8?8:L>=4?6:4, uses:L>=17?4:L>=6?3:2}; }
 const wildOk=c=>{ const w=wildLim(); return c.type==='зверь'&&c.cr<=w.cr&&(w.fly||!c.spd.fly); };
 let BQ={q:'',g:'cr',f:'all',mode:'view',open:{}};
-function openBest(mode){ BQ.mode=mode||'view'; BQ.open={}; const t={view:'Бестиарий',wild:'Формы дикого облика',pet:'Добавить спутника'}[BQ.mode];
+function openBest(mode){ BQ.fam=mode==='fam'; if(BQ.fam){ mode='pet'; BQ.f='ok'; } else if(BQ.f==='ok'&&mode!=='wild') BQ.f='all'; BQ.mode=mode||'view'; BQ.open={}; const t={view:'Бестиарий',wild:'Формы дикого облика',pet:'Добавить спутника'}[BQ.mode];
   openSheet('<h3>'+t+' <button class="done" onclick="'+(BQ.mode==='view'?'closeSheet()':'closeSheet();renderFeats();applyCollapse()')+'">Готово</button></h3><input placeholder="поиск по-русски или по-английски" style="width:100%" value="'+esc(BQ.q)+'" oninput="BQ.q=this.value;bestList()">'+
    '<div class="quick" style="margin:8px 0">'+[['cr','По ПО'],['type','По типу'],['move','По передвижению']].map(([k,v])=>'<button data-bg="'+k+'" onclick="BQ.g=\''+k+'\';bestList()">'+v+'</button>').join('')+'</div>'+
-   '<div class="quick">'+[['all','Все'],['fly','Летают'],['swim','Плавают'],['climb','Лазают'],['ok','Подходят']].filter(x=>x[0]!=='ok'||BQ.mode==='wild').map(([k,v])=>'<button data-bf="'+k+'" onclick="BQ.f=\''+k+'\';bestList()">'+v+'</button>').join('')+'</div>'+
-   (BQ.mode==='wild'?'<div class="note">Уровень '+lvl()+': ПО до '+CRS(wildLim().cr)+(wildLim().fly?'':', без полёта')+', известно форм: '+wildLim().known+'. Неподходящие формы помечены ⚠ — выбрать их всё равно можно.</div>':'')+
+   '<div class="quick">'+[['all','Все'],['fly','Летают'],['swim','Плавают'],['climb','Лазают'],['ok','Подходят']].filter(x=>x[0]!=='ok'||BQ.mode==='wild'||BQ.fam).map(([k,v])=>'<button data-bf="'+k+'" onclick="BQ.f=\''+k+'\';bestList()">'+v+'</button>').join('')+'</div>'+
+   (BQ.fam?'<div class="note">«Призыв фамильяра» (2024): летучая мышь, кошка, лягушка, ястреб, ящерица, осьминог, сова, крыса, ворон, паук, ласка или другой зверь ПО 0'+(typeof luHasFeat==='function'&&luHasFeat('Договор цепи')?'; Договор цепи: бес, псевдодракон, квазит, скелет, слаад-головастик, сфинкс чудес, спрайт, ядовитая змея':'')+'. «Подходят» — только они; «Все» — любой.</div>':'')+(BQ.mode==='wild'?'<div class="note">Уровень '+lvl()+': ПО до '+CRS(wildLim().cr)+(wildLim().fly?'':', без полёта')+', известно форм: '+wildLim().known+'. Неподходящие формы помечены ⚠ — выбрать их всё равно можно.</div>':'')+
    '<div id="blist" class="pick" style="margin-top:6px"></div>'); bestList(); }
 function bestList(){ const q=BQ.q.trim().toLowerCase(); const W=C.ui.wild=C.ui.wild||{forms:[],form:null};
   document.querySelectorAll('[data-bg]').forEach(b=>b.style.borderColor=b.dataset.bg===BQ.g?'var(--accent)':''); document.querySelectorAll('[data-bf]').forEach(b=>b.style.borderColor=b.dataset.bf===BQ.f?'var(--accent)':'');
   const mv=c=>c.spd.fly?'Летающие':c.spd.swim&&!c.spd.walk||c.spd.swim>c.spd.walk?'Водные':c.spd.climb?'Лазающие':'Наземные';
   const key=c=>BQ.g==='cr'?'ПО '+CRS(c.cr):BQ.g==='type'?c.type[0].toUpperCase()+c.type.slice(1):mv(c);
-  let L=CR.filter(c=>(BQ.mode!=='wild'||c.type==='зверь')&&(!q||(c.n+' '+c.en).toLowerCase().includes(q))&&(BQ.f==='all'||(BQ.f==='ok'?wildOk(c):c.spd[BQ.f])));
+  let L=CR.filter(c=>(BQ.mode!=='wild'||c.type==='зверь')&&(!q||(c.n+' '+c.en).toLowerCase().includes(q))&&(BQ.f==='all'||(BQ.f==='ok'?(BQ.fam?famOk(c):wildOk(c)):c.spd[BQ.f])));
   if(BQ.g!=='cr') L=L.slice().sort((a,b)=>key(a).localeCompare(key(b),'ru')||a.cr-b.cr);
   let last=null; $('blist').innerHTML=L.map(c=>{ const k=key(c), hd=k!==last?'<div class="lvsep">'+esc(k)+'<span>'+L.filter(x=>key(x)===k).length+'</span></div>':''; last=k;
     const on=BQ.mode==='wild'&&W.forms.includes(c.id), op=BQ.open[c.id];
     const box=BQ.mode==='view'?'':'<button class="pkbox" onclick="bestPick(\''+c.id+'\')" aria-label="Выбрать"><span>'+(on?'✔':BQ.mode==='pet'?'+':'')+'</span></button>';
     return hd+'<div class="pkrow'+(on?' on':'')+'">'+box+'<button class="pkbody" onclick="BQ.open[\''+c.id+'\']=!BQ.open[\''+c.id+'\'];const y=$(\'sheet\').scrollTop;bestList();$(\'sheet\').scrollTop=y"><b>'+esc(c.n)+(BQ.mode==='wild'&&!wildOk(c)?' ⚠':'')+'</b><small>ПО '+CRS(c.cr)+' · КЗ '+c.ac+' · '+c.hp+' хитов · '+crSpd(c)+' · '+esc(c.en)+'</small>'+(op?'<div class="pkdesc">'+statBlock(c)+'</div>':'')+'</button></div>'; }).join('')||'<div class="empty">Ничего не найдено</div>'; }
+const FAM_EN=['bat','cat','frog','hawk','lizard','octopus','owl','rat','raven','spider','weasel'], FAM_CHAIN=['imp','pseudodragon','quasit','skeleton','slaad tadpole','sphinx of wonder','sprite','venomous snake'];
+function famOk(c){ const en=String(c.en||'').toLowerCase().trim(); if(FAM_EN.includes(en)||(c.type==='зверь'&&+c.cr===0)) return true; return typeof luHasFeat==='function'&&luHasFeat('Договор цепи')&&FAM_CHAIN.includes(en); }
 function bestPick(id){ const W=C.ui.wild=C.ui.wild||{forms:[],form:null};
   if(BQ.mode==='wild'){ const i=W.forms.indexOf(id); i<0?W.forms.push(id):W.forms.splice(i,1); if(W.forms.length>wildLim().known) toast('Форм больше, чем положено ('+wildLim().known+') — так можно, это лишь напоминание'); }
   else { const c=crById(id); (C.ui.pets=C.ui.pets||[]).push({id:'p'+Date.now(),cid:id,name:c.n,hp:c.hp}); toast(c.n+' — добавлен в спутники'); }
@@ -1138,17 +1178,17 @@ function wildBanner(){ const id=C.ui.wild?.form, c=id&&crById(id); if(!c) return
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).finally(start);
 </script>
-<script src="levelup.js?v=19"></script>
-<script src="rules.js?v=19"></script>
-<script src="summons.js?v=19"></script>
-<script src="edit.js?v=19"></script>
-<script src="info.js?v=19"></script>
-<script src="create.js?v=19"></script>
-<script src="ref.js?v=19"></script>
-<script src="prof.js?v=19"></script>
-<script src="abil.js?v=19"></script>
-<script src="icons.js?v=19"></script>
-<script src="dsu.js?v=19"></script>
-<script src="catalog.js?v=19"></script>
+<script src="levelup.js?v=21"></script>
+<script src="rules.js?v=21"></script>
+<script src="summons.js?v=21"></script>
+<script src="edit.js?v=21"></script>
+<script src="info.js?v=21"></script>
+<script src="create.js?v=21"></script>
+<script src="ref.js?v=21"></script>
+<script src="prof.js?v=21"></script>
+<script src="abil.js?v=21"></script>
+<script src="icons.js?v=21"></script>
+<script src="dsu.js?v=21"></script>
+<script src="catalog.js?v=21"></script>
 </body>
 </html>
