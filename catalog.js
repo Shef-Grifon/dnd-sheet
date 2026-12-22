@@ -128,8 +128,8 @@ const CATX={items:[],gear:[],byName:{},added:{items:0,gear:0},skipped:[],done:fa
       h=h.replace(/(<div class="sbab">[\s\S]*?<\/div>)/,'$1'+ext);
       if(x.tsv&&!/истинное зрение/.test(h)) h=h.replace('пасс. Восприятие','истинное зрение '+x.tsv+' фт, пасс. Восприятие');
       if(x.size&&x.size!==c.size) h=h.replace('<div class="muted">'+c.size+' ','<div class="muted">'+esc(x.size)+' ');
-      h=h.replace(/<div class="muted" style="font-size:11px">SRD 5\.2, CC-BY-4\.0<\/div>/,'<div class="muted" style="font-size:11px">Числа по next.dnd.su; особенности — кратко, полный текст по ссылке. <a href="'+url(x.p)+'" target="_blank" rel="noopener">Подробнее на dnd.su →</a></div>'); }
-    else if(c&&c.catp&&!/dnd\.su/.test(h)) h=h.replace(/<\/div>$/,'<div style="font-size:11px"><a href="'+url(c.catp)+'" target="_blank" rel="noopener">Подробнее на dnd.su →</a></div></div>'); }catch(e){} return h; };
+      h=h.replace(/<div class="muted" style="font-size:11px">SRD 5\.2, CC-BY-4\.0<\/div>/,'<div class="muted" style="font-size:11px">Числа по next.dnd.su; особенности — кратко, полный текст по ссылке. <a data-exact="1" href="'+url(x.p)+'" target="_blank" rel="noopener">Подробнее на dnd.su →</a></div>'); }
+    else if(c&&c.catp&&!/dnd\.su/.test(h)) h=h.replace(/<\/div>$/,'<div style="font-size:11px"><a data-exact="1" href="'+url(c.catp)+'" target="_blank" rel="noopener">Подробнее на dnd.su →</a></div></div>'); }catch(e){} return h; };
   /* окна бестиария и превращения ждут загрузки */
   ['openBest','wildPick','crShow'].forEach(name=>{ const f=window[name]; if(typeof f!=='function') return;
     window[name]=function(){ const a=arguments; if(BX.done) return f.apply(this,a); loadB().then(()=>f.apply(this,a)); }; });
@@ -177,13 +177,16 @@ const CATX={items:[],gear:[],byName:{},added:{items:0,gear:0},skipped:[],done:fa
       refIdxAdd(L,x.n,s+(x.wow?' · Warcraft':''),x.d,()=>refCard(x.n,s+(srcTxt(x)?' · '+srcTxt(x):''),x.d,U(x.p)),{k:(k==='gloss'||k==='gl2')?'gloss':'feat',a:(x.en?[x.en]:[]).concat(x.al?x.al.split(' '):[])}); })); } }catch(e){ console.warn('catalog r4',e); } return L; }; }
   /* список в справочнике: всё вместе с фильтрами */
   window.openOriginsRef=function(){ if(!RX.done){ loadR().then(()=>openOriginsRef()); return; }
-    const items=[]; const P=n=>typeof dsuFind==='function'?dsuFind([n]):null;
-    const push=(n,kind,cat,src,d,url,en)=>items.push({n,en:en||'',sub:cat+(src?' · '+src:''),t:{k:[kind],c:kind==='Черта'?[cat]:[],s:[src||'Player’s Handbook 2024']},h:'<p>'+esc(d)+'</p>'+(url?'<p><a href="'+url+'" target="_blank" rel="noopener">Подробнее на dnd.su →</a></p>':'')});
-    if(typeof FEATS!=='undefined') FEATS.forEach(f=>{ const n=f[0].replace(' (происхождение)',''); push(n,'Черта',/происхождение/.test(f[0])?'Черта происхождения':'Универсальная черта','',f[2],P(n)); });
-    if(typeof BOONS!=='undefined') BOONS.forEach(b=>push(b[0],'Черта','Эпический дар','',b[1],P(b[0])));
-    if(typeof STYLES!=='undefined') STYLES.forEach(s=>push(s[0],'Черта','Боевой стиль','',s[1],P(s[0])));
-    if(typeof BG!=='undefined') Object.values(BG).forEach(b=>push(b[0],'Предыстория','Предыстория','','Черта: '+b[2]+'. Инструмент: '+b[4]+'. Снаряжение: '+b[5]+'.',P(b[0])));
-    if(typeof SPEC!=='undefined') Object.values(SPEC).forEach(s=>push(s.n,'Вид','Вид','','Размер: '+(s.size||'')+'; скорость '+(s.spd||30)+' фт'+(s.dv?'; тёмное зрение '+s.dv+' фт':'')+'. '+(s.tr||[]).map(t=>t[0]).join(', ')+'.',P(s.n)));
+    const items=[]; const SEC={'Черта':'/feats/','Предыстория':'/backgrounds/','Вид':'/species/'};
+    /* адрес только из своего раздела сайта (черта «Ремесленник» ≠ предыстория «Ремесленник») */
+    const P=(n,kind,en)=>{ if(typeof dsuFind!=='function') return null; const pre=SEC[kind]||'/'; const c=[n,(kind==='Черта'?'черта ':'')+n,n+' (происхождение)',en].filter(Boolean);
+      for(const x of c){ const u=dsuFind([x]); if(u&&new URL(u).pathname.startsWith(pre)) return u; } return 'https://next.dnd.su'+pre; };
+    const push=(n,kind,cat,src,d,url,en)=>items.push({n,en:en||'',sub:cat+(src?' · '+src:''),t:{k:[kind],c:kind==='Черта'?[cat]:[],s:[src||'Player’s Handbook 2024']},h:'<p>'+esc(d)+'</p>'+(url?'<p><a href="'+url+'"'+(/dnd\.su\/[a-z]+\/[^/?#]/.test(url)?' data-exact="1"':'')+' target="_blank" rel="noopener">Подробнее на dnd.su →</a></p>':'')});
+    if(typeof FEATS!=='undefined') FEATS.forEach(f=>{ const n=f[0].replace(' (происхождение)',''); push(n,'Черта',/происхождение/.test(f[0])?'Черта происхождения':'Универсальная черта','',f[2],P(n,'Черта')); });
+    if(typeof BOONS!=='undefined') BOONS.forEach(b=>push(b[0],'Черта','Эпический дар','',b[1],P(b[0],'Черта')));
+    if(typeof STYLES!=='undefined') STYLES.forEach(s=>push(s[0],'Черта','Боевой стиль','',s[1],P(s[0],'Черта')));
+    if(typeof BG!=='undefined') Object.values(BG).forEach(b=>push(b[0],'Предыстория','Предыстория','','Черта: '+b[2]+'. Инструмент: '+b[4]+'. Снаряжение: '+b[5]+'.',P(b[0],'Предыстория')));
+    if(typeof SPEC!=='undefined') Object.values(SPEC).forEach(s=>push(s.n,'Вид','Вид','','Размер: '+(s.size||'')+'; скорость '+(s.spd||30)+' фт'+(s.dv?'; тёмное зрение '+s.dv+' фт':'')+'. '+(s.tr||[]).map(t=>t[0]).join(', ')+'.',P(s.n,'Вид')));
     ['feats','bgs','species'].forEach(k=>(RX.d[k]||[]).forEach(x=>push(x.n,KIND[k],subOf(k,x),x.wow?'World of Warcraft':x.src,x.d,U(x.p),x.en)));
     const vals=f=>[...new Set(items.flatMap(i=>i.t[f]))];
     refView({title:'🧬 Черты, предыстории, виды',filters:[{key:'k',label:'Раздел',values:vals('k')},{key:'c',label:'Категория черты',values:vals('c')},{key:'s',label:'Источник',values:vals('s')}],
@@ -203,7 +206,7 @@ const CATX={items:[],gear:[],byName:{},added:{items:0,gear:0},skipped:[],done:fa
       return {n:x.n,en:x.s+' '+x.c,sub:x.c+' · '+subSrc(x),t:{c:[x.c],s:[subSrc(x)],a:[x.app?'Есть в приложении':'Только справочно']},
         h:'<p>'+esc(x.d)+'</p><table style="width:100%;font-size:13px;border-collapse:collapse">'+rows+'</table><p class="muted" style="font-size:12px">'+st+' Источник: '+esc(subSrc(x))+'. Под каждым умением — краткий пересказ механики; полный текст по ссылке.</p><p><a href="'+U(x.p)+'" target="_blank" rel="noopener">Подробнее на dnd.su →</a></p>'}; }));
     const vals=f=>[...new Set(items.flatMap(i=>i.t[f]))];
-    if(open){ RV.q=''; } refView({title:'🛡 Классы и подклассы',filters:[{key:'c',label:'Класс',values:vals('c')},{key:'s',label:'Источник',values:vals('s')},{key:'a',label:'В приложении',values:vals('a')}],
+    if(open&&typeof RV!=='undefined'&&RV){ RV.q=''; } refView({title:'🛡 Классы и подклассы',filters:[{key:'c',label:'Класс',values:vals('c')},{key:'s',label:'Источник',values:vals('s')},{key:'a',label:'В приложении',values:vals('a')}],
       sorts:[['cls','по классу',(a,b)=>a.sub.localeCompare(b.sub,'ru')||a.n.localeCompare(b.n,'ru'),it=>it.t.c[0]],['name','по названию',(a,b)=>a.n.localeCompare(b.n,'ru'),it=>it.n[0].toUpperCase()]],items});
     if(open){ const n=String(open).split('|')[1]; RV.q=n; RV.open[n]=true; if(typeof refList2==='function') refList2(); const q=document.getElementById('rvq'); if(q) q.value=n; } };
   /* пункт меню справочника */
@@ -322,4 +325,49 @@ const CATX={items:[],gear:[],byName:{},added:{items:0,gear:0},skipped:[],done:fa
   if(typeof refScore==='function'){ const _rs=refScore; refScore=function(e,q,qs){ try{ if(e&&e.k==='spell'&&!e._nm){ e._nm=1; const x=extra(e.t,e.x&&e.x.en); if(x){ e.a=(e.a||[]).concat(x); } } }catch(er){} return _rs.apply(this,arguments); }; }
   /* списки справочника (фильтр по названию) */
   if(typeof refView==='function'){ const _rv=refView; refView=function(cfg){ try{ if(cfg&&Array.isArray(cfg.items)) cfg.items.forEach(it=>{ if(it&&!it._nm){ const x=extra(it.n,it.en); if(x){ it._nm=1; it.en=(it.en||'')+' '+x.join(' '); } } }); }catch(er){} return _rv.apply(this,arguments); }; }
+})();
+
+/* ===== Круг 11: точные ссылки «Подробнее на dnd.su» для всех записей cat/* (тип записи ↔ раздел сайта), с пометкой data-exact ===== */
+(function(){
+  const N=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[«»"'’`]/g,'').replace(/\s+/g,' ').trim();
+  const PATH=h=>{ try{ return new URL(h,'https://next.dnd.su').pathname.replace(/\/+$/,''); }catch(e){ return ''; } };
+  const FULL=p=>'https://next.dnd.su'+String(p).replace(/\/+$/,'')+'/';
+  const PFX={items:'/items/',gear:'/equipment/',best:'/bestiary/',spells:'/spells/',feats:'/feats/',bgs:'/backgrounds/',species:'/species/',gloss:'/glossary/',gl2:'/glossary/',subs:'/class/',base:'/class/'};
+  const X={map:{},all:new Set(),bad:[],n:0,ready:null}; window.CATU=X;
+  const add=(type,names,p)=>{ if(!p) return; p=String(p).replace(/\/+$/,''); X.n++; if(!p.startsWith(PFX[type])) X.bad.push(type+': '+names[0]+' → '+p); X.all.add(p); const m=X.map[type]=X.map[type]||{};
+    names.filter(Boolean).forEach(n=>{ const k=N(n); if(k&&!m[k]) m[k]=p; const k2=N(String(n).replace(/\s*\((wow|warcraft)\)\s*$/i,'').replace(/\s*\[.*?\]\s*/g,' ')); if(k2&&!m[k2]) m[k2]=p; }); };
+  const J=u=>fetch(u).then(r=>r.json()).catch(()=>null);
+  X.ready=Promise.all(['cat/items.json','cat/gear.json','cat/best.json','cat/spells.json','cat/r4.json'].map(J)).then(([it,ge,be,sp,r4])=>{
+    (it||[]).forEach(x=>add('items',[x.n,x.en],x.p)); (ge||[]).forEach(x=>add('gear',[x.n,x.en],x.p)); (be||[]).forEach(x=>add('best',[x.n,x.en],x.p));
+    Object.values(sp||{}).forEach(x=>{ const m=String(x.name||'').match(/\[([^\]]+)\]/); add('spells',[x.name,String(x.name||'').replace(/\s*\[.*$/,''),m&&m[1]],x.p); });
+    if(r4){ ['feats','bgs','species','gloss','gl2'].forEach(t=>(r4[t]||[]).forEach(x=>add(t,[x.n,x.en].concat(t==='gl2'&&x.al?[]:[]),x.p)));
+      (r4.subs||[]).forEach(x=>add('subs',[x.n,x.c+'|'+x.n],x.p)); (r4.base||[]).forEach(x=>add('base',['Класс: '+x.c],x.p));  const RU={barbarian:'Варвар',bard:'Бард',cleric:'Жрец',druid:'Друид',fighter:'Воин',monk:'Монах',paladin:'Паладин',ranger:'Следопыт',rogue:'Плут',sorcerer:'Чародей',warlock:'Колдун',wizard:'Волшебник'}; Object.keys(RU).forEach(k=>add('base',['Класс: '+RU[k]],'/class/'+k)); }
+    return X; });
+  /* порядок поиска типа по заголовку окна */
+  const ORDER=h=>{ h=String(h||''); const all=['items','gear','best','spells','feats','bgs','species','gloss','gl2','subs','base'];
+    const first=/Магические предметы/.test(h)?['items']:/Снаряжение|Инвентарь/.test(h)?['gear','items']:/Оружие|Доспехи/.test(h)?['gear']:/Бестиарий/.test(h)?['best']:/Глоссарий/.test(h)?['gloss','gl2']:/Классы и подклассы/.test(h)?['base','subs']:/Черты, предыстории/.test(h)?['feats','bgs','species']:/^Заклинани|Подкласс/.test(h)?[]:[];
+    return first; };
+  const sub=s=>{ s=String(s||''); return /^Черта|Боевой стиль|Эпический дар/.test(s)?['feats']:/^Предыстори/.test(s)?['bgs']:/^Вид/.test(s)?['species']:/^Глоссари|^Термин/.test(s)?['gloss','gl2']:/^Подкласс/.test(s)?['subs']:/^Заклинани/.test(s)?['spells']:null; };
+  const SECF={feats:['/feats/',n=>[n,'черта '+n,n+' (происхождение)']],bgs:['/backgrounds/',n=>[n]],species:['/species/',n=>[n]],items:['/items/',n=>[n]],gear:['/equipment/',n=>[n]]};
+  X.find=function(title,types){ const k=N(title); for(const t of types){ const p=X.map[t]&&X.map[t][k]; if(p) return p; }
+    /* записи приложения (не cat/*): адрес из dsu.json, но только из своего раздела сайта */
+    if(typeof dsuFind==='function') for(const t of types){ const f=SECF[t]; if(!f) continue; for(const n of f[1](String(title).trim())){ const u=dsuFind([n]); if(u){ const p=PATH(u); if(p.startsWith(f[0])) return p; } } }
+    return null; };
+  /* SRD-названия «именных» заклинаний → страница dnd.su по именному англ. названию из dsu.json */
+  const named=t=>{ try{ const m=String(t||'').match(/\[([^\]]+)\]/); let en0=m?m[1]:''; if(!en0&&typeof CAT!=='undefined'&&typeof fromLss==='function'){ const o=Object.values(CAT).map(fromLss).find(o=>o.n===String(t).trim()); en0=o&&o.en||''; } const en=en0.toLowerCase().replace(/[’`]/g,"'"); const nm=window.CAT_NAMED&&window.CAT_NAMED[en]; if(nm&&typeof DSU!=='undefined'&&DSU&&typeof dsuN==='function'){ const v=DSU['en:'+dsuN(nm[1])]||DSU[dsuN(nm[0])]; if(v&&String(v).startsWith('/spells/')) return v; } }catch(e){} return null; };
+  const head=()=>{ const h=document.querySelector('#sheet h3'); if(!h) return ['','']; const sp=h.querySelector('span'); const t=((sp?sp.firstChild?.textContent:h.firstChild?.textContent)||'').trim(); const s=sp?.querySelector('span')?.textContent||''; return [t,s,h.textContent]; };
+  X.resolve=function(a){ const d=a.closest('details'); const [ht,hs,hall]=head();
+    if(d){ const b=d.querySelector(':scope>summary b')||d.querySelector(':scope>summary'); const t=(b?.textContent||'').replace(/\s+/g,' ').trim(); return X.find(t,ORDER(hall))||(/Классы и подклассы/.test(hall)?null:null); }
+    const isSp=/\/spells\//.test(a.getAttribute('href')||''); const types=isSp?['spells']:(sub(hs)||ORDER(hall)); if(!types.length) return null; let p=X.find(ht,types); if(!p&&(isSp||/^Заклинани/.test(hs))) p=named(ht); if(!p&&/Бестиарий/.test(hall)){ const b=a.closest('#sheet')?.querySelector('.sb b, .statblock b, h4'); if(b) p=X.find(b.textContent,['best']); } return p; };
+  /* до обработчика dsu.js (тот висит на document, этот — на window, срабатывает раньше) */
+  X.mark=function(a){ if(!a||a.dataset.exact) return; const cur=PATH(a.getAttribute('href')); if(X.all.has(cur)){ a.dataset.exact='1'; return; } const p=X.resolve(a); if(p){ a.href=FULL(p); a.dataset.exact='1'; } };
+  window.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('a[href*="dnd.su"]'); if(a) X.mark(a); },true);
+  /* раскрытие записи: своя точная ссылка вместо поиска по названию */
+  if(typeof dsuFix==='function'){ const _df=dsuFix; dsuFix=function(d){ try{ if(d&&d.open&&!d.dataset.dsu){ const body=d.querySelector(':scope>div'); const sm=d.querySelector(':scope>summary'); const t=((sm?.querySelector('b')||sm)?.textContent||'').replace(/\s+/g,' ').trim();
+      let ty=ORDER(head()[2]); if(ty.includes('feats')){ const st=sm?.textContent||''; ty=/Предыстори/.test(st)?['bgs']:/Вид/.test(st)?['species']:/Черт|стиль|дар/i.test(st)?['feats']:ty; } const a0=body&&body.querySelector('a[href*="dnd.su"]'); const c0=a0&&PATH(a0.getAttribute('href'));
+      if(a0&&c0&&(X.all.has(c0)||ty.length===1&&c0.split('/').length>2)&&(!ty.length||ty.some(t=>c0.startsWith(PFX[t])))){ d.dataset.dsu='1'; a0.dataset.exact='1'; return; }
+      const p=t&&ty.length&&X.find(t,ty); if(body&&p){ d.dataset.dsu='1'; const a=a0; if(a){ a.href=FULL(p); a.dataset.exact='1'; } else body.insertAdjacentHTML('beforeend','<p><a data-exact="1" href="'+FULL(p)+'" target="_blank" rel="noopener">Подробнее на dnd.su →</a></p>'); return; }
+      if(body){ const a=body.querySelector('a[href*="dnd.su"]'); if(a&&!a.dataset.exact&&X.all.has(PATH(a.getAttribute('href')))) a.dataset.exact='1'; } } }catch(e){} return _df.apply(this,arguments); }; }
+  /* уже открытые карточки (refCard, статблок, заклинание): пометить ссылку сразу */
+  const sh=document.getElementById('sheet'); if(sh) new MutationObserver(()=>{ if(!X.n) return; sh.querySelectorAll('a[href*="dnd.su"]:not([data-exact])').forEach(a=>{ if(!a.closest('details')) X.mark(a); }); }).observe(sh,{childList:true,subtree:true});
 })();
