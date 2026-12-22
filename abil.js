@@ -311,7 +311,7 @@ const BA_TAB=[
  ['b',/Шаг феи|Шаги фей/,'«Туманный шаг» без ячейки',/Шаг феи|Шаги фей/],['b',/Мастер (двуручного|большого) оружия/,'Атака после крита или убийства в ближнем бою'],['b',/Мастер древкового оружия/,'Атака тупым концом 1к4'],
  ['r',/Невероятное уклонение/,'Половина урона от видимой атаки'],['r',/Отражение (снарядов|атак)/,'Уменьшить урон от атаки; можно отразить снаряд'],['r',/Медленное падение/,'Урон от падения −5 × уровень монаха'],
  ['r',/^Защита$|Боевой стиль: Защита|^Защита \(/,'Помеха атаке по союзнику рядом (нужен щит)'],['r',/Перехват/,'Уменьшить урон союзнику на 1к10 + БМ'],
- ['r',/^Страж|Часовой/,'Атака по существу, атакующему союзника; остановить движение'],['r',/Оборонительный дуэлянт|Защитный дуэлянт/,'+БМ к КЗ против атаки (оружие фехтовальное)'],['r',/Убийца магов/,'Атака по заклинателю рядом'],['r',/Боевой заклинатель/,'Заклинание вместо атаки по возможности'],['r',/Мастер щита/,'Щит: половина урона при спасброске Лов'],
+ ['r',/^Страж|Часовой/,'Атака по существу, атакующему союзника; остановить движение'],['r',/Оборонительный дуэлянт|Защитный дуэлянт|Парирующий дуэлянт/,'+БМ к КЗ против атаки (оружие фехтовальное)'],['r',/Убийца магов/,'Атака по заклинателю рядом'],['r',/Боевой заклинатель/,'Заклинание вместо атаки по возможности'],['r',/Мастер щита/,'Щит: половина урона при спасброске Лов'],
  ['r',/Острое словцо|Острое слово/,'Вычесть кость вдохновения из броска врага',/вдохнов/i],['r',/Ограждающая вспышка/,'Помеха атаке по вам или союзнику',/Ограждающая вспышка/],['r',/Проецированный щит|Проецируемая защита/,'Магический щит поглощает урон союзника'],
  ['r',/Восстановление (баланса|равновесия)/,'Отменить преимущество/помеху броска',/Восстановление (баланса|равновесия)/],['r',/Искривление удачи|Подчинение удачи/,'+/−1к4 к броску (2 очка)',/Очки чародейства/],['r',/Теневое уклонение/,'Помеха атаке по вам'],
  ['r',/Каменная выносливость/,'Уменьшить урон на 1к12 + Тел (Голиаф)',/Каменная выносливость/],['r',/Гром бури|Штормовой гром/,'Урон звуком атакующему (Голиаф)',/Гром бури|Штормовой гром/],
@@ -400,3 +400,75 @@ function focApply(){ const P=FOCW; if(!P||!C) return closeSheet(); const nm=P.n.
   (C.d.attunementsList||[]).forEach(a=>{ if(a.value===P.n) a.value=nm; });
   FOCW=null; save(); render(); closeSheet(); toast('Сохранено: '+esc(nm)); }
 (function(){ if(typeof addCatItem!=='function') return; const _a=addCatItem; addCatItem=function(n){ const r=_a.apply(this,arguments); try{ if(focPlusOf(n)) setTimeout(()=>focPick(n),50); }catch(e){} return r; }; })();
+
+/* ---------- круг 11, п.3–4: «Скорость» и «Настройки персонажа» — любое значение можно задать вручную (C.ui.ovr), ничего не блокируется ---------- */
+(function(){ const _ac=ac; ac=function(){ return ovr('ac',_ac.apply(this,arguments)); }; })();
+(function(){ const _s=slots; slots=function(){ const r=_s.apply(this,arguments); if(C&&C.ui&&C.ui.ovr) for(let i=1;i<=9;i++){ const k='slot.'+i; if(OVR_OFF!==k&&ovrHas(k)){ const n=Math.max(0,Math.round(+C.ui.ovr[k])); if(n) r[i]=n; else delete r[i]; } } return r; }; })();
+(function(){ const _c=carryInfo; carryInfo=function(){ const r=_c.apply(this,arguments); if(ovrHas('carry')&&OVR_OFF!=='carry'){ r.cap=+C.ui.ovr.carry; r.drag=r.cap*2; } return r; }; })();
+function ovrAuto(k,fn){ const was=OVR_OFF; OVR_OFF=k; const o=C.ui.ovr, vt=C.d.vitality; let acv; const acSw=k==='ac'&&o&&('_acPrev' in o)&&vt&&vt.ac; if(acSw){ acv=vt.ac.value; vt.ac.value=o._acPrev; } try{ CO_T=0; return fn(); }catch(e){ return ''; } finally{ OVR_OFF=was; CO_T=0; if(acSw) vt.ac.value=acv; } }
+function ovrSet(k,v){ const o=C.ui.ovr=C.ui.ovr||{}; if(v===''||v==null||isNaN(+v)){ delete o[k]; } else o[k]=+v;
+  if(k==='ac'){ const vt=C.d.vitality=C.d.vitality||{}; if(o.ac!=null){ if(!('_acPrev' in o)) o._acPrev=vt.ac?.value??null; vt.ac={...(vt.ac||{}),value:o.ac}; } else if('_acPrev' in o){ vt.ac={...(vt.ac||{}),value:o._acPrev}; if(o._acPrev==null) delete vt.ac.value; delete o._acPrev; } }
+  if(!Object.keys(o).filter(x=>x[0]!=='_').length&&!('_acPrev' in o)) delete C.ui.ovr; }
+function ovrMark(){ return '<span class="ovm" title="задано вручную">'+(typeof ic==='function'?ic('pen','11px'):'*')+'</span>'; }
+/* окно «Скорость»: всё, что её меняет, с переключателем «учитывать» */
+function spdFactors(){ const L=[]; const tog=(k,lab,act,eff)=>L.push({k,lab,act,eff}); const A=C.ui.armor, id=A?(A.id||'none'):'', a=id?ARMOR[id]:null;
+  B0spd().forEach(b=>tog(bSpdKey(b),(b.source?.label||b.source?.refId||'бонус')+(b.mode==='set'?' — базовая '+(b.value??'?')+' фт':' '+sg(+(b.value??0))+' фт'),true,b.target.replace('speed.','')==='walk'?'ходьба':b.target.replace('speed.','')));
+  tog('feat','Умения класса, которые не действуют в доспехе/со щитом (варвар, следопыт, монах)',(lvOf('barbarian')>=5||lvOf('ranger')>=6||lvOf('monk')>0)&&!!id&&id!=='none'||(lvOf('monk')>0&&shieldOn()),'');
+  tog('armor','Тяжёлый доспех без нужной Силы: −10 фт',!!(a&&a[4]==='heavy'&&a[5]&&score('str')<a[5]),'');
+  tog('carry','Перегруз по весу: не выше 5 фт',(()=>{ const was=C.ui.spdOff?.carry; try{ return carryInfo().tot>carryInfo().cap; }catch(e){ return false; } })(),'');
+  tog('cond','Состояния со скоростью 0 (схвачен, опутан, без сознания…)',typeof cndSpd0==='function'&&CND_SPD0.some(cndOn),'');
+  tog('exh','Истощение: −5 фт за уровень',(C.ui.exh||0)>0,'');
+  tog('haste','«Ускорение»: скорость ×2',typeof fxOn==='function'&&fxOn('Ускорение'),'');
+  return L; }
+function B0spd(){ return (C.d.bonuses||[]).filter(b=>!b.disabled&&String(b.target).startsWith('speed.')&&!(typeof featGone==='function'&&featGone(b))); }
+function openSpeed(){ if(!C) return; const off=C.ui.spdOff||{}; const auto=ovrAuto('speed',speed), cur=speed(), F=spdFactors();
+  openSheet('<h3>Скорость <button class="done" onclick="closeSheet()">Готово</button></h3><div class="bignum" style="margin:6px 0">'+cur+' фт'+(ovrHas('speed')?' '+ovrMark():'')+'</div>'+(ovrHas('speed')?'<div class="note">Задано вручную. Без ручного значения было бы '+auto+' фт.</div>':'')+
+   '<div class="lvl-h">Что меняет скорость — снимите галочку, чтобы не учитывать</div><div class="pick">'+F.map(f=>{ const on=!off[f.k]; return '<button class="'+(on?'on':'')+'" onclick="spdTog(\''+f.k.replace(/\\/g,'\\\\').replace(/'/g,"\\'")+'\')"><b>'+ic(on?'check':'x','14px')+' '+esc(f.lab)+'</b><small>'+(on?'учитывается':'не учитывается')+(f.act===false?' · сейчас не действует':f.act===true&&!f.k.startsWith('b:')?' · сейчас действует':'')+(f.eff?' · '+esc(f.eff):'')+'</small></button>'; }).join('')+'</div>'+
+   '<div class="lvl-h">Своё значение (ходьба), фт</div><div class="row"><input id="spdOv" class="num" type="number" inputmode="numeric" style="margin:0;flex:1" placeholder="авто: '+auto+'" value="'+(ovrHas('speed')?C.ui.ovr.speed:'')+'"><button class="btn pri" onclick="ovrSet(\'speed\',$(\'spdOv\').value);save();render();openSpeed()">Сохранить</button><button class="btn" onclick="ovrSet(\'speed\',\'\');C.ui.spdOff&&delete C.ui.spdOff;save();render();openSpeed()">'+ic('reset','14px')+' Сбросить</button></div>'+
+   '<div class="note">Ничего не запрещается: отключённые пункты просто не участвуют в расчёте. «Сбросить» убирает своё значение и возвращает все галочки.</div><button class="btn" style="width:100%;margin-top:10px" onclick="openOvr()">'+ic('gear','14px')+' Все настройки персонажа</button>'); }
+function spdTog(k){ const o=C.ui.spdOff=C.ui.spdOff||{}; if(o[k]) delete o[k]; else o[k]=1; if(!Object.keys(o).length) delete C.ui.spdOff; CO_T=0; save(); render(); const y=$('sheet').scrollTop; openSpeed(); $('sheet').scrollTop=y; }
+/* окно «Настройки персонажа» */
+function ovrDefs(){ const D=[], g=(grp,k,lab,fn,o)=>D.push(Object.assign({grp,k,lab,fn},o||{}));
+  g('Основное','ac','Класс защиты (КЗ)',()=>ac()); g('Основное','init','Инициатива',()=>init(),{sg:1}); g('Основное','speed','Скорость (ходьба), фт',()=>speed()); g('Основное','hpMax','Макс. хиты',()=>hpMax()); g('Основное','prof','Бонус владения',()=>prof(),{sg:1});
+  if(spellAb()){ g('Заклинания','sp.dc','Сл спасброска заклинаний',()=>spellDC(),{sp:'dc'}); g('Заклинания','sp.atk','Бонус атаки заклинаниями',()=>spellAtk(),{sg:1,sp:'atk'}); }
+  for(let i=1;i<=9;i++) g('Ячейки заклинаний','slot.'+i,'Ячейки '+i+' круга',()=>slots()[i]||0);
+  [['perception','Восприятие'],['investigation','Анализ'],['insight','Проницательность']].forEach(([k,l])=>g('Пассивные чувства','pass.'+k,'Пассивное '+l,()=>passV(k)));
+  g('Прочее','carry','Грузоподъёмность, фунтов',()=>carryInfo().cap);
+  AB.forEach(a=>g('Спасброски','save.'+a,AB_RU[a],()=>saveV(a),{sg:1}));
+  Object.keys(SKILLS).sort((x,y)=>SKILLS[x][0].localeCompare(SKILLS[y][0],'ru')).forEach(k=>g('Навыки','skill.'+k,SKILLS[k][0],()=>skillV(k),{sg:1}));
+  return D; }
+function ovrVal(d){ if(d.sp){ const v=C.ui.spellOv?.[d.sp]; return v==null?'':v; } return ovrHas(d.k)?C.ui.ovr[d.k]:''; }
+function ovrAutoV(d){ if(d.sp){ const ov=C.ui.spellOv||{}, was=ov[d.sp]; delete ov[d.sp]; try{ return d.fn(); } finally{ if(was!=null) ov[d.sp]=was; } } return ovrAuto(d.k,d.fn); }
+function openOvr(){ if(!C) return; const D=ovrDefs(), vt=C.d.vitality||{}; let grp='', h='';
+  D.forEach((d,i)=>{ if(d.grp!==grp){ grp=d.grp; h+='<div class="lvl-h">'+esc(grp)+'</div>'; } const v=ovrVal(d), a=ovrAutoV(d); if(d.k.startsWith('slot.')&&!a&&v==='') { h+='<div class="ovr-r hidden" data-slot="1">'; } else h+='<div class="ovr-r">';
+    h+='<span class="ovr-l">'+esc(d.lab)+(v!==''?' '+ovrMark():'')+'<small>авто: '+(d.sg?sg(a):a)+'</small></span><input class="num" id="ov'+i+'" type="number" inputmode="numeric" placeholder="'+(d.sg?sg(a):a)+'" value="'+v+'"><button class="pm" title="Сбросить" aria-label="Сбросить" onclick="$(\'ov'+i+'\').value=\'\'">'+ic('reset','16px')+'</button></div>'; });
+  const hd=String(vt['hit-die']?.value||('d'+(HIT_DIE[cls()]||8)));
+  openSheet('<h3>Настройки персонажа <button class="done" onclick="ovrSave()">Сохранить</button></h3><div class="note">Любое значение можно задать вручную — оно действует везде (шапка, бой, навыки, экспорт). Пустое поле — считается автоматически. Ручные значения помечены '+ovrMark()+'.</div>'+
+   '<div class="lvl-h">Кости хитов</div><div class="ovr-r"><span class="ovr-l">Вид кости<small>LSS: hit-die</small></span><select id="ovHd">'+['d6','d8','d10','d12'].map(x=>'<option'+(x===hd?' selected':'')+'>'+x+'</option>').join('')+'</select><span></span></div><div class="ovr-r"><span class="ovr-l">Осталось костей<small>из '+lvl()+'</small></span><input class="num" id="ovHdN" type="number" inputmode="numeric" value="'+(typeof hdLeft==='function'?hdLeft():'')+'"><span></span></div>'+
+   '<div class="ovr-r"><span class="ovr-l">Тёмное зрение, фт</span><input class="num" id="ovDv" type="number" inputmode="numeric" value="'+(+vt.darkvision?.value||0)+'"><span></span></div>'+h+
+   '<button class="btn" style="width:100%;margin-top:8px" onclick="document.querySelectorAll(\'.ovr-r.hidden\').forEach(e=>e.classList.remove(\'hidden\'));this.remove()">Показать ячейки всех кругов</button>'+
+   '<div class="grid2" style="margin-top:10px"><button class="btn" onclick="openSpeed()">Что влияет на скорость</button><button class="btn" onclick="if(confirm(\'Сбросить все ручные значения?\')){ ovrResetAll(); }">'+ic('reset','14px')+' Сбросить всё</button></div>'); window._ovrD=D; }
+function ovrSave(){ const D=window._ovrD||ovrDefs(); D.forEach((d,i)=>{ const e=$('ov'+i); if(!e) return; const v=e.value.trim(); if(d.sp){ const o=C.ui.spellOv=C.ui.spellOv||{}; if(v===''||isNaN(+v)) delete o[d.sp]; else o[d.sp]=+v; if(!Object.keys(o).length) delete C.ui.spellOv; } else ovrSet(d.k,v); });
+  const vt=C.d.vitality=C.d.vitality||{}; const hd=$('ovHd')?.value; if(hd&&hd!==String(vt['hit-die']?.value||('d'+(HIT_DIE[cls()]||8)))) vt['hit-die']={...(vt['hit-die']||{}),value:hd};
+  const n=$('ovHdN')?.value; if(n!==''&&n!=null&&+n!==(typeof hdLeft==='function'?hdLeft():null)) vt['hp-dice-current']={value:Math.max(0,+n)};
+  const dv=+($('ovDv')?.value||0); if(dv!==(+vt.darkvision?.value||0)) vt.darkvision={...(vt.darkvision||{}),value:dv};
+  CO_T=0; save(); render(); closeSheet(); toast('Настройки сохранены'); }
+function ovrResetAll(){ ovrSet('ac',''); delete C.ui.ovr; delete C.ui.spdOff; delete C.ui.spellOv; CO_T=0; save(); render(); openOvr(); }
+/* пометки ручных значений и вход в окна */
+(function(){ const _h=renderHeader; renderHeader=function(){ const r=_h.apply(this,arguments); try{ [['hAc','ac'],['hInit','init'],['hSpeed','speed'],['hHp','hpMax']].forEach(([id,k])=>{ const e=$(id); if(e) e.classList.toggle('ovmk',ovrHas(k)); });
+    const sp=$('hSpeed')?.parentElement; if(sp&&!sp.dataset.ov){ sp.dataset.ov='1'; sp.style.cursor='pointer'; sp.title='Скорость: что на неё влияет'; sp.addEventListener('click',()=>openSpeed()); } }catch(e){} return r; }; })();
+(function(){ const _rc=renderChar; renderChar=function(){ const r=_rc.apply(this,arguments); try{ const t=$('tab-char'); if(t&&!t.querySelector('.ovrbtn')){ const g=t.querySelector('.grid2'); const html='<button class="btn ovrbtn" style="width:100%;margin-top:8px" onclick="openOvr()">'+ic('gear','16px')+' Настройки персонажа: КЗ, скорость, хиты и другие значения вручную</button>'; if(g) g.insertAdjacentHTML('afterend',html); else t.insertAdjacentHTML('afterbegin',html); } }catch(e){} return r; }; })();
+(function(){ const _oa=openAvatar; openAvatar=function(){ const r=_oa.apply(this,arguments); try{ const b=$('sheetBody'); if(b&&!b.querySelector('.ovrbtn')) b.insertAdjacentHTML('beforeend','<button class="btn ovrbtn" style="width:100%;margin-top:12px" onclick="openOvr()">'+ic('gear','16px')+' Настройки персонажа</button>'); }catch(e){} return r; }; })();
+(function(){ const _rs=renderSkills; renderSkills=function(){ const r=_rs.apply(this,arguments); try{ if(C.ui.ovr) document.querySelectorAll('#tab-skills .skill').forEach(el=>{ const nm=el.querySelector('span')?.textContent.trim(); const k=Object.keys(SKILLS).find(x=>nm&&nm.startsWith(SKILLS[x][0])); if(k&&ovrHas('skill.'+k)) el.querySelector('b')?.classList.add('ovmk'); }); }catch(e){} return r; }; })();
+/* круг 12, п.A: сокращения КЗ, Сл, ПО в тексте — нажимаемые, с расшифровкой */
+const ABBR_TXT={'КЗ':'Класс защиты (КЗ) — насколько трудно по вам попасть. Атака попадает, если её итог не меньше КЗ цели.','Сл':'Сложность (Сл) — число, которое нужно набрать на проверке или спасброске (к20 + модификаторы), чтобы преуспеть.','ПО':'Показатель опасности (ПО) — сила существа. Группа из четырёх персонажей такого уровня обычно справляется с ним.'};
+const ABBR_RX=/(^|[^А-Яа-яёЁA-Za-z])(КЗ|Сл|ПО)(?![А-Яа-яёЁA-Za-z])/;
+function abbrSweep(root){ if(!root||root.nodeType!==1) return; const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>ABBR_RX.test(n.nodeValue)&&!n.parentElement?.closest('textarea,input,select,option,title,script,style,svg,button,a,[onclick],[contenteditable],.abbr,.noic,nav,header')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
+  const L=[]; while(tw.nextNode()) L.push(tw.currentNode);
+  L.forEach(t=>{ const parts=t.nodeValue.split(new RegExp(ABBR_RX.source,'g')); if(parts.length<2) return; const f=document.createDocumentFragment();
+    for(let i=0;i<parts.length;i++){ const p=parts[i]; if(i%3===2){ const s=document.createElement('span'); s.className='abbr'; s.textContent=p; s.setAttribute('role','button'); s.title=ABBR_TXT[p]; f.appendChild(s); } else if(p) f.appendChild(document.createTextNode(p)); }
+    t.parentNode.replaceChild(f,t); }); }
+document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('.abbr'); if(!a) return; e.stopPropagation(); e.preventDefault(); toast('<b>'+a.textContent+'</b>'+ABBR_TXT[a.textContent]); },true);
+(function(){ let q=new Set(), tm=0; const run=()=>{ tm=0; const s=q; q=new Set(); s.forEach(n=>{ if(n.isConnected) abbrSweep(n); }); };
+  new MutationObserver(ms=>{ for(const m of ms) m.addedNodes.forEach(n=>{ const el=n.nodeType===1?n:n.parentElement; if(el&&!el.closest('.abbr')) q.add(el); }); if(q.size&&!tm) tm=setTimeout(run,30); }).observe(document.body,{childList:true,subtree:true});
+  abbrSweep(document.body); })();

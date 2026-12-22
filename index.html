@@ -427,6 +427,21 @@ main{padding-bottom:72px}
 /* F14-6 (круг 7): у кнопок во всю ширину текст не уходит под плавающую кнопку заметок (52 px + отступ 14 px) */
 main .btn[style*="width:100%"]{padding-left:58px;padding-right:58px}
 main .addbtn.big{padding-left:58px;padding-right:58px}main .blk>.head{padding-right:58px}
+/* круг 11, п.2: плитки Сл/атака/характеристика — содержимое по центру, числа на одной линии */
+.bigt .tile2,.spellhead .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0}
+.bigt .tile2 b,.spellhead .tile b{line-height:1.2}
+.bigt .tile2 small,.spellhead .tile small{display:flex;align-items:center;justify-content:center;min-height:2.4em;line-height:1.2;text-align:center}
+.spellhead .tile em{line-height:1.2;margin-top:0}
+/* круг 11, п.4: пометка ручного значения и строки окна «Настройки персонажа» */
+.ovmk::after{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-left:3px;vertical-align:top}
+.ovm{color:var(--accent);display:inline-flex;vertical-align:middle}
+.ovr-r{display:grid;grid-template-columns:minmax(0,1fr) 84px 40px;gap:6px;align-items:center;padding:5px 0;border-top:1px solid var(--line)}
+.ovr-r.hidden{display:none}
+.ovr-r .ovr-l{min-width:0}.ovr-r .ovr-l small{display:block;color:var(--muted);font-size:11px}
+.ovr-r input.num,.ovr-r select{margin:0;width:100%;box-sizing:border-box}
+.ovr-r .pm{display:grid;place-items:center;padding:0}
+.abbr{text-decoration:underline dotted;text-underline-offset:2px;cursor:help}
+.dsurow{margin:10px 0 2px}.dsurow .dsulink{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:6px 12px;text-decoration:none}
 </style>
 </head>
 <body>
@@ -437,7 +452,7 @@ main .addbtn.big{padding-left:58px;padding-right:58px}main .blk>.head{padding-ri
   <p>Загрузите JSON-файл персонажа из Long Story Short или создайте нового. Всё хранится только на этом устройстве.</p>
   <label class="btn pri">Загрузить JSON из LSS<input type="file" accept=".json,application/json" multiple class="hidden" onchange="importFiles(this.files)"></label>
   <button class="btn" onclick="newChar()">Создать нового персонажа</button>
-  <p style="font-size:12px">Заклинания: SRD 5.2 (CC-BY-4.0), русский перевод — Long Story Short; дополнения из Книги игрока 2024 — кратко, своими словами.</p>
+  <p style="font-size:12px">Заклинания: SRD 5.2 (CC-BY-4.0), русский перевод — Long Story Short; дополнения из Книги игрока 2024 — кратко, своими словами.<br><span class="attr">Содержит материалы System Reference Document 5.2.1 © Wizards of the Coast LLC, CC BY 4.0 (dndbeyond.com/srd). Русский перевод SRD — Long Story Short и OmnisGM (rules.omnisgm.com), CC BY 4.0.</span></p>
   <button class="btn hidden" id="demoBtn" onclick="loadDemos()">Загрузить примеры из папки</button>
 </section>
 
@@ -504,7 +519,7 @@ const SP={
  '8e4c':{n:'Огненный снаряд',en:'Fire Bolt',l:0,t:'Действие',r:'120 фт',d:'мгновенно',kind:'atk',dmg:'1d10',dt:'огонь',scale:true,txt:'Дальнобойная атака заклинанием. Урон растёт на 5, 11 и 17 уровнях.'},
  '90ec':{n:'Свет',en:'Light',l:0,t:'Действие',r:'касание',d:'1 час',kind:'util',eff:'свет',txt:'Предмет светит ярко на 20 фт и тускло ещё на 20 фт.'},
  '8b3c':{n:'Громовая волна',en:'Thunderwave',l:1,t:'Действие',r:'куб 15 фт',d:'мгновенно',kind:'save',save:'con',dmg:'2d8',dt:'гром',up:'1d8',txt:'Провал: урон и отталкивание на 10 фт; успех: половина урона.'},
- '8d42':{n:'Магический доспех',en:'Mage Armor',l:1,t:'Действие',r:'касание',d:'8 часов',kind:'util',eff:'КЗ 13+Лов',txt:'Базовый КЗ цели без брони становится 13 + модификатор Ловкости.'},
+ '8d42':{n:'Магический доспех',en:'Mage Armor',l:1,t:'Действие',r:'касание',d:'8 часов',kind:'util',eff:'КЗ 13 + модификатор Ловкости',txt:'Базовый КЗ цели без брони становится 13 + модификатор Ловкости.'},
  '8d5e':{n:'Масло',en:'Grease',l:1,t:'Действие',r:'60 фт',d:'1 минута',kind:'save',save:'dex',eff:'ничком',txt:'Квадрат 10 фт — труднопроходимая местность; провал спасброска Ловкости — Опрокинут.'},
  '91cc':{n:'Сон',en:'Sleep',l:1,t:'Действие',r:'60 фт',d:'до 1 минуты',c:1,kind:'save',save:'wis',eff:'усыпление',txt:'Провал — Недееспособен, второй провал — Без сознания. Существа без потребности во сне не подвержены.'},
  '92dd':{n:'Хроматический шар',en:'Chromatic Orb',l:1,t:'Действие',r:'90 фт',d:'мгновенно',kind:'atk',dmg:'3d8',dt:'на выбор',up:'1d8',txt:'Гром, кислота, молния, огонь, холод или яд. Дубль на костях — шар перескакивает на другую цель.'},
@@ -525,7 +540,7 @@ function cndSpd0(){ return C?CND_SPD0.filter(cndOn):[]; }
 function cndAtk(){ const dis=[], adv=[]; if(!C) return {dis,adv}; ['Ослеплённый','Отравленный','Опутанный','Опрокинутый'].forEach(n=>{ if(fxOn(n)) dis.push(n); }); if(fxOn('Испуганный')) dis.push('Испуганный (пока виден источник)'); if(fxOn('Схваченный')) dis.push('Схваченный (по целям, кроме схватившего)'); if(fxOn('Невидимый')) adv.push('Невидимый'); return {dis,adv}; }
 function cndAtkTag(){ const {dis,adv}=cndAtk(); if(dis.length&&adv.length) return ' <small style="color:var(--muted)" title="Преимущество: '+esc(adv.join(', '))+'; помеха: '+esc(dis.join(', '))+' — взаимно гасятся">обычный бросок</small>'; if(dis.length) return ' <small style="color:var(--dmg)" title="'+esc(dis.join(', '))+'">помеха</small>'; if(adv.length) return ' <small style="color:var(--accent)" title="'+esc(adv.join(', '))+'">преимущество</small>'; return ''; }
 function cndSaveTag(a){ if(!C) return ''; if(a==='str'||a==='dex'){ const f=CND_FAIL_SD.filter(cndOn); if(f.length) return ' <small style="color:var(--dmg)" title="'+esc(f.join(', '))+'">авто-провал</small>'; } if(a==='dex'&&fxOn('Опутанный')) return ' <small style="color:var(--dmg)" title="Опутанный">помеха</small>'; return ''; }
-const BUFFS=[['Концентрация','При уроне — спасбросок Тел, Сл 10 или половина урона'],['Магический доспех','КЗ 13 + Ловкость без брони · 8 часов'],['Благословение','+1d4 к атакам и спасброскам'],['Ярость','+урон, сопротивление дробящему, колющему, рубящему'],['Ускорение','+2 КЗ, двойная скорость, доп. действие'],['Щит веры','+2 КЗ · концентрация, до 10 минут'],['Зелье силы холмового великана','Сила 21 на 1 час'],['Зелье силы ледяного великана','Сила 23 на 1 час'],['Зелье силы каменного великана','Сила 23 на 1 час'],['Зелье силы огненного великана','Сила 25 на 1 час'],['Зелье силы облачного великана','Сила 27 на 1 час'],['Зелье силы штормового великана','Сила 29 на 1 час']];
+const BUFFS=[['Концентрация','При уроне — спасбросок Тел, Сл 10 или половина урона'],['Магический доспех','КЗ 13 + Ловкость без брони · 8 часов'],['Благословение','Добавляйте 1к4 к броскам атаки и спасброскам'],['Ярость','+урон, сопротивление дробящему, колющему, рубящему'],['Ускорение','+2 к КЗ, скорость удвоена, одно дополнительное действие (Атака одним оружием, Рывок, Отход, Засада или Использование)'],['Щит веры','+2 КЗ · концентрация, до 10 минут'],['Зелье силы холмового великана','Сила 21 на 1 час'],['Зелье силы ледяного великана','Сила 23 на 1 час'],['Зелье силы каменного великана','Сила 23 на 1 час'],['Зелье силы огненного великана','Сила 25 на 1 час'],['Зелье силы облачного великана','Сила 27 на 1 час'],['Зелье силы штормового великана','Сила 29 на 1 час']];
 const GLOSS={'proficiency-bonus':['Бонус владения','Добавляется к броскам, где у вас есть владение. +2 на 1–4 уровнях, +3 на 5–8 и т. д.'],'long-rest':['Долгий отдых','8 часов. Восстанавливает все хиты, ячейки, все Кости хитов и большинство способностей; уровень Истощения −1.'],'short-rest':['Короткий отдых','1 час. Можно потратить Кости хитов на лечение; восстанавливает часть способностей.'],'d20-test':['Тест к20','Бросок атаки, спасбросок или проверка характеристики.'],'advantage':['Преимущество','Бросьте два к20 и возьмите больший.'],'disadvantage':['Помеха','Бросьте два к20 и возьмите меньший.'],'attack-roll':['Бросок атаки','к20 + модификатор + бонус владения против КЗ цели.'],'incapacitated':['Недееспособный','Не может совершать действия, бонусные действия и реакции.'],'heroic-inspiration':['Героическое вдохновение','Позволяет перебросить один к20.'],'initiative':['Инициатива','Проверка Ловкости в начале боя, задаёт порядок ходов.']};
 const COIN={cp:['мм',1],sp:['см',10],ep:['эм',50],gp:['зм',100],pp:['пм',1000]};
 const COIN_ORDER=['cp','sp','ep','gp','pp'];
@@ -567,8 +582,14 @@ const lvl=()=>+(C.d.info?.level?.value||1);
 const mcSum=()=>(C.ui?.mc||[]).reduce((a,m)=>a+(+m.L||0),0);
 const clsLvl=()=>Math.max(1,lvl()-mcSum());
 function lvOf(k){ if(!C) return 0; if(cls()===k) return clsLvl(); return +((C.ui?.mc||[]).find(m=>m.k===k)?.L||0); } /* F7-3: уровень конкретного класса */
-const prof=()=>+(C.d.proficiency||Math.ceil(lvl()/4)+1)+(typeof mixPB==='function'?mixPB():0);
-const B=()=>(C.d.bonuses||[]).filter(b=>!b.disabled&&!featGone(b));
+/* круг 11, п.4: ручные значения (C.ui.ovr) — действуют везде; OVR_OFF — ключ, для которого считается автозначение */
+let OVR_OFF=null;
+function ovr(k,v){ const o=C&&C.ui&&C.ui.ovr; if(!o||OVR_OFF===k||o[k]===''||o[k]==null) return v; const n=+o[k]; return isNaN(n)?v:n; }
+function ovrHas(k){ const o=C&&C.ui&&C.ui.ovr; return !!o&&o[k]!==''&&o[k]!=null&&!isNaN(+o[k]); }
+function spdOn(k){ return !(C&&C.ui&&C.ui.spdOff&&C.ui.spdOff[k]); }
+const prof=()=>ovr('prof',+(C.d.proficiency||Math.ceil(lvl()/4)+1)+(typeof mixPB==='function'?mixPB():0));
+const bSpdKey=b=>'b:'+(b.source?.refId||b.source?.label||'?')+'|'+b.target+'|'+b.mode;
+const B=()=>(C.d.bonuses||[]).filter(b=>!b.disabled&&!featGone(b)&&!(C.ui?.spdOff&&String(b.target).startsWith('speed.')&&C.ui.spdOff[bSpdKey(b)]));
 /* F1-8: бонус черты (source.kind='feat', создан приложением) действует, только пока черта есть в тексте листа */
 function featGone(b){ if(b.source?.kind!=='feat'||typeof luHasFeat!=='function') return false; const n=b.source.label; if(!n) return false; return !luHasFeat(n); }
 function score(a){ let s=+(C.d.stats?.[a]?.score||10); const bs=B().filter(b=>b.target==='stat.'+a+'.score'); bs.forEach(b=>{ if(b.mode==='add') s+=+(b.value??evalX(b.expr)); }); bs.forEach(b=>{ if(b.mode==='set') s=Math.max(s,+b.value||0); }); return Math.max(s,itemSet(a)); }
@@ -603,11 +624,11 @@ const bracers=()=>attItems(/наручи защиты/i).length&&!(typeof wornAr
 const FOCI=[[/жезл хранителя договора/i,['warlock'],1],[/амулет (благочестив|набожн)/i,['cleric','paladin'],1],[/(тайный|магический) гримуар/i,['wizard'],1],[/лунный серп/i,['druid','ranger'],1],[/палочка боевого мага/i,null,0]];
 function focusB(kind){ let best=0, why=''; (C.d.attunementsList||[]).forEach(a=>{ if(!a.value||!a.checked) return; const f=FOCI.find(x=>x[0].test(a.value)); if(!f) return; if(f[1]&&!f[1].includes(cls())) return; if(kind==='dc'&&!f[2]) return; const n=+(String(a.value).match(/\+\s*(\d)/)||[0,1])[1]; if(n>best){ best=n; why=a.value; } }); return kind==='why'?why:best; }
 const exhP=()=>2*(C.ui?.exh||0); // истощение 2024: −2 × уровень к каждому к20
-const saveV=a=>mod(a)+(saveP(a)?prof():0)+bsum('save.'+a)+protItems()+luckStone()+(typeof mixSave==='function'?mixSave():0)-exhP();
+const saveV=a=>ovr('save.'+a,mod(a)+(saveP(a)?prof():0)+bsum('save.'+a)+protItems()+luckStone()+(typeof mixSave==='function'?mixSave():0)-exhP());
 const skillP=k=>profLv('prof.skill.'+k,C.d.skills?.[k]?.isProf);
 const jack=()=>lvOf('bard')>=2?Math.floor(prof()/2):0; // Мастер на все руки
-const skillV=k=>mod(SKILLS[k][1])+(skillP(k)?skillP(k)*prof():jack())+bsum('skill.'+k)+luckStone()+(typeof mixSkill==='function'?mixSkill(k):0)-exhP();
-const init=()=>mod('dex')+bsum('initiative')+luckStone()-exhP(); // Мастер на все руки (2024) — только к проверкам навыков, инициатива без навыка
+const skillV=k=>ovr('skill.'+k,mod(SKILLS[k][1])+(skillP(k)?skillP(k)*prof():jack())+bsum('skill.'+k)+luckStone()+(typeof mixSkill==='function'?mixSkill(k):0)-exhP());
+const init=()=>ovr('init',mod('dex')+bsum('initiative')+luckStone()-exhP()); // Мастер на все руки (2024) — только к проверкам навыков, инициатива без навыка
 const ARMOR={none:['Без доспеха',10,'dex',0],padded:['Стёганый доспех',11,'dex',1,'light'],leather:['Кожаный доспех',11,'dex',0,'light'],studded:['Проклёпанный кожаный доспех',12,'dex',0,'light'],hide:['Шкурный доспех',12,'dex2',0,'medium'],chainshirt:['Кольчужная рубаха',13,'dex2',0,'medium'],scale:['Чешуйчатый доспех',14,'dex2',1,'medium'],breastplate:['Кираса',14,'dex2',0,'medium'],halfplate:['Полулаты',15,'dex2',1,'medium'],ring:['Колечный доспех',14,'',1,'heavy'],chain:['Кольчужный доспех',16,'',1,'heavy',13],splint:['Пластинчатый доспех',17,'',1,'heavy',15],plate:['Латный доспех',18,'',1,'heavy',15]};
 const medMax=()=>typeof luHasFeat==='function'&&luHasFeat('Мастер средних доспехов')?3:2;
 const acNoShieldUnarm=()=>cls()==='monk'||(typeof luSubKey==='function'&&luSubKey()==='dance'); // у монаха и коллегии танца защита без доспехов не работает со щитом
@@ -655,15 +676,15 @@ function spdSpecies(){ const o=B().find(b=>b.target==='speed.walk'&&b.mode==='se
 const MONK_SPD=L=>L>=18?30:L>=14?25:L>=10?20:L>=6?15:L>=2?10:0;
 function speedAdj(){ const A=C.ui.armor, id=A?(A.id||'none'):'', a=id?ARMOR[id]:null, heavy=!!a&&a[4]==='heavy', armored=!!id&&id!=='none', sh=shieldOn(), L=clsLvl(), k=cls(), r={d:0,why:[]};
   const base=bset('speed.walk')??+(C.d.vitality?.speed?.value||30), org=spdSpecies(), baked=Math.max(0,base-(+org||30));
-  const off=(n,t)=>{ n=Math.min(n,baked); if(n>0){ r.d-=n; r.why.push(t); } };
+  const off=(n,t)=>{ if(!spdOn('feat')) return; n=Math.min(n,baked); if(n>0){ r.d-=n; r.why.push(t); } };
   if(lvOf('barbarian')>=5&&heavy) off(10,'Быстрое передвижение варвара не действует в тяжёлом доспехе');
   if(lvOf('ranger')>=6&&heavy) off(10,'Скиталец следопыта не действует в тяжёлом доспехе');
   if(lvOf('monk')&&(armored||sh)) off(MONK_SPD(lvOf('monk')),'Передвижение без доспехов монаха не действует в доспехе или со щитом');
-  if(heavy&&a[5]&&score('str')<a[5]){ r.d-=10; r.why.push(a[0]+': нужна Сила '+a[5]+' — скорость −10 фт'); }
-  if(typeof carryOver==='function'&&carryOver()) r.why.push('Перегруз: вес больше грузоподъёмности — скорость не выше 5 фт');
+  if(heavy&&a[5]&&score('str')<a[5]&&spdOn('armor')){ r.d-=10; r.why.push(a[0]+': нужна Сила '+a[5]+' — скорость −10 фт'); }
+  if(spdOn('carry')&&typeof carryOver==='function'&&carryOver()) r.why.push('Перегруз: вес больше грузоподъёмности — скорость не выше 5 фт');
   return r; }
-const speed=()=>{ if(typeof cndSpd0==='function'&&cndSpd0().length) return 0; const v=Math.max(0,((bset('speed.walk')??+(C.d.vitality?.speed?.value||30))+speedAdj().d)*(fxOn('Ускорение')?2:1)-5*(C.ui?.exh||0)); return typeof carryOver==='function'&&carryOver()?Math.min(v,5):v; };
-const hpMax=()=>+(C.d.vitality?.['hp-max']?.value||0)+bsum('hp.max');
+const speed=()=>ovr('speed',(()=>{ if(spdOn('cond')&&typeof cndSpd0==='function'&&cndSpd0().length) return 0; const v=Math.max(0,((bset('speed.walk')??+(C.d.vitality?.speed?.value||30))+speedAdj().d)*(fxOn('Ускорение')&&spdOn('haste')?2:1)-(spdOn('exh')?5*(C.ui?.exh||0):0)); return spdOn('carry')&&typeof carryOver==='function'&&carryOver()?Math.min(v,5):v; })());
+const hpMax=()=>ovr('hpMax',+(C.d.vitality?.['hp-max']?.value||0)+bsum('hp.max'));
 function hp(){ const v=C.d.vitality?.['hp-current']?.value; return v==null||v===''?hpMax():+v; }
 const cls=()=>C.d.info?.charClass?.id||'';
 const spellAb=()=>C.d.spellsInfo?.base?.code||({wizard:'int',cleric:'wis',druid:'wis',ranger:'wis',paladin:'cha',bard:'cha',sorcerer:'cha',warlock:'cha'})[cls()]||'';
@@ -708,7 +729,7 @@ function renderHeader(){
   $('hSub').textContent=[d.info?.race?.value,[d.info?.charClass?.value,d.info?.charSubclass?.value].filter(Boolean).join(' · ')].filter(Boolean).join(' — ');
   const L=lvl(), xp=+(d.info?.experience?.value||0), nx=XP[L]||XP[19], pv=XP[L-1]||0;
   $('hLvl').textContent=L+' уровень'; $('hXp').textContent=xp+' / '+nx; $('hXpFill').style.width=Math.min(100,Math.max(0,(xp-pv)/(nx-pv)*100))+'%';
-  $('hAc').textContent=ac(); const shOn=C.ui.armor?!!C.ui.armor.shield:!!C.d.vitality?.shield?.value; const shE=$('hShield'); if(shE){ shE.classList.toggle('shon',shOn); shE.title='Класс защиты'+(shOn?' · щит надет':' · без щита'); } $('hInit').textContent=sg(init()); $('hSpeed').textContent=speed(); { const ov=typeof carryOver==='function'&&carryOver(), hs=$('hSpeed'); const c0=typeof cndSpd0==='function'?cndSpd0():[]; hs.style.color=(ov||c0.length)?'var(--dmg)':''; hs.title=c0.length?'Скорость 0: '+c0.join(', '):ov?'Перегружен: скорость не выше 5 фт':''; const lb=hs.parentElement?.querySelector('small,.lbl,span:not(#hSpeed)'); if(lb){ if(ov||c0.length){ if(!lb.dataset.t) lb.dataset.t=lb.textContent; lb.textContent=c0.length?c0[0].toLowerCase():'перегружен'; } else if(lb.dataset.t){ lb.textContent=lb.dataset.t; delete lb.dataset.t; } } } { const wf=C.ui.wild?.form&&typeof crById==='function'&&crById(C.ui.wild.form); if(wf){ const moon=typeof luSubKey==='function'&&luSubKey()==='moon'; $('hAc').textContent=moon?Math.max(wf.ac,13+mod('wis')):wf.ac; $('hSpeed').textContent=wf.spd?.walk??speed(); } }
+  $('hAc').textContent=ac(); const shOn=C.ui.armor?!!C.ui.armor.shield:!!C.d.vitality?.shield?.value; const shE=$('hShield'); if(shE){ shE.classList.toggle('shon',shOn); shE.title='Класс защиты'+(shOn?' · щит надет':' · без щита'); } $('hInit').textContent=sg(init()); $('hSpeed').textContent=speed(); { const ov=spdOn('carry')&&!ovrHas('speed')&&typeof carryOver==='function'&&carryOver(), hs=$('hSpeed'); const c0=spdOn('cond')&&!ovrHas('speed')&&typeof cndSpd0==='function'?cndSpd0():[]; hs.style.color=(ov||c0.length)?'var(--dmg)':''; hs.title=c0.length?'Скорость 0: '+c0.join(', '):ov?'Перегружен: скорость не выше 5 фт':''; const lb=hs.parentElement?.querySelector('small,.lbl,span:not(#hSpeed)'); if(lb){ if(ov||c0.length){ if(!lb.dataset.t) lb.dataset.t=lb.textContent; lb.textContent=c0.length?c0[0].toLowerCase():'перегружен'; } else if(lb.dataset.t){ lb.textContent=lb.dataset.t; delete lb.dataset.t; } } } { const wf=C.ui.wild?.form&&typeof crById==='function'&&crById(C.ui.wild.form); if(wf){ const moon=typeof luSubKey==='function'&&luSubKey()==='moon'; $('hAc').textContent=moon?Math.max(wf.ac,13+mod('wis')):wf.ac; $('hSpeed').textContent=wf.spd?.walk??speed(); } }
   const h=hp(), t=+(d.vitality?.['hp-temp']?.value||0);
   $('hHp').textContent=h+'/'+hpMax(); $('hTemp').textContent=t?'+'+t:''; $('hpBox').classList.toggle('zero',h===0);
   const ib=$('hInsp'); if(ib){ ib.classList.toggle('on',!!d.inspiration); ib.title='Героическое вдохновение: '+(d.inspiration?'есть':'нет'); }
@@ -849,7 +870,7 @@ function renderFight(){
 const fxTag=(t,c)=>'<small class="fxtag" style="display:block;font-size:9px;line-height:1.1;color:var('+(c||'--accent')+')">'+t+'</small>';
 function fxAtk(){ return (fxOn('Благословение')?fxTag('+1к4'):'')+(typeof cndAtkTag==='function'?cndAtkTag():(fxOn('Отравленный')?fxTag('помеха','--dmg'):'')); }
 const fxSave=a=>(fxOn('Благословение')?' <small style="color:var(--accent)">+1к4</small>':'')+(a&&typeof cndSaveTag==='function'?cndSaveTag(a):'');
-const passV=k=>10+skillV(k)-(skDis(k)?5:0); // пассивная проверка: помеха −5
+const passV=k=>ovr('pass.'+k,10+skillV(k)-(skDis(k)?5:0)); // пассивная проверка: помеха −5
 function skDis(k){ const cd=['Отравленный','Испуганный'].filter(fxOn); if(cd.length) return ' <small style="color:var(--dmg)" title="'+cd.join(', ')+(cd.includes('Испуганный')?' (Испуганный — пока виден источник страха)':'')+'">помеха</small>'; const id=wornArmor(), a=id&&ARMOR[id]; if(!a) return ''; const noP=a[4]&&!hasProf('armor-'+a[4]); if((k==='stealth'&&a[3])||(noP&&/str|dex/.test(SKILLS[k][1]))) return ' <small style="color:var(--dmg)" title="'+esc(a[0])+(noP?' без владения':'')+'">помеха</small>'; return ''; }
 function renderSkills(){
   const view=localStorage.getItem('dnd.skillView')||'groups';
@@ -968,8 +989,8 @@ function renderItems(){
   $('tab-items').innerHTML=h;
 }
 function money(cp){ const g=Math.floor(cp/100), r=cp%100; return (g?g+' зм':'')+(r>=10?' '+Math.floor(r/10)+' см':'')+(r%10?' '+r%10+' мм':'')||'0 зм'; }
-const ITEMS={'Зелья':[['Зелье лечения','2d4+2 хитов, бонусное действие (обычное)',50],['Зелье большого лечения','4d4+4 хитов (необычное)',200],['Зелье отличного лечения','8d4+8 хитов (редкое)',2000],['Зелье превосходного лечения','10d4+20 хитов (очень редкое)',20000],['Зелье невидимости','Невидимость 1 час, прерывается атакой или заклинанием',2000],['Зелье полёта','Скорость полёта = скорости ходьбы, 1 час',20000],['Зелье скорости','Эффект «Ускорения» 1 минута',20000],['Зелье силы холмового великана','Сила 21 на 1 час (необычное)',200],['Зелье силы ледяного великана','Сила 23 на 1 час (редкое)',2000],['Зелье силы каменного великана','Сила 23 на 1 час (редкое)',2000],['Зелье силы огненного великана','Сила 25 на 1 час (редкое)',2000],['Зелье силы облачного великана','Сила 27 на 1 час (очень редкое)',20000],['Зелье силы штормового великана','Сила 29 на 1 час (легендарное)',200000],['Зелье сопротивления','Сопротивление одному виду урона, 1 час',200],['Зелье героизма','10 временных хитов и «Благословение», 1 час',2000],['Зелье водного дыхания','Дышать под водой 24 часа',200],['Зелье лазания','Скорость лазания, преимущество на Атлетику при лазании, 1 час',50],['Зелье яда','Выглядит как лечение; урон ядом и Отравлен',200],['Противоядие','Преимущество на спасброски от яда 1 час',50]],
- 'Алхимия и расходники':[['Алхимический огонь','Бросок: 1d4 урона огнём каждый ход, пока не потушат',50],['Кислота (флакон)','Бросок: 2d6 урона кислотой',25],['Святая вода (флакон)','Бросок: 2d8 излучением по нежити и исчадиям',25],['Масло (флакон)','Горит 2 раунда, 5 урона огнём',0.1],['Лечебный набор','10 использований: стабилизировать без проверки',5],['Рацион (1 день)','Еда на день',0.5],['Факел','Свет 20 фт, 1 час',0.01],['Свеча','Свет 5 фт, 1 час',0.01],['Шарики (мешочек)','Площадь 10 фт: спасбросок Лов или упасть',1],['Шипы (мешочек)','Площадь 5 фт: колющий урон и замедление',1],['Кремень и огниво','Разжечь огонь',0.5]],
+const ITEMS={'Зелья':[['Зелье лечения','2к4+2 хитов, бонусное действие (обычное)',50],['Зелье большого лечения','4к4+4 хитов (необычное)',200],['Зелье отличного лечения','8к4+8 хитов (редкое)',2000],['Зелье превосходного лечения','10к4+20 хитов (очень редкое)',20000],['Зелье невидимости','Невидимость 1 час, прерывается атакой или заклинанием',2000],['Зелье полёта','Скорость полёта = скорости ходьбы, 1 час',20000],['Зелье скорости','Эффект «Ускорения» 1 минута',20000],['Зелье силы холмового великана','Сила 21 на 1 час (необычное)',200],['Зелье силы ледяного великана','Сила 23 на 1 час (редкое)',2000],['Зелье силы каменного великана','Сила 23 на 1 час (редкое)',2000],['Зелье силы огненного великана','Сила 25 на 1 час (редкое)',2000],['Зелье силы облачного великана','Сила 27 на 1 час (очень редкое)',20000],['Зелье силы штормового великана','Сила 29 на 1 час (легендарное)',200000],['Зелье сопротивления','Сопротивление одному виду урона, 1 час',200],['Зелье героизма','10 временных хитов и «Благословение», 1 час',2000],['Зелье водного дыхания','Дышать под водой 24 часа',200],['Зелье лазания','Скорость лазания, преимущество на Атлетику при лазании, 1 час',50],['Зелье яда','Выглядит как лечение; урон ядом и Отравлен',200],['Противоядие','Преимущество на спасброски от яда 1 час',50]],
+ 'Алхимия и расходники':[['Алхимический огонь','Бросок: 1к4 урона огнём каждый ход, пока не потушат',50],['Кислота (флакон)','Бросок: 2к6 урона кислотой',25],['Святая вода (флакон)','Бросок: 2к8 излучением по нежити и исчадиям',25],['Масло (флакон)','Горит 2 раунда, 5 урона огнём',0.1],['Лечебный набор','10 использований: стабилизировать без проверки',5],['Рацион (1 день)','Еда на день',0.5],['Факел','Свет 20 фт, 1 час',0.01],['Свеча','Свет 5 фт, 1 час',0.01],['Шарики (мешочек)','Площадь 10 фт: спасбросок Лов или упасть',1],['Шипы (мешочек)','Площадь 5 фт: колющий урон и замедление',1],['Кремень и огниво','Разжечь огонь',0.5]],
  'Боеприпасы':[['Стрелы (20 шт.)','Для лука',1],['Арбалетные болты (20 шт.)','Для арбалета',1],['Снаряды для пращи (20 шт.)','Для пращи',0.04],['Иглы для трубки (50 шт.)','Для духовой трубки',1]],
  'Свитки':[['Свиток заклинания (заговор)','Однократно сотворить заговор',30],['Свиток заклинания (1 круг)','Однократно сотворить заклинание 1 круга',50],['Свиток заклинания (2 круг)','Однократно сотворить заклинание 2 круга. Цена по решению мастера (необычный, ориентир ~200 зм)',''],['Свиток заклинания (3 круг)','Однократно сотворить заклинание 3 круга. Цена по решению мастера (необычный, ориентир ~200 зм)',''],['Свиток заклинания (4–5 круг)','Однократно сотворить заклинание 4–5 круга. Цена по решению мастера (редкий, ориентир ~2000 зм)','']]};
 /* F6-3: «Выпить» — зелья лечения лечат по формуле, зелья-эффекты включают эффект; количество −1 */
@@ -1204,17 +1225,17 @@ function wildBanner(){ const id=C.ui.wild?.form, c=id&&crById(id); if(!c) return
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).finally(start);
 </script>
-<script src="levelup.js?v=29"></script>
-<script src="rules.js?v=29"></script>
-<script src="summons.js?v=29"></script>
-<script src="edit.js?v=29"></script>
-<script src="info.js?v=29"></script>
-<script src="create.js?v=29"></script>
-<script src="ref.js?v=29"></script>
-<script src="prof.js?v=29"></script>
-<script src="abil.js?v=29"></script>
-<script src="icons.js?v=29"></script>
-<script src="dsu.js?v=29"></script>
-<script src="catalog.js?v=29"></script>
+<script src="levelup.js?v=30"></script>
+<script src="rules.js?v=30"></script>
+<script src="summons.js?v=30"></script>
+<script src="edit.js?v=30"></script>
+<script src="info.js?v=30"></script>
+<script src="create.js?v=30"></script>
+<script src="ref.js?v=30"></script>
+<script src="prof.js?v=30"></script>
+<script src="abil.js?v=30"></script>
+<script src="icons.js?v=30"></script>
+<script src="dsu.js?v=30"></script>
+<script src="catalog.js?v=30"></script>
 </body>
 </html>

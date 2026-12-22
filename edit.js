@@ -378,7 +378,41 @@ function bnFeatBlocks(){ const T=C.d.text||{}, out=[]; ['feats','features','trai
    выгружаются в data.appSheet — отдельный ключ, который LSS не использует; при импорте восстанавливаются. Основные поля LSS (класс, уровень) не меняются.
    Ключи сортируются — повторный экспорт своего экспорта совпадает байт в байт. */
 /* armor не переносится: lssData уже пишет его в родные поля LSS (vitality.ac/shield) */
-const APP_UI_KEYS=['agon','ammo','custom','extraCantrips','featFx','featSpd','fx','goals','hdUsed','journal','landType','lineage','loot','mc','miAutoShown','natRecUsed','notes','pactUsed','pets','pins','resMan','slotsUsed','spellOv','todo','treasure','wAtk','wProfX','wild'];
+const APP_UI_KEYS=['agon','ammo','custom','extraCantrips','featFx','featSpd','fx','goals','hdUsed','journal','landType','lineage','loot','mc','miAutoShown','natRecUsed','notes','ovr','pactUsed','pets','pins','resMan','slotsUsed','spdOff','spellOv','todo','treasure','wAtk','wProfX','wild'];
 function appSheetOut(u){ const o={}; APP_UI_KEYS.forEach(k=>{ const v=u?.[k]; if(v===undefined||v===null) return; if(Array.isArray(v)&&!v.length&&k!=='mc') return; if(typeof v==='object'&&!Array.isArray(v)&&!Object.keys(v).length) return; if(v==='') return; o[k]=JSON.parse(JSON.stringify(v)); }); return o; }
 (function(){ const _l=lssData; lssData=function(){ const d=_l.apply(this,arguments); try{ delete d.appSheet; const ui=appSheetOut(C.ui||{}); if(Object.keys(ui).length) d.appSheet={app:'dnd-sheet',v:1,ui}; }catch(e){ console.warn('appSheet',e); } return d; }; })();
 (function(){ const _i=importLss; importLss=function(obj){ const c=_i.apply(this,arguments); try{ const A=c.d&&c.d.appSheet; if(A&&A.app==='dnd-sheet'&&A.ui&&typeof A.ui==='object'){ const ui={}; APP_UI_KEYS.forEach(k=>{ if(A.ui[k]!==undefined) ui[k]=JSON.parse(JSON.stringify(A.ui[k])); }); Object.assign(c.ui,ui); /* блоки, которые lssData строит из этих данных, убираются из текста — при экспорте они создаются заново (без двойного учёта веса и заметок) */ const drop=(key,bid)=>{ const D=c.d.text?.[key]?.value?.data; if(D&&Array.isArray(D.content)) D.content=D.content.filter(n=>n?.attrs?.blockId!==bid); }; if(ui.loot) drop('equipment','app-loot'); if(ui.journal) drop('notes-1','app-journal'); if(ui.goals) drop('notes-1','app-goals'); if(ui.notes) drop('notes-1','app-notes'); Object.defineProperty(c,'appUi',{value:ui,enumerable:false,configurable:true}); } }catch(e){ console.warn('appSheet',e); } return c; }; })();
+
+/* ---------- круг 11, п.1: потраченные ячейки в формате LSS — data.spells["level-N-slot-i"]={isChecked}, договор — data.spellsPact ----------
+   импорт: число отмеченных → C.ui.slotsUsed[N] (договор при мультиклассе → C.ui.pactUsed; у чистого колдуна — slotsUsed);
+   экспорт: ключи пишутся только для кругов, где ячейки потрачены или ключи уже были, остальное (slots-N и пр.) не трогается — без изменений data совпадает байт в байт */
+const LSS_SLOT_RE=/^level-(\d+)-slot-(\d+)$/;
+function lssSlotsRead(o){ const r={}; Object.keys(o||{}).forEach(k=>{ const m=k.match(LSS_SLOT_RE); if(m&&o[k]&&o[k].isChecked) r[m[1]]=(r[m[1]]||0)+1; }); return r; }
+function lssSlotsHas(o){ return Object.keys(o||{}).some(k=>LSS_SLOT_RE.test(k)); }
+function lssSlotsWrite(o,used,tot){ if(!o||typeof o!=='object') return; const ex={}; Object.keys(o).forEach(k=>{ const m=k.match(LSS_SLOT_RE); if(m) ex[m[1]]=Math.max(ex[m[1]]||0,+m[2]+1); });
+  const lv=new Set([...Object.keys(ex),...Object.keys(used||{}).filter(k=>+used[k]>0)]);
+  lv.forEach(N=>{ const u=+(used||{})[N]||0, n=Math.max(ex[N]||0,u>0?Math.max(u,+(tot||{})[N]||0):0); for(let i=0;i<n;i++){ const k='level-'+N+'-slot-'+i; const v=i<u; if(o[k]&&typeof o[k]==='object'){ if(o[k].isChecked!==v) o[k].isChecked=v; } else o[k]={isChecked:v}; } }); }
+(function(){ const _l=lssData; lssData=function(){ const d=_l.apply(this,arguments); try{ const u=C.ui||{}; const pureWl=cls()==='warlock'&&!(u.mc||[]).length; const split=typeof pactSplit==='function'&&pactSplit();
+    let tot={}; try{ tot=slots(); }catch(e){}
+    if(pureWl){ if(d.spellsPact||Object.keys(u.slotsUsed||{}).some(k=>u.slotsUsed[k]>0)){ d.spellsPact=d.spellsPact||{}; lssSlotsWrite(d.spellsPact,u.slotsUsed,tot); } if(d.spells) lssSlotsWrite(d.spells,{},{}); }
+    else { if(!d.spells&&Object.keys(u.slotsUsed||{}).some(k=>u.slotsUsed[k]>0)) d.spells={}; if(d.spells) lssSlotsWrite(d.spells,u.slotsUsed,split&&typeof luSlots==='function'?{}:tot); if(split||d.spellsPact) { if(split&&Object.keys(u.pactUsed||{}).some(k=>u.pactUsed[k]>0)) d.spellsPact=d.spellsPact||{}; if(d.spellsPact) lssSlotsWrite(d.spellsPact,split?u.pactUsed:{},{}); } }
+    if(d.appSheet){ const A=d.appSheet; delete d.appSheet; d.appSheet=A; } /* appSheet всегда последним — порядок ключей стабилен */
+  }catch(e){ console.warn('lss slots',e); } return d; }; })();
+(function(){ const _i=importLss; importLss=function(obj){ const c=_i.apply(this,arguments); try{ const d=c.d||{}; if(lssSlotsHas(d.spells)||lssSlotsHas(d.spellsPact)){ const s=lssSlotsRead(d.spells), p=lssSlotsRead(d.spellsPact); const mc=(c.appUi&&c.appUi.mc)||c.ui.mc||[]; const pureWl=d.info?.charClass?.id==='warlock'&&!mc.length;
+    let su=s, pu={}; if(pureWl){ su={...s}; Object.keys(p).forEach(k=>su[k]=Math.max(su[k]||0,p[k])); } else pu=p;
+    c.ui.slotsUsed=su; if(Object.keys(pu).length||c.ui.pactUsed) c.ui.pactUsed=pu;
+    if(c.appUi){ c.appUi.slotsUsed=su; if(Object.keys(pu).length) c.appUi.pactUsed=pu; else delete c.appUi.pactUsed; } else Object.defineProperty(c,'appUi',{value:Object.assign({slotsUsed:su},Object.keys(pu).length?{pactUsed:pu}:{}),enumerable:false,configurable:true}); } }catch(e){ console.warn('lss slots',e); } return c; }; })();
+
+/* круг 11, п.1 (дополнение): состояния LSS — data.conditions (массив англ. ключей, только явно наложенные), истощение — data.exhaustion */
+const CND_LSS={blinded:'Ослеплённый',charmed:'Очарованный',deafened:'Оглохший',frightened:'Испуганный',grappled:'Схваченный',incapacitated:'Недееспособный',invisible:'Невидимый',paralyzed:'Парализованный',petrified:'Окаменевший',poisoned:'Отравленный',prone:'Опрокинутый',restrained:'Опутанный',stunned:'Ошеломлённый',unconscious:'Бессознательный'};
+function cndFromLss(c){ const arr=c.d&&c.d.conditions; if(!Array.isArray(arr)||!arr.length) return; const fx=c.ui.fx=c.ui.fx||[];
+  arr.forEach(k=>{ const n=CND_LSS[k]; if(!n||fx.some(f=>f[0]===n)) return; const x=(typeof CONDS!=='undefined'?CONDS:[]).find(y=>y[0]===n); fx.push([n,x?x[1]:'','cond']); }); }
+(function(){ const _imp=importLss; importLss=function(obj){ const c=_imp.apply(this,arguments); try{ if(c&&c.d){ cndFromLss(c); if(c.appUi&&c.ui.fx) c.appUi.fx=c.ui.fx; } }catch(e){} return c; }; })();
+(function(){ const _ld=lssData; lssData=function(){ const d=_ld.apply(this,arguments); try{ const u=C.ui||{}, orig=C.d||{};
+    if(!('exhaustion' in orig)&&!u.exh) delete d.exhaustion;
+    const on=new Set((u.fx||[]).filter(f=>f[2]==='cond'||CONDS.some(y=>y[0]===f[0])).map(f=>f[0]));
+    const src=Array.isArray(orig.conditions)?orig.conditions:null; const out=[];
+    (src||[]).forEach(k=>{ const n=CND_LSS[k]; if(!n||on.has(n)) out.push(k); });
+    Object.keys(CND_LSS).forEach(k=>{ if(on.has(CND_LSS[k])&&!out.includes(k)) out.push(k); });
+    if(src||out.length){ if(src&&src.length===out.length&&src.every((k,i)=>k===out[i])) d.conditions=src.slice(); else d.conditions=out; }
+    if('appSheet' in d){ const A=d.appSheet; delete d.appSheet; d.appSheet=A; } }catch(e){} return d; }; })();
