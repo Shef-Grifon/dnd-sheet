@@ -376,3 +376,27 @@ function initTag(){ if(!C||typeof cndOn!=='function') return null; const adv=cnd
 
 /* F16-6: скорость формы — объект {walk, fly, …} → «скорость 60 фт, полёт 90 фт» */
 function gsteedSpd(v){ if(v==null) return ''; if(typeof v!=='object') return 'скорость '+v+(/фт/.test(String(v))?'':' фт'); const R={walk:'скорость',fly:'полёт',swim:'плавание',climb:'лазание',burrow:'копание'}; return Object.entries(v).filter(([k,x])=>x&&R[k]).map(([k,x])=>R[k]+' '+x+' фт').join(', '); }
+
+/* ---------- F19-3 (круг 10): фокусы с ограничением по классу при мультиклассе ---------- */
+const FOC_AB={wizard:'int',cleric:'wis',druid:'wis',ranger:'wis',paladin:'cha',bard:'cha',sorcerer:'cha',warlock:'cha'};
+const FOC_GEN={warlock:'колдуна',cleric:'жреца',paladin:'паладина',wizard:'волшебника',druid:'друида',ranger:'следопыта',bard:'барда',sorcerer:'чародея'};
+/* бонус фокуса к заклинаниям класса k: [N, название предмета] (без учёта основного класса) */
+function focusFor(k,kind,all){ let best=0, why=''; if(!C) return [0,'']; (C.d.attunementsList||[]).forEach(a=>{ if(!a.value||!a.checked) return; const f=FOCI.find(x=>x[0].test(a.value)); if(!f||(f[1]?!f[1].includes(k):!all)) return; if(kind==='dc'&&!f[2]) return; const n=+(String(a.value).match(/\+\s*(\d)/)||[0,1])[1]; if(n>best){ best=n; why=a.value; } }); return [best,why]; }
+function mcFocusHtml(){ if(!C) return ''; const main=cls(), ov=C.ui.spellOv||{}; const ks=(C.ui.mc||[]).map(m=>m.k).filter((k,i,a)=>k&&k!==main&&a.indexOf(k)===i&&lvOf(k)>0&&LU_CASTER[k]);
+  const rows=ks.map(k=>{ const [na,wa]=focusFor(k,'atk'), [nd]=focusFor(k,'dc'); if(!na&&!nd) return ''; const ab=FOC_AB[k]; const dl=mod(ab)-mod(spellAb());
+    const dc=(ov.dc!=null?null:spellDC()-focusFor(main,'dc',1)[0]+focusFor(k,'dc',1)[0]+dl), at=(ov.atk!=null?null:spellAtk()-focusFor(main,'atk',1)[0]+focusFor(k,'atk',1)[0]+dl);
+    const it=String(wa).replace(/\s*\+\s*\d.*$/,'').toLowerCase().split(' ')[0]||'фокус';
+    return '<div class="note mcfoc" style="margin-top:8px">Сл/атака заклинаний '+(FOC_GEN[k]||CLASS_RU[k])+': '+(dc!=null?'Сл <b>'+dc+'</b>':'Сл — вручную')+', '+(at!=null?'атака <b>'+sg(at)+'</b>':'атака — вручную')+' (+'+(na||nd)+' '+esc(it)+'). Основная Сл выше — без этого бонуса.</div>'; }).join('');
+  return rows; }
+(function(){ const _rm=renderMagic; renderMagic=function(){ const r=_rm.apply(this,arguments); try{ const h=mcFocusHtml(); const sh=document.querySelector('#tab-magic .spellhead'); if(h&&sh) sh.insertAdjacentHTML('afterend',h); }catch(e){ console.warn('mcfoc',e); } return r; }; })();
+/* выбор +1/+2/+3 при добавлении фокуса «… +1, +2, +3» из справочника */
+let FOCW=null;
+function focPlusOf(n){ return /\+1,\s*\+2/.test(String(n))&&FOCI.some(f=>f[1]&&f[0].test(n)); }
+function focPick(n){ FOCW={n,N:1}; focRender(); }
+function focRender(){ const P=FOCW; const base=P.n.replace(/\s*\+1,\s*\+2.*$/,'');
+  openSheet('<h3>'+esc(base)+' <button class="done alt" onclick="closeSheet()">Позже</button></h3><div class="muted">Предмет уже в «Предметах и сокровищах». Какой бонус у вашего предмета?</div><div class="lvl-h">Бонус</div><div class="seg3">'+[1,2,3].map(x=>'<button class="'+(P.N===x?'on':'')+'" onclick="FOCW.N='+x+';focRender()">+'+x+'</button>').join('')+'</div><button class="btn pri" style="width:100%;margin-top:12px" onclick="focApply()">Сохранить как «'+esc(base)+' +'+P.N+'»</button>'); }
+function focApply(){ const P=FOCW; if(!P||!C) return closeSheet(); const nm=P.n.replace(/\s*\+1,\s*\+2.*$/,'')+' +'+P.N;
+  const L=C.ui.loot||[], e=L.find(y=>y.n===P.n); if(e){ const ex=L.find(y=>y.n===nm); if(ex&&ex!==e){ ex.qty=(+ex.qty||1)+(+e.qty||1); C.ui.loot=L.filter(y=>y!==e); } else e.n=nm; }
+  (C.d.attunementsList||[]).forEach(a=>{ if(a.value===P.n) a.value=nm; });
+  FOCW=null; save(); render(); closeSheet(); toast('Сохранено: '+esc(nm)); }
+(function(){ if(typeof addCatItem!=='function') return; const _a=addCatItem; addCatItem=function(n){ const r=_a.apply(this,arguments); try{ if(focPlusOf(n)) setTimeout(()=>focPick(n),50); }catch(e){} return r; }; })();

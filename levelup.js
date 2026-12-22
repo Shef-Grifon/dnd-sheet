@@ -807,7 +807,7 @@ function todoMulti(id){ const x=todoList().find(t=>t.id===id); if(!x) return; TD
   openSheet('<h3>Черта «'+esc(x.n)+'» <button class="done" onclick="todoMultiSave()">Готово</button></h3><div class="muted" style="margin:6px 0">'+(FEAT_PICK_K[x.kind]?FEAT_PICK_K[x.kind].what:x.kind==='sk'?'Навыки или инструменты':x.kind==='art'?'Инструменты ремесленника':'Музыкальные инструменты')+': выбрано '+a.length+' из '+x.need+'</div><div class="chipw">'+todoMultiOpts(x.kind).map(([v,l])=>'<button class="'+(a.includes(v)?'on':'')+'" onclick="todoMultiTog(this.dataset.v)" data-v="'+esc(v)+'">'+(a.includes(v)?'✔ ':'')+esc(l)+'</button>').join('')+'</div>'); }
 function todoMultiTog(v){ const x=todoList().find(t=>t.id===TDM?.id); if(!x) return; const a=TDM.sel, i=a.indexOf(v); if(i>=0) a.splice(i,1); else if(a.length<x.need) a.push(v); else return toast('Уже выбрано '+x.need); const y=$('sheet').scrollTop; todoMulti(x.id); $('sheet').scrollTop=y; }
 function todoMultiSave(){ const x=todoList().find(t=>t.id===TDM?.id); if(!x){ closeSheet(); return; } const d=C.d, fx=(C.ui.featFx||{})[x.fk||x.n];
-  TDM.sel.forEach(v=>{ if(v.startsWith('s:')){ const k=v.slice(2); d.skills=d.skills||{}; const was=+d.skills[k]?.isProf||0; if(fx&&!(k in fx.sk)) fx.sk[k]=was; d.skills[k]={...(d.skills[k]||{name:k}),isProf:Math.max(1,was)}; } else if(/^[rew]:/.test(v)){ featPickApply(x.n,[v],fx,x.fk); } else { const t=v.slice(2); if(typeof toolProfHas==='function'&&!toolProfHas(t)){ toolProfAdd(t); if(fx) (fx.tools=fx.tools||[]).push(t); } } });
+  TDM.sel.forEach(v=>{ if(v.startsWith('s:')){ const k=v.slice(2); d.skills=d.skills||{}; const was=+d.skills[k]?.isProf||0; if(fx&&!(k in fx.sk)) fx.sk[k]=was; d.skills[k]={...(d.skills[k]||{name:k}),isProf:Math.max(1,was)}; } else if(/^[rew]:/.test(v)){ featPickApply(x.n,[v],fx,x.fk); } else if(v.startsWith('p:')){ featSpellApply(x.n,v.slice(2),fx); } else { const t=v.slice(2); if(typeof toolProfHas==='function'&&!toolProfHas(t)){ toolProfAdd(t); if(fx) (fx.tools=fx.tools||[]).push(t); } } });
   const n=TDM.sel.length; x.need-=n; if(x.need<=0) C.ui.todo=todoList().filter(t=>t.id!==x.id); else x.t='Черта «'+x.n+'»: не выбрано '+x.need+(FEAT_PICK_K[x.kind]?'':' из 3')+' — можно выбрать позже';
   TDM=null; save(); closeSheet(); render(); if(n) toast('Черта «'+esc(x.n)+'»: добавлено '+n); }
 /* после повышения — мягкие предупреждения шагов становятся напоминаниями */
@@ -841,3 +841,16 @@ function featPickApply(n,vals,fx,fk){ vals.forEach(v=>{ const x=v.slice(2);
 (function(){ const _f=luFeatEffects; luFeatEffects=function(d,name,L,src,pick){ const r=_f.apply(this,arguments); try{ const n=luFeatBase(name);
     if(FEAT_TOOL[n]&&typeof toolProfHas==='function'&&!toolProfHas(FEAT_TOOL[n])){ toolProfAdd(FEAT_TOOL[n]); (window.LF_TOOLS=window.LF_TOOLS||[]).push(FEAT_TOOL[n]); }
     if(FEAT_PICK[n]&&LV&&(LV.feat===name||LV.boon===name)) featPickApply(n,luPick(name),null,null); }catch(e){ console.warn('featPick',e); } return r; }; })();
+
+/* ---------- F19-1 (круг 10): «Тронутый феями» / «Тронутый тенью» — заклинание 1 круга не выбрано → напоминание с выбором ---------- */
+Object.entries(FEAT_SPELL).forEach(([n,fs])=>{ if(fs&&fs[0]&&fs[1]) FEAT_PICK_K['fsp:'+n]={what:'Заклинание 1 круга'+(fs[1].sch?' ('+fs[1].sch.join(' или ')+')':'')+' — раз в долгий отдых без ячейки',need:()=>1,opts:()=>luFeatSpellOpts(fs[1]).map(s=>['p:'+s.id,s.n+(s.en?' ['+s.en+']':'')])}; });
+function featSpellApply(n,id,fx){ const d=C.d, r0=Object.keys(d.resources||{}), g0=(C.lss.spells?.granted||[]).map(g=>g.id); const s=spell(id);
+  if(s&&s.en) spellFixedRes(d,s.en,{grant:n}); else luGrantId(id,n);
+  if(fx){ Object.keys(d.resources||{}).filter(k=>!r0.includes(k)).forEach(k=>(fx.res=fx.res||[]).push(k)); (C.lss.spells?.granted||[]).map(g=>g.id).filter(k=>!g0.includes(k)).forEach(k=>(fx.gr=fx.gr||[]).push(k)); } }
+(function(){ const _s=luSoft; luSoft=function(st){ const out=_s.apply(this,arguments); try{ const fn=st==='asi'&&LV.asiMode==='feat'?LV.feat:''; const n=fn&&luFeatBase(fn);
+  if(n&&FEAT_PICK_K['fsp:'+n]&&!LV.featSpell) out.push({t:'Черта «'+n+'»: заклинание 1 круга ('+FEAT_SPELL[n][1].sch.join(' или ')+') — выбрать позже',multi:'fsp:'+n,n,need:1}); }catch(e){} return out; }; })();
+/* F19-2 (круг 10): уровень второго класса — текущие хиты растут вместе с максимумом (как при обычном повышении) */
+(function(){ const _mc=mcApply; mcApply=function(){ let m0=null, cur0=null, id0=C?.id; try{ if(C){ m0=hpMax(); const v=C.d.vitality?.['hp-current']?.value; cur0=v==null||v===''?null:+v; } }catch(e){}
+  const r=_mc.apply(this,arguments);
+  try{ if(C&&C.id===id0&&m0!=null&&cur0!=null){ const dl=hpMax()-m0; if(dl>0){ C.d.vitality['hp-current']={value:Math.min(hpMax(),cur0+dl)}; save(); renderHeader(); } } }catch(e){ console.warn('mc hp',e); }
+  return r; }; })();
