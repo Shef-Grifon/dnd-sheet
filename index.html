@@ -421,6 +421,9 @@ input.srch,#refq{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://w
 .topr .shield small{font-size:9.5px!important;top:9px;font-weight:800}.topr .shield b{font-size:26px!important;top:21px!important;font-weight:800}.topr .shield svg{stroke-width:2}
 .inspav.on{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent),0 0 14px 2px var(--accent)!important;animation:inspGlow 2.4s ease-in-out infinite}.inspav.on svg{fill:#fff;stroke:#fff}
 @keyframes inspGlow{0%,100%{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent),0 0 10px 1px var(--accent)}50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 45%,transparent),0 0 20px 4px var(--accent)}}
+
+/* F14-6: плавающая кнопка заметок не перекрывает последние кнопки вкладки */
+main{padding-bottom:72px}
 </style>
 </head>
 <body>
@@ -676,7 +679,7 @@ function fromLss(o){ const y=o.system||{}, nm=String(o.name||''), m=nm.match(/^(
   const dmg=parts.map(p=>p[0]).filter(Boolean).join(' + ');
   return {id:o._id,n:m?m[1]:nm,en:m?m[2]:'',l:+y.level||0,sch:SCH[y.school]||'',t:fmtAct(y.activation),r:fmtRange(y.range),d:fmtDur(y.duration),c:y.components?.concentration?1:0,rit:y.components?.ritual?1:0,
     comp:[y.components?.vocal?'В':'',y.components?.somatic?'С':'',y.components?.material?'М':''].filter(Boolean).join(', ')+(y.materials?.value?' ('+y.materials.value+')':''),
-    kind,save:y.save?.ability||'',dmg:dmg.replace(/\s*\+\s*@mod/g,'+MOD'),dt:parts.map(p=>DT[p[1]]||p[1]||'').filter(Boolean).join(', '),scale:y.scaling?.mode==='cantrip'&&!!dmg,up:y.scaling?.mode==='level'?y.scaling.formula:'',
+    kind,save:y.save?.ability||'',dmg:dmg.replace(/^\s*@mod\s*$/,'+MOD').replace(/\s*\+\s*@mod/g,'+MOD'),dt:parts.map(p=>DT[p[1]]||p[1]||'').filter(Boolean).join(', '),scale:y.scaling?.mode==='cantrip'&&!!dmg,up:y.scaling?.mode==='level'?y.scaling.formula:'',
     html:y.description?.value||'',cls:o.classes||[],src:(y.source?.book||'')+(y.source?.rules?' '+y.source.rules:''),
     eff:kind==='util'?(fmtDur(y.duration)||'—'):''}; }
 function spell(id){ const o=CAT[id]; if(o) return fromLss(o); const k=String(id).slice(-4); const s=SP[k]; if(s) return {...s,id}; const cu=(C?.ui?.custom||[]).find(x=>x.id===id); if(cu) return {id,n:cu.n,l:cu.l,kind:'util',eff:'своё',txt:cu.txt||'Своё заклинание.'};
@@ -829,7 +832,7 @@ function renderFight(){
     const legend='<div class="legend"><span class="mk c">К</span> концентрация &nbsp;<span class="mk r">Р</span> ритуал &nbsp;<span style="display:inline-block;width:3px;height:12px;background:var(--accent);vertical-align:-1px"></span> вне лимита</div>';
     const byL={}; st.leveled.forEach(s=>(byL[s.l]=byL[s.l]||[]).push(s));
     const sl=slots();
-    const body=Object.keys(byL).sort().map(L=>{ const used=C.ui.slotsUsed[L]||0, n=sl[L]||0; return '<div class="lvl-h">'+(L==='?'?'Круг неизвестен':L+' круг')+(n?' · ячейки <span class="mini">'+'●'.repeat(n-used)+'○'.repeat(used)+'</span>':'')+'</div>'+byL[L].map(s=>spellRow(s,{pinned:st.isPinned(s.id),sub:st.isPinned(s.id)?grantedSrc(st,s.id):null})).join(''); }).join('');
+    const body=Object.keys(byL).sort().map(L=>{ const used=(C.ui.slotsUsed[L]||0)+(typeof pactUsedAt==='function'?pactUsedAt(L):0), n=sl[L]||0; return '<div class="lvl-h">'+(L==='?'?'Круг неизвестен':L+' круг')+(n?' · ячейки <span class="mini">'+'●'.repeat(n-used)+'○'.repeat(used)+'</span>':'')+'</div>'+byL[L].map(s=>spellRow(s,{pinned:st.isPinned(s.id),sub:st.isPinned(s.id)?grantedSrc(st,s.id):null})).join(''); }).join('');
     h+=sec('Заклинания',legend+lim+body,' <span class="cnt">'+st.leveled.length+'</span>');
   }
   if(Object.keys(slots()).length){ h+=sec('Ячейки заклинаний',slotRows()); }
@@ -1099,8 +1102,8 @@ function srApply(){ const r=+SR.roll||0; if(!r){ toast('Впишите сумм�
 function rest(k){ if(typeof luResMigrate==='function') luResMigrate(C.d); const R=C.d.resources||{};
   Object.values(R).forEach(r=>{ const rg=+r.shortRestRegain||(r.srOne?1:0); if(k!=='l'&&rg) r.current=Math.min(rmax(r),(r.current==null||r.current===''?rmax(r):+r.current||0)+rg); else if(r.isShortRest||k==='l') r.current=rmax(r); });
   // ячейки договора колдуна восстанавливаются коротким отдыхом (A1). TODO мультикласс (P49): разделить ячейки договора и обычные
-  if(k!=='l'){ const wl=cls()==='warlock'?clsLvl():+((C.ui.mc||[]).find(m=>m.k==='warlock')?.L||0); if(wl&&!(C.ui.mc||[]).length) C.ui.slotsUsed={}; else if(wl&&typeof luSlots==='function'){ Object.entries(luSlots('warlock',wl)).forEach(([l,n])=>{ C.ui.slotsUsed[l]=Math.max(0,(+C.ui.slotsUsed[l]||0)-n); }); } } // F6-7: у мультикласса — только ячейки Магии договора
-  if(k==='l'){ C.d.vitality['hp-current']={value:hpMax()}; C.d.vitality['hp-temp']={value:0}; C.ui.slotsUsed={}; C.ui.exh=Math.max(0,(C.ui.exh||0)-1); C.d.vitality['hp-dice-current']={value:lvl()}; dsReset(); if(/человек|human/i.test((C.d.info?.race?.value||'')+' '+(C.d.info?.race?.id||''))) C.d.inspiration=true; }
+  if(k!=='l'){ const wl=cls()==='warlock'?clsLvl():+((C.ui.mc||[]).find(m=>m.k==='warlock')?.L||0); if(wl&&!(C.ui.mc||[]).length) C.ui.slotsUsed={}; else if(wl&&typeof pactMig==='function'&&pactMig()){ C.ui.pactUsed={}; } } // F6-7: у мультикласса — только ячейки Магии договора
+  if(k==='l'){ C.d.vitality['hp-current']={value:hpMax()}; C.d.vitality['hp-temp']={value:0}; C.ui.slotsUsed={}; if(C.ui.pactUsed) C.ui.pactUsed={}; C.ui.exh=Math.max(0,(C.ui.exh||0)-1); C.d.vitality['hp-dice-current']={value:lvl()}; dsReset(); if(/человек|human/i.test((C.d.info?.race?.value||'')+' '+(C.d.info?.race?.id||''))) C.d.inspiration=true; }
   save(); render(); closeSheet(); toast(k==='l'?'Долгий отдых завершён':'Короткий отдых завершён'+(k==='s'?' · хиты '+hp()+'/'+hpMax():'')); }
 function openChars(){ openSheet('<h3>Мои персонажи <button class="done alt" onclick="closeSheet()">Закрыть</button></h3><div class="chars">'+chars.map(c=>{ const d=c.d; return '<div class="card ch'+(c.id===C?.id?' cur':'')+'">'+avaHtml(c)+'<button class="t" onclick="pick(\''+c.id+'\')"><b>'+esc(d.name?.value||'Без имени')+'</b><small>'+esc([d.info?.race?.value,d.info?.charClass?.value].filter(Boolean).join(' — '))+' · '+(d.info?.level?.value||1)+' ур. · '+(()=>{ const k=C; C=c; try{ return hp()+'/'+hpMax(); }catch(e){ return '?'; } finally{ C=k; } })()+'</small></button><button class="x" onclick="copyChar(\''+c.id+'\')" title="Сделать копию">⧉</button><button class="x" onclick="delChar(\''+c.id+'\')" title="Удалить">✕</button></div>'; }).join('')+'</div><div class="grid2" style="margin-top:10px"><label class="btn pri">Загрузить JSON<input type="file" accept=".json,application/json" multiple class="hidden" onchange="closeSheet();importFiles(this.files)"></label><button class="btn" onclick="newChar()">Создать нового</button></div>'); }
 /* F3-4: копия персонажа — полная (данные, заклинания, отметки приложения), с новым id и именем «… (копия)» */
@@ -1198,17 +1201,17 @@ function wildBanner(){ const id=C.ui.wild?.form, c=id&&crById(id); if(!c) return
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).finally(start);
 </script>
-<script src="levelup.js?v=24"></script>
-<script src="rules.js?v=24"></script>
-<script src="summons.js?v=24"></script>
-<script src="edit.js?v=24"></script>
-<script src="info.js?v=24"></script>
-<script src="create.js?v=24"></script>
-<script src="ref.js?v=24"></script>
-<script src="prof.js?v=24"></script>
-<script src="abil.js?v=24"></script>
-<script src="icons.js?v=24"></script>
-<script src="dsu.js?v=24"></script>
-<script src="catalog.js?v=24"></script>
+<script src="levelup.js?v=25"></script>
+<script src="rules.js?v=25"></script>
+<script src="summons.js?v=25"></script>
+<script src="edit.js?v=25"></script>
+<script src="info.js?v=25"></script>
+<script src="create.js?v=25"></script>
+<script src="ref.js?v=25"></script>
+<script src="prof.js?v=25"></script>
+<script src="abil.js?v=25"></script>
+<script src="icons.js?v=25"></script>
+<script src="dsu.js?v=25"></script>
+<script src="catalog.js?v=25"></script>
 </body>
 </html>

@@ -260,22 +260,28 @@ function openLevelUp(){ if(!luCls()){ openSheet('<h3>Повышение уров
 const LU_T={intro:'Новый уровень',hp:'Хиты',sub:'Подкласс',asi:'Увеличение характеристик или черта',boon:'Эпический дар',style:'Боевой стиль',exp:'Экспертность',prof:'Новые навыки',meta:'Метамагия',inv:'Таинственные воззвания',feats:'Новые умения',spells:'Заклинания',done:'Проверка и применение'};
 function luRender(){ const s=LV.steps[LV.i]; const nav='<div class="grid2" style="margin-top:14px">'+(LV.i?'<button class="btn" onclick="luGo(-1)">← Назад</button>':'<button class="btn" onclick="closeSheet()">Отмена</button>')+(s==='done'?'<button class="btn pri" onclick="luApply()">✔ Применить</button>':'<button class="btn pri" onclick="luGo(1)">Далее →</button>')+'</div>';
   openSheet('<h3><span>'+LU_T[s]+' <span class="muted" style="font-weight:400;font-size:13px">шаг '+(LV.i+1)+' из '+LV.steps.length+'</span></span><button class="done alt" onclick="closeSheet()">Закрыть</button></h3><div class="lusteps">'+LV.steps.map((x,i)=>'<span class="'+(i<LV.i?'ok':i===LV.i?'on':'')+'"></span>').join('')+'</div>'+(LU_HELP[s]?'<details class="luhelp"><summary>📖 Правила</summary><div>'+LU_HELP[s]+'</div></details>':'')+luStep(s)+nav); }
-function luGo(d){ const s=LV.steps[LV.i]; if(d>0){ const e=luCheck(s); if(e) return toast(e); } LV.i=Math.max(0,Math.min(LV.steps.length-1,LV.i+d)); if(LV.steps[LV.i]==='prof'&&!luNeed('prof')) LV.i=Math.max(0,Math.min(LV.steps.length-1,LV.i+d)); luRender(); $('sheet').scrollTop=0; }
+function luGo(d){ const s=LV.steps[LV.i]; if(d>0){ const e=luCheck(s); if(e&&e[0]!=='~') return toast(e); if(e) toast('<b>Внимание:</b> '+esc(e.slice(1))+'<br><small>Можно выбрать позже — на вкладке «Умения» останется напоминание.</small>'); } LV.i=Math.max(0,Math.min(LV.steps.length-1,LV.i+d)); if(LV.steps[LV.i]==='prof'&&!luNeed('prof')) LV.i=Math.max(0,Math.min(LV.steps.length-1,LV.i+d)); luRender(); $('sheet').scrollTop=0; }
 function luCheck(s){ const c=luCls();
   if(s==='hp'&&LV.hpMode==='roll'){ const r=+LV.hpRoll; if(!(r>=1&&r<=c.hd)) return 'Введите результат броска к'+c.hd+' (от 1 до '+c.hd+')'; }
   if(s==='hp'&&LV.hpMode==='manual'&&!(+LV.hpRoll>=1)) return 'Введите, сколько хитов добавить';
   if(s==='sub'&&!LV.sub&&!LV.subName.trim()) return 'Выберите подкласс';
   if(s==='sub'&&LV.sub==='land'&&!LV.land) return 'Выберите местность Круга земли';
-  if(s==='asi'&&LV.asiMode==='asi'&&Object.values(LV.asi).reduce((a,b)=>a+b,0)!==2) return 'Распределите 2 очка характеристик';
   if(s==='asi'&&LV.asiMode==='feat'&&!LV.feat) return 'Выберите черту';
-  if(s==='asi'&&LV.asiMode==='feat'&&luFeatAbs().length&&!LV.featAb) return 'Выберите характеристику +1 от черты';
   if(s==='boon'&&!LV.boon) return 'Выберите дар';
-  if(s==='boon'&&LV.boon!=='asi'&&!LV.boonAb) return 'Выберите характеристику для дара';
-  if(s==='boon'&&LV.boon!=='asi'){ const e=luFeatExtraCheck(LV.boon); if(e) return e; }
-  if(s==='asi'&&LV.asiMode==='feat'){ const e=luFeatExtraCheck(LV.feat); if(e) return e; }
   if(s==='style'&&!LV.style) return 'Выберите боевой стиль';
-  const need=luNeed(s); if(need&&LV[s].length!==need) return 'Выберите: '+need;
+  const w=luSoft(s); if(w.length) return '~'+w.map(x=>x.t).join('; ');
   return ''; }
+/* круг 6: ограничения — только предупреждения. Мягкие проверки шага (не блокируют «Далее», после применения — напоминание на листе, C.ui.todo) */
+function luSoft(s){ const out=[]; if(!LV) return out;
+  if(s==='asi'&&LV.asiMode==='asi'){ const u=Object.values(LV.asi).reduce((a,b)=>a+b,0); if(u!==2) out.push({t:'Распределено '+u+' из 2 очков характеристик — недостающее можно добавить вручную на листе'}); }
+  if(s==='asi'&&LV.asiMode==='feat'&&LV.feat&&luFeatAbs().length&&!LV.featAb) out.push({t:'Не выбрана характеристика +1 от черты «'+luFeatBase(LV.feat)+'» — можно поднять вручную на листе'});
+  if(s==='boon'&&LV.boon&&LV.boon!=='asi'&&!LV.boonAb) out.push({t:'Не выбрана характеристика +1 от дара «'+LV.boon+'» — можно поднять вручную на листе'});
+  const fn=s==='asi'&&LV.asiMode==='feat'?LV.feat:(s==='boon'&&LV.boon&&LV.boon!=='asi'?LV.boon:'');
+  if(fn){ const e=luFeatExtraCheck(fn); if(e) out.push({t:e+' — можно отметить позже в навыках'});
+    const k=typeof LU_MULTI!=='undefined'&&LU_MULTI[luFeatBase(fn)]; if(k){ const m=luMulti().length; if(m<3) out.push({t:'Черта «'+luFeatBase(fn)+'»: не выбрано '+(3-m)+' из 3 — можно выбрать позже',multi:k,n:luFeatBase(fn),need:3-m}); } }
+  if(fn&&s==='asi'&&featHas(fn)&&!FEAT_REPEAT.includes(luFeatBase(fn))) out.push({t:'Черта «'+luFeatBase(fn)+'» уже есть, а по PHB 2024 она не повторяемая — решает мастер',warn:1});
+  const need=luNeed(s); if(need&&Array.isArray(LV[s])&&LV[s].length<need) out.push({t:(LU_T[s]||s)+': выбрано '+LV[s].length+' из '+need+' — недостающее можно отметить позже'});
+  return out; }
 function luNeed(s){ const c=cls(), L=LV.L; if(s==='exp') return {rogue:{6:2},bard:{2:2,9:2},ranger:{2:1,9:2},wizard:{2:1}}[c][L]; if(s==='prof') return c==='bard'?(LV.sub==='lore'?3:0):1; if(s==='meta') return 2; if(s==='inv') return LU_INV[L-1]-LU_INV[L-2]; return 0; }
 function luFeatAbs(){ const f=FEATS.find(x=>x[0]===LV.feat); if(!f||!f[1]) return []; return f[1]==='any'?AB:f[1].split(' '); }
 function luConMod(){ return mod('con'); }
@@ -329,7 +335,11 @@ function luHpText(){ const g=luHpGain(), m=luConMod(), x=luHpExtra(); return (LV
 function luHpNote(){ const el=$('luhp'); if(el) el.innerHTML=luHpText(); }
 function luAsi(a,d,cap){ const v=(LV.asi[a]||0)+d, tot=Object.values(LV.asi).reduce((x,y)=>x+y,0)+d; if(v<0||v>2||tot>2||score(a)+v>cap) return; LV.asi[a]=v; luRender(); }
 function luTog(s,k,need){ const L=LV[s], i=L.indexOf(k); if(i>=0) L.splice(i,1); else { if(L.length>=need) L.shift(); L.push(k); } const y=$('sheet').scrollTop; luRender(); $('sheet').scrollTop=y; }
-function luFeatList(q){ q=q.toLowerCase(); return FEATS.filter(f=>!q||f[0].toLowerCase().includes(q)).map(f=>'<button class="'+(LV.feat===f[0]?'on':'')+'" onclick="LV.feat=\''+f[0]+'\';LV.featAb=\'\';LV.featSk=\'\';LV.featSk2=\'\';LV.featSpell=\'\';const y=$(\'sheet\').scrollTop;luRender();$(\'sheet\').scrollTop=y"><b>'+(LV.feat===f[0]?'✔ ':'')+esc(f[0])+'</b><small>'+esc(f[2])+(f[1]?' · +1: '+(f[1]==='any'?'любая':f[1].split(' ').map(a=>AB_SH[a]).join('/')):'')+'</small>'+(typeof featReqMiss==='function'&&featReqMiss(f)?'<small style="color:var(--dmg);display:block">⚠ не подходит: '+esc(featReqMiss(f))+' (выбрать можно — решает мастер)</small>':'')+'</button>').join(''); }
+function luFeatList(q){ q=q.toLowerCase(); return FEATS.filter(f=>!q||f[0].toLowerCase().includes(q)).map(f=>'<button class="'+(LV.feat===f[0]?'on':'')+'" onclick="LV.feat=\''+f[0]+'\';LV.featAb=\'\';LV.featSk=\'\';LV.featSk2=\'\';LV.featSpell=\'\';const y=$(\'sheet\').scrollTop;luRender();$(\'sheet\').scrollTop=y"><b>'+(LV.feat===f[0]?'✔ ':'')+esc(f[0])+'</b><small>'+esc(f[2])+(f[1]?' · +1: '+(f[1]==='any'?'любая':f[1].split(' ').map(a=>AB_SH[a]).join('/')):'')+'</small>'+(typeof featReqMiss==='function'&&featReqMiss(f)?'<small style="color:var(--dmg);display:block">⚠ не подходит: '+esc(featReqMiss(f))+' (выбрать можно — решает мастер)</small>':'')+featDupHtml(f[0])+'</button>').join(''); }
+/* F15-2: уже взятая черта — пометка; повторяемые по PHB 2024: Увеличение характеристик, Адепт стихий, Посвящённый в магию, Умелый */
+const FEAT_REPEAT=['Увеличение характеристик','Адепт стихий','Посвящённый в магию','Умелый'];
+function featHas(name){ const n=luFeatBase(name); try{ return !!luHasFeat(n); }catch(e){ return false; } }
+function featDupHtml(name){ if(!C||!featHas(name)) return ''; const rep=FEAT_REPEAT.includes(luFeatBase(name)); return '<small style="display:block;color:'+(rep?'var(--accent)':'var(--dmg)')+'">'+(rep?'уже есть · черту можно брать повторно'+(luFeatBase(name)==='Адепт стихий'?' (другой тип урона)':luFeatBase(name)==='Посвящённый в магию'?' (другой список заклинаний)':''):'⚠ уже есть · по PHB 2024 черта не повторяемая (выбрать можно — решает мастер)')+'</small>'; }
 function luFeatFilter(q){ $('lufeats').innerHTML=luFeatList(q); }
 function luResText(){ const R=(LU_RES[cls()]||[]).filter(r=>LV.L>=r[3]); if(!R.length) return ''; return '<div class="card textcard"><b>Ресурсы</b><div>'+R.map(r=>esc(r[1])+': '+r[4](LV.L)).join('<br>')+'</div></div>'; }
 
@@ -479,7 +489,9 @@ const GRANT={
 const LIN={elf:[['high','высш|high'],['wood','лесн|wood'],['drow','дроу|drow|тёмн']],tiefling:[['abyssal','бездн|abyss'],['chthonic','хтон|chthon'],['infernal','инферн|infern']],gnome:[['forest','лесн|forest'],['rock','скальн|rock']],goliath:[['cloud','облач|cloud'],['fire','огнен|fire'],['frost','морозн|frost'],['hill','холм|hill'],['stone','камен|stone'],['storm','штормов|грозов|storm']],dragonborn:[]};
 function luLineage(){ const sp=luSpecies(); if(C.ui.lineage) return C.ui.lineage; const t=((C.d.info?.subrace?.value||'')+' '+(C.d.info?.subrace?.id||'')+' '+(C.d.info?.race?.value||'')).toLowerCase(); const L=(LIN[sp]||[]).find(([k,re])=>new RegExp(re).test(t)); return L?L[0]:''; }
 let EN2ID=null;
-function spellByEn(en){ if(!EN2ID){ EN2ID={}; Object.values(CAT).forEach(o=>{ const s=fromLss(o); if(s.en) EN2ID[s.en.toLowerCase()]=s.id; }); } return EN2ID[en.toLowerCase()]; }
+/* F14-2: официальные источники D&D (как фильтр «официальные» в справочнике) */
+function srcOfficial(s){ const b=String(s?.src||'').split(' ')[0]; return !b||(typeof SRC_OFF!=='undefined'?SRC_OFF:['PHB','SRD','FRHoF','EFA','XGE']).includes(b); }
+function spellByEn(en){ if(!EN2ID){ EN2ID={}; Object.values(CAT).forEach(o=>{ const s=fromLss(o); if(!s.en) return; const k=s.en.toLowerCase(); if(!EN2ID[k]||(srcOfficial(s)&&!srcOfficial(fromLss(CAT[EN2ID[k]])))) EN2ID[k]=s.id; }); } return EN2ID[en.toLowerCase()]; }
 const LAND_RU={arid:'Засушливая',polar:'Полярная',temperate:'Умеренная',tropical:'Тропическая'};
 function luGrantKeys(sub){ const s=sub||luSubKey(); return ['cls:'+cls(),s==='land'?'sub:land:'+(C.ui.landType||''):'sub:'+s,'sp:'+luSpecies()+':'+luLineage()]; }
 function luGrantSpells(L,sub){ const keys=luGrantKeys(sub); const S=C.lss.spells=C.lss.spells||{}; S.granted=S.granted||[]; const added=[];
@@ -504,7 +516,7 @@ function luHasFeat(n,d){ d=d||C.d; const T=d.text||{}; return ['feats','features
 function luBoonAbs(){ const b=BOONS.find(x=>x[0]===LV.boon); if(!b) return []; return !b[2]||b[2]==='any'?AB:b[2].split(' '); }
 function luBoonAbUI(){ if(!LV.boon||LV.boon==='asi') return ''; return '<div class="muted" style="margin:10px 0 4px">Дар даёт +1 к характеристике (максимум 30):</div><div class="seg3">'+luBoonAbs().map(a=>'<button class="'+(LV.boonAb===a?'on':'')+'" onclick="LV.boonAb=\''+a+'\';const y=$(\'sheet\').scrollTop;luRender();$(\'sheet\').scrollTop=y"'+(score(a)>=30?' disabled title="уже 30 — максимум"':'')+'>'+AB_RU[a]+' '+score(a)+'</button>').join('')+'</div>'; }
 function luSkBtn(f,k,lab){ const on=LV[f]===k; return '<button class="'+(on?'on':'')+'" onclick="LV.'+f+'=\''+k+'\';const y=$(\'sheet\').scrollTop;luRender();$(\'sheet\').scrollTop=y">'+(on?'✔ ':'')+esc(SKILLS[k][0])+(lab?' · '+lab:'')+'</button>'; }
-function luFeatSpellOpts(lim){ const out=[]; Object.values(CAT||{}).forEach(o=>{ const s=fromLss(o); if(s.l!==1) return; if(lim.sch&&!lim.sch.includes(s.sch)) return; if(lim.cls&&!(s.cls||[]).some(c=>lim.cls.includes(c))) return; out.push(s); }); return out.sort((a,b)=>a.n.localeCompare(b.n,'ru')); }
+function luFeatSpellOpts(lim){ const out=[]; Object.values(CAT||{}).forEach(o=>{ const s=fromLss(o); if(s.l!==1||(!srcOfficial(s)&&LV?.featSpell!==s.id)) return; if(lim.sch&&!lim.sch.includes(s.sch)) return; if(lim.cls&&!(s.cls||[]).some(c=>lim.cls.includes(c))) return; out.push(s); }); return out.sort((a,b)=>a.n.localeCompare(b.n,'ru')); }
 function luFeatExtra(name){ const n=luFeatBase(name); let h='';
   if(FEAT_SK[n]) h+='<div class="muted" style="margin:10px 0 4px">Навык черты (если уже владеете — будет экспертность):</div><div class="chipw">'+FEAT_SK[n].map(k=>luSkBtn('featSk',k,skillP(k)?'экспертность':'владение')).join('')+'</div>';
   if(n==='Эксперт навыков') h+='<div class="muted" style="margin:10px 0 4px">Владение навыком:</div><div class="chipw">'+LU_ALL_SKILLS.filter(k=>!skillP(k)).map(k=>luSkBtn('featSk',k)).join('')+'</div><div class="muted" style="margin:10px 0 4px">Экспертность (навык, которым владеете):</div><div class="chipw">'+LU_ALL_SKILLS.filter(k=>skillP(k)===1||k===LV.featSk).map(k=>luSkBtn('featSk2',k)).join('')+'</div>';
@@ -603,7 +615,7 @@ function miOwn(g,t){ return g.source===t||g.source===luFeatBase(t)||(g.mi&&g.mi=
 function miPick(t){ const S=C.lss.spells=C.lss.spells||{}; S.granted=S.granted||[]; const own=S.granted.filter(g=>miOwn(g,t));
   const c=/жрец/i.test(t)?'cleric':/друид/i.test(t)?'druid':/волшеб/i.test(t)?'wizard':(own.find(g=>g.miCls)?.miCls||'');
   MI={t,c,can:own.filter(g=>spell(g.id)?.l===0).map(g=>g.id),sp:(own.find(g=>spell(g.id)?.l===1)||{}).id||'',ab:(own.find(g=>g.ab)||{}).ab||({cleric:'wis',druid:'wis',wizard:'int'})[c]||'wis',fixed:!!c}; miRender(); }
-function miOpts(l){ const out=[]; Object.values(CAT||{}).forEach(o=>{ const s=fromLss(o); if(s.l===l&&(!MI.c||(s.cls||[]).includes(MI.c))) out.push(s); }); return out.sort((a,b)=>a.n.localeCompare(b.n,'ru')); }
+function miOpts(l){ const out=[]; Object.values(CAT||{}).forEach(o=>{ const s=fromLss(o); if(s.l===l&&(!MI.c||(s.cls||[]).includes(MI.c))&&(srcOfficial(s)||MI.can.includes(s.id)||MI.sp===s.id)) out.push(s); }); return out.sort((a,b)=>a.n.localeCompare(b.n,'ru')); }
 function miRender(){ const y=$('sheet')?.scrollTop||0;
   const can=miOpts(0), lv=miOpts(1); const S0=C.lss.spells||{}, own=new Set((S0.granted||[]).filter(g=>miOwn(g,MI.t)).map(g=>g.id)); const busy={}; (S0.granted||[]).forEach(g=>{ if(!own.has(g.id)) busy[g.id]='всегда — '+String(g.source||'').replace(/^srd-2024:/,''); }); [...(S0.prepared||[]),...(S0.book||[])].forEach(id=>{ if(!busy[id]&&!own.has(id)) busy[id]='уже выбрано'; });
   openSheet('<h3>'+esc(MI.t)+' <button class="done" onclick="miSave()">Готово</button></h3>'+
@@ -627,7 +639,8 @@ function miPending(){ if(!C) return ''; const T=C.d.text||{}; const ts=['feats',
   const G=C.lss.spells?.granted||[]; if(G.some(g=>/^srd-2024:/.test(String(g.source||''))&&spell(g.id)?.l===0)) return ''; // импорт LSS: заговоры черты уже записаны
   return ts.find(t=>!(G.some(g=>g.mi===t&&spell(g.id)?.l===0)&&G.some(g=>miOwn(g,t)&&spell(g.id)?.l===1)))||''; } /* F7-6: напоминание, пока не выбраны и заговоры, и заклинание 1 круга */
 (function(){ const _a=luApply; luApply=function(){ const r=_a.apply(this,arguments); try{ if(miPending()) miAuto(500); }catch(e){} return r; }; })();
-function miAuto(delay){ const id=C?.id; setTimeout(()=>{ if(!C||C.id!==id||$('sheet')?.classList.contains('show')) return; const t=miPending(); if(t) miPick(t); },delay||600); }
+let MI_T=0; /* F15: автооткрытие один раз на черту (дальше — кнопка у черты), без двойных таймеров */
+function miAuto(delay){ const id=C?.id; clearTimeout(MI_T); MI_T=setTimeout(()=>{ if(!C||C.id!==id||$('sheet')?.classList.contains('show')) return; const t=miPending(); if(!t) return; const A=C.ui.miAutoShown=C.ui.miAutoShown||{}; if(A[t]) return; A[t]=1; save(); miPick(t); },delay||600); }
 
 
 /* ---------- F2-3: мультикласс (базово, PHB 2024): уровень другого класса ---------- */
@@ -719,20 +732,32 @@ const NAME_REV={}; Object.keys(NAME_ALIAS).forEach(k=>{ (NAME_REV[NAME_ALIAS[k]]
 (function(){ const _sr=slotRows; slotRows=function(){ const wl=cls()==='warlock'?clsLvl():+((C.ui.mc||[]).find(m=>m.k==='warlock')?.L||0); if(!wl||typeof luSlots!=='function') return _sr.apply(this,arguments);
   const sl=slots(), P=luSlots('warlock',wl)||{}; const ks=Object.keys(sl); if(!ks.length) return _sr.apply(this,arguments); const U=C.ui.slotsUsed=C.ui.slotsUsed||{};
   const row=(k,n,used,off,lab)=>{ let dots=''; for(let i=0;i<n;i++) dots+='<button class="dot'+(i<used?' used':'')+'" onclick="slotTap('+k+','+(off+i)+')"></button>'; return '<div class="card slots"><span class="lv"><b>'+k+'</b> круг'+(lab?'<small style="display:block;font-size:10px;color:var(--accent)">'+lab+'</small>':'')+'</span><span class="dotrow">'+dots+'</span><span class="muted" style="margin-left:auto;font-size:12px">'+(n-used)+'/'+n+'</span></div>'; };
-  let h=''; ks.forEach(k=>{ const n=sl[k], u=+U[k]||0, p=Math.min(n,+P[k]||0); if(p) h+=row(k,p,Math.min(u,p),0,'договор · вернутся после короткого отдыха'); if(n-p>0) h+=row(k,n-p,Math.max(0,u-p),p,p?'обычные · долгий отдых':''); });
+  const sp=pactMig(), PU=C.ui.pactUsed||{};
+  let h=''; ks.forEach(k=>{ const n=sl[k], u=+U[k]||0, p=Math.min(n,+P[k]||0); if(sp){ if(p) h+=row(k,p,Math.min(p,+PU[k]||0),0,'договор · вернутся после короткого отдыха'); if(n-p>0) h+=row(k,n-p,Math.min(n-p,u),p,'обычные · долгий отдых'); return; } if(p) h+=row(k,p,Math.min(u,p),0,'договор · вернутся после короткого отдыха'); if(n-p>0) h+=row(k,n-p,Math.max(0,u-p),p,p?'обычные · долгий отдых':''); });
   return h; }; })();
+/* F14-7: мультикласс с колдуном — договорные ячейки учитываются отдельно (C.ui.pactUsed), обычные — в C.ui.slotsUsed */
+function pactWl(){ return C?(cls()==='warlock'?clsLvl():+((C.ui.mc||[]).find(m=>m.k==='warlock')?.L||0)):0; }
+function pactSplit(){ return !!(C&&pactWl()&&(C.ui.mc||[]).length&&typeof luSlots==='function'); }
+function pactMig(){ if(!pactSplit()) return false; const P=luSlots('warlock',pactWl())||{}, U=C.ui.slotsUsed=C.ui.slotsUsed||{}, sl=slots();
+  if(!C.ui.pactUsed){ const PU={}; Object.keys(P).forEach(k=>{ const u=+U[k]||0, p=Math.min(u,+P[k]||0); if(p){ PU[k]=p; U[k]=u-p; } }); C.ui.pactUsed=PU; }
+  const PU=C.ui.pactUsed; Object.keys(P).forEach(k=>{ const p=Math.min(+sl[k]||0,+P[k]||0), reg=Math.max(0,(+sl[k]||0)-p), u=+U[k]||0; if(u>reg){ PU[k]=Math.min(p,(+PU[k]||0)+u-reg); U[k]=reg; } }); /* старый общий счёт: сверх обычных — договорные */
+  return true; }
+function pactUsedAt(k){ return pactSplit()?(+(C.ui.pactUsed||{})[k]||0):0; }
+(function(){ const _t=slotTap; slotTap=function(k,i){ if(!pactMig()) return _t.apply(this,arguments); const P=luSlots('warlock',pactWl())||{}, n=slots()[k]||0, p=Math.min(n,+P[k]||0);
+  if(i<p){ const PU=C.ui.pactUsed, u=+PU[k]||0; PU[k]=i<u?Math.max(0,u-1):Math.min(p,u+1); } else { const U=C.ui.slotsUsed=C.ui.slotsUsed||{}, u=+U[k]||0, j=i-p; U[k]=j<u?Math.max(0,u-1):Math.min(n-p,u+1); }
+  save(); renderFight(); renderMagic(); applyCollapse(); }; })();
 
 /* ---------- Р, круг 5 ---------- */
 /* F13-3: черты происхождения на повышении — выбор, как при создании: Умелый (3 навыка или инструмента), Ремесленник (3 инструмента ремесленника), Музыкант (3 муз. инструмента) */
 const LU_MULTI={'Умелый':'sk','Ремесленник':'art','Музыкант':'mus'};
-function luMultiOpts(kind){ const T=(typeof TOOLS!=='undefined'?TOOLS:[]);
+function luMultiOpts(kind){ const T=(typeof TOOLS!=='undefined'?TOOLS:[]).filter(t=>!(typeof toolProfHas==='function'&&C&&toolProfHas(t[0]))); /* F15-1: уже имеющиеся инструменты не предлагаем */
   if(kind==='art') return T.map(t=>t[0]).filter(n=>/^Инструменты /.test(n)&&!/навигатора|отравителя|воровские/i.test(n)).map(n=>['t:'+n,n]);
   if(kind==='mus') return T.filter(t=>/Сыграть знакомую мелодию/.test(t[4])&&t[0]!=='Музыкальный инструмент').map(t=>['t:'+t[0],t[0]]);
   return LU_ALL_SKILLS.filter(k=>!skillP(k)).map(k=>['s:'+k,SKILLS[k][0]]).concat(T.map(t=>['t:'+t[0],t[0]+' (инструмент)'])); }
 function luMultiTog(v){ if(LV.featMultiFor!==LV.feat){ LV.featMulti=[]; LV.featMultiFor=LV.feat; } const a=LV.featMulti=LV.featMulti||[]; const i=a.indexOf(v); if(i>=0) a.splice(i,1); else if(a.length<3) a.push(v); else toast('Уже выбрано 3'); const y=$('sheet').scrollTop; luRender(); $('sheet').scrollTop=y; }
 (function(){ const _e=luFeatExtra; luFeatExtra=function(name){ let h=_e.apply(this,arguments); const k=LU_MULTI[luFeatBase(name)]; if(!k) return h; const a=luMulti();
-  return h+'<div class="muted" style="margin:10px 0 4px">'+(k==='sk'?'Три навыка или инструмента':k==='art'?'Три инструмента ремесленника':'Три музыкальных инструмента')+' ('+a.length+' из 3):</div><div class="chipw">'+luMultiOpts(k).map(([v,l])=>'<button class="'+(a.includes(v)?'on':'')+'" onclick="luMultiTog(\''+v.replace(/'/g,"\\'")+'\')">'+(a.includes(v)?'✔ ':'')+esc(l)+'</button>').join('')+'</div>'; }; })();
-(function(){ const _c=luFeatExtraCheck; luFeatExtraCheck=function(name){ const r=_c.apply(this,arguments); if(r) return r; const k=LU_MULTI[luFeatBase(name)]; if(k&&luMulti().length!==3) return 'Выберите 3 '+(k==='sk'?'навыка или инструмента':'инструмента')+' для черты «'+luFeatBase(name)+'»'; return ''; }; })();
+  return h+'<div class="muted" style="margin:10px 0 4px">'+(k==='sk'?'Три навыка или инструмента':k==='art'?'Три инструмента ремесленника':'Три музыкальных инструмента')+' ('+a.length+' из 3):</div><div class="chipw">'+luMultiOpts(k).map(([v,l])=>'<button class="'+(a.includes(v)?'on':'')+'" onclick="luMultiTog(\''+v.replace(/'/g,"\\'")+'\')">'+(a.includes(v)?'✔ ':'')+esc(l)+'</button>').join('')+'</div>'+(a.length<3?'<div class="note">Не выбрано '+(3-a.length)+' из 3 — можно выбрать позже: на вкладке «Умения» останется напоминание.</div>':''); }; })();
+/* круг 6: выбор 3 навыков/инструментов больше не блокирует шаг — см. luSoft (предупреждение) и C.ui.todo (напоминание) */
 /* выбор относится к той черте, для которой сделан (при смене черты — пусто) */
 function luMulti(){ return LV&&(LV.featMultiFor==null||LV.featMultiFor===LV.feat)?(LV.featMulti||[]):[]; }
 
@@ -746,21 +771,45 @@ function lfSnap(){ const d=C.d; return {sk:JSON.parse(JSON.stringify(d.skills||{
       Object.keys(s1.sk).forEach(x=>{ if((+s1.sk[x]?.isProf||0)!==(+s0.sk[x]?.isProf||0)) fx.sk[x]=+s0.sk[x]?.isProf||0; });
       Object.keys(s1.sv).forEach(x=>{ if(!!s1.sv[x]?.isProf!==!!s0.sv[x]?.isProf) fx.sv[x]=!!s0.sv[x]?.isProf; });
       AB.forEach(a=>{ const dl=s1.st[a]-s0.st[a]; if(dl>0) fx.st[a]=dl; });
-      (C.ui.featFx=C.ui.featFx||{})[n]=fx; save(); } }catch(e){ console.warn('featFx',e); }
+      /* F15-2: запись по экземпляру черты — блоку присваивается attrs.fxId */
+      const fid='fx'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); let tagged=false; try{ const D=docData('feats').content||[]; for(let j=D.length-1;j>=0;j--){ const at=D[j]?.attrs; if(!at||at.fxId) continue; const t=plainInl(D[j].content?.find(c=>c.type==='spoilerSummary')||{}); if(featKnown(t)===n||String(t).startsWith(n)){ at.fxId=fid; tagged=true; break; } } }catch(e){}
+      fx.n=n; (C.ui.featFx=C.ui.featFx||{})[tagged?fid:n]=fx; window.LF_LAST=tagged?fid:n; save(); } }catch(e){ console.warn('featFx',e); }
   return r; }; })();
 function toolProfDel(n){ const D=docData('prof'); const L=nodesToText(D.content||[]).split('\n'); const k=L.findIndex(l=>/^Инструменты:/.test(l.trim())); if(k<0) return; const parts=L[k].replace(/^\s*Инструменты:\s*/,'').split(/\s*,\s*/).filter(x=>x&&x.toLowerCase()!==n.toLowerCase()); L[k]='Инструменты: '+(parts.join(', ')||'нет'); D.content=textToParas(L.join('\n')); }
-function lfUndo(n){ const d=C.d, fx=(C.ui.featFx||{})[n], done=[], manual=[]; const S=C.lss.spells=C.lss.spells||{};
+function lfUndo(n,fk){ fk=fk||n; const d=C.d, fx=(C.ui.featFx||{})[fk], done=[], manual=[]; const S=C.lss.spells=C.lss.spells||{}; const other=!!luHasFeat(n); /* F15-2: другая копия черты осталась — снимаем только записанное для этого экземпляра */
   /* ресурсы: записанные + известные по таблицам (для черт, взятых до записи) */
-  const rids=new Set(fx?.res||[]); (LU_RES_FEAT[n]||[]).forEach(x=>rids.add('resource:feat:'+x[0])); const fs=FEAT_SPELL[n]; if(fs&&fs[0]){ const sid=spellByEn(fs[0]); if(sid) rids.add('resource:spell-fixed:'+sid); }
-  (S.granted||[]).filter(g=>g.source===n||g.mi===n).forEach(g=>rids.add('resource:spell-fixed:'+g.id));
+  const rids=new Set(fx?.res||[]); if(!other) (LU_RES_FEAT[n]||[]).forEach(x=>rids.add('resource:feat:'+x[0])); const fs=!other&&FEAT_SPELL[n]; if(fs&&fs[0]){ const sid=spellByEn(fs[0]); if(sid) rids.add('resource:spell-fixed:'+sid); }
+  if(!other) (S.granted||[]).filter(g=>g.source===n||g.mi===n).forEach(g=>rids.add('resource:spell-fixed:'+g.id));
   rids.forEach(id=>{ if(d.resources?.[id]){ done.push('ресурс «'+(d.resources[id].name||id).replace(/\s*\[.*$/,'')+'»'); delete d.resources[id]; } });
   if(d.spellsInfo?.charges) Object.keys(d.spellsInfo.charges).forEach(k=>{ if(rids.has(d.spellsInfo.charges[k])) delete d.spellsInfo.charges[k]; });
   /* выданные заклинания */
-  const gids=new Set(fx?.gr||[]); const before=(S.granted||[]).length; S.granted=(S.granted||[]).filter(g=>!(gids.has(g.id)||g.source===n||(g.mi&&luFeatBase(g.mi)===n))); if(S.granted.length<before) done.push('заклинания черты ('+(before-S.granted.length)+')');
+  const gids=new Set(fx?.gr||[]); const before=(S.granted||[]).length; S.granted=(S.granted||[]).filter(g=>!(gids.has(g.id)||(!other&&(g.source===n||(g.mi&&luFeatBase(g.mi)===n))))); if(S.granted.length<before) done.push('заклинания черты ('+(before-S.granted.length)+')');
   if(fx){ Object.entries(fx.sk||{}).forEach(([k,p])=>{ if(d.skills?.[k]){ d.skills[k].isProf=p; done.push((p?'экспертность':'навык')+' «'+SKILLS[k][0]+'»'); } });
     Object.entries(fx.sv||{}).forEach(([a,p])=>{ if(d.saves?.[a]){ d.saves[a].isProf=p; done.push('спасбросок '+AB_RU[a]); } });
     (fx.tools||[]).forEach(t=>{ toolProfDel(t); done.push('инструмент «'+t+'»'); });
     Object.entries(fx.st||{}).forEach(([a,dl])=>{ const cur=+d.stats[a].score||10; if(confirm('Черта «'+n+'» дала +'+dl+' к '+AB_RU[a]+'. Откатить '+AB_RU[a]+' '+cur+' → '+(cur-dl)+'?')){ d.stats[a].score=cur-dl; done.push(AB_RU[a]+' −'+dl); } else manual.push(AB_RU[a]+' +'+dl+' оставлено'); });
-    delete C.ui.featFx[n]; }
-  else { if(n==='Дар навыков'||n==='Эксперт навыков'||FEAT_SK[n]||LU_MULTI[n]) manual.push('навыки/экспертность черты — уберите вручную в «Изменить характеристики, спасброски и навыки»'); if(n==='Устойчивый') manual.push('владение спасброском — уберите вручную'); const fe=FEATS.find(x=>luFeatBase(x[0])===n), bo=BOONS.find(x=>x[0]===n); if((fe&&fe[1])||bo) manual.push('черта давала +1 к характеристике — при желании уменьшите вручную (значение записано в характеристику)'); }
+    delete C.ui.featFx[fk]; }
+  else if(!other) { if(n==='Дар навыков'||n==='Эксперт навыков'||FEAT_SK[n]||LU_MULTI[n]) manual.push('навыки/экспертность черты — уберите вручную в «Изменить характеристики, спасброски и навыки»'); if(n==='Устойчивый') manual.push('владение спасброском — уберите вручную'); const fe=FEATS.find(x=>luFeatBase(x[0])===n), bo=BOONS.find(x=>x[0]===n); if((fe&&fe[1])||bo) manual.push('черта давала +1 к характеристике — при желании уменьшите вручную (значение записано в характеристику)'); }
   return {done,manual}; }
+
+/* ---------- круг 6: незавершённые выборы (C.ui.todo) — предупреждение вместо запрета, напоминание на листе ---------- */
+function todoList(){ return (C&&C.ui&&Array.isArray(C.ui.todo))?C.ui.todo:[]; }
+function todoAdd(o){ if(!C) return; C.ui.todo=todoList().slice(); o.id=o.id||'td'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); C.ui.todo.push(o); }
+function todoDone(id){ if(!C) return; C.ui.todo=todoList().filter(x=>x.id!==id); save(); render(); }
+function todoBtn(x){ return x.k==='multi'?'<button class="btn pri" style="margin:6px 6px 0 0" onclick="event.stopPropagation();todoMulti(\''+x.id+'\')">Выбрать ('+x.need+')</button>':''; }
+function todoHtml(){ const L=todoList(); if(!L.length) return ''; return '<div class="card todo" style="margin-top:12px"><b>Незавершённые выборы</b><div class="muted" style="font-size:12px;margin:2px 0 6px">Это напоминание, а не запрет: выберите, когда будет удобно.</div>'+L.map(x=>'<div style="padding:6px 0;border-top:1px solid var(--line,rgba(127,127,127,.25))"><div>'+esc(x.t)+(x.L?' <span class="muted">(уровень '+x.L+')</span>':'')+'</div>'+todoBtn(x)+'<button class="btn" style="margin:6px 0 0" onclick="event.stopPropagation();todoDone(\''+x.id+'\')">'+(x.k==='multi'?'Не напоминать':'Готово')+'</button></div>').join('')+'</div>'; }
+(function(){ const _rf=renderFeats; renderFeats=function(){ const r=_rf.apply(this,arguments); try{ const h=todoHtml(); if(h) $('tab-feats').insertAdjacentHTML('afterbegin',h); }catch(e){ console.warn('todo',e); } return r; }; })();
+let TDM=null;
+function todoMultiOpts(kind){ return luMultiOpts(kind).filter(([v])=>v.startsWith('t:')?!(typeof toolProfHas==='function'&&toolProfHas(v.slice(2))):true); }
+function todoMulti(id){ const x=todoList().find(t=>t.id===id); if(!x) return; TDM=TDM&&TDM.id===id?TDM:{id,sel:[]}; const a=TDM.sel;
+  openSheet('<h3>Черта «'+esc(x.n)+'» <button class="done" onclick="todoMultiSave()">Готово</button></h3><div class="muted" style="margin:6px 0">'+(x.kind==='sk'?'Навыки или инструменты':x.kind==='art'?'Инструменты ремесленника':'Музыкальные инструменты')+': выбрано '+a.length+' из '+x.need+'</div><div class="chipw">'+todoMultiOpts(x.kind).map(([v,l])=>'<button class="'+(a.includes(v)?'on':'')+'" onclick="todoMultiTog(this.dataset.v)" data-v="'+esc(v)+'">'+(a.includes(v)?'✔ ':'')+esc(l)+'</button>').join('')+'</div>'); }
+function todoMultiTog(v){ const x=todoList().find(t=>t.id===TDM?.id); if(!x) return; const a=TDM.sel, i=a.indexOf(v); if(i>=0) a.splice(i,1); else if(a.length<x.need) a.push(v); else return toast('Уже выбрано '+x.need); const y=$('sheet').scrollTop; todoMulti(x.id); $('sheet').scrollTop=y; }
+function todoMultiSave(){ const x=todoList().find(t=>t.id===TDM?.id); if(!x){ closeSheet(); return; } const d=C.d, fx=(C.ui.featFx||{})[x.fk||x.n];
+  TDM.sel.forEach(v=>{ if(v.startsWith('s:')){ const k=v.slice(2); d.skills=d.skills||{}; const was=+d.skills[k]?.isProf||0; if(fx&&!(k in fx.sk)) fx.sk[k]=was; d.skills[k]={...(d.skills[k]||{name:k}),isProf:Math.max(1,was)}; } else { const t=v.slice(2); if(typeof toolProfHas==='function'&&!toolProfHas(t)){ toolProfAdd(t); if(fx) (fx.tools=fx.tools||[]).push(t); } } });
+  const n=TDM.sel.length; x.need-=n; if(x.need<=0) C.ui.todo=todoList().filter(t=>t.id!==x.id); else x.t='Черта «'+x.n+'»: не выбрано '+x.need+' из 3 — можно выбрать позже';
+  TDM=null; save(); closeSheet(); render(); if(n) toast('Черта «'+esc(x.n)+'»: добавлено '+n); }
+/* после повышения — мягкие предупреждения шагов становятся напоминаниями */
+(function(){ const _a=luApply; luApply=function(){ let W=[]; const L=LV&&LV.L, id0=C?.id; try{ if(LV&&C) (LV.steps||[]).forEach(s=>luSoft(s).forEach(w=>{ if(!w.warn) W.push(w); })); }catch(e){ W=[]; }
+  const r=_a.apply(this,arguments);
+  try{ if(W.length&&C&&C.id===id0){ W.forEach(w=>todoAdd(w.multi?{k:'multi',kind:w.multi,n:w.n,need:w.need,t:w.t,L,fk:window.LF_LAST||w.n}:{k:'note',t:w.t,L})); save(); render(); } }catch(e){ console.warn('todo',e); }
+  return r; }; })();

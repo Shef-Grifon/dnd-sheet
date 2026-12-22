@@ -340,9 +340,9 @@ function termPop(el){ document.getElementById('tpop')?.remove(); const q=el.data
   setTimeout(()=>document.addEventListener('click',function z(ev){ if(!d.contains(ev.target)){ d.remove(); document.removeEventListener('click',z,true); } },true),0); }
 
 /* F7-5: источник заклинания в списке выбора и фильтр по источнику */
-function srcRu(src){ const b=String(src||'').split(' ')[0]; return ({PHB:'Книга игрока',SRD:'Книга игрока',FRHoF:'Герои Забытых королевств',WoW:'World of Warcraft — не D&D',EFA:'Эберрон: Кузница изобретателя',AU:'Arcana Unleashed — не официальная D&D',HB:'своё'})[b]||b||'—'; }
+function srcRu(src){ const b=String(src||'').split(' ')[0]; return ({PHB:'Книга игрока',SRD:'Книга игрока',FRHoF:'Герои Забытых королевств',WoW:'World of Warcraft — не D&D',EFA:'Эберрон: Кузница изобретателя',XGE:'Руководство Занатара (2014) — нет в PHB 2024',AU:'Arcana Unleashed — не официальная D&D',HB:'своё'})[b]||b||'—'; }
 /* Р, круг 4 (п. 8): по умолчанию — только официальные D&D (PHB/SRD 2024 и книги WotC); «Все» и отдельные источники — явным выбором */
-const SRC_OFF=['PHB','SRD','FRHoF','EFA'];
+const SRC_OFF=['PHB','SRD','FRHoF','EFA','XGE']; // XGE — официальная книга WotC (2014), в карточке помечено «нет в PHB 2024»
 function srcOk(s){ const f=PK.src||'dnd'; if(f==='*') return true; const b=String(s.src||'').split(' ')[0]; if(f==='dnd') return !b||SRC_OFF.includes(b); return f==='phb'?(b==='PHB'||b==='SRD'):b===f; }
 /* условие срабатывания реакции (activation.condition) — в карточке заклинания */
 (function(){ const _fl=fromLss; fromLss=function(o){ const s=_fl.apply(this,arguments); const c=o?.system?.activation?.condition; if(s&&c&&String(c).trim()) s.cond=String(c).trim(); return s; };
@@ -355,7 +355,7 @@ function mcBookLim(){ const L=lvOf('wizard'); return 6+2*(L-1); }
     if(i<0){ S.book.push(id); const n=S.book.map(spell).filter(x=>x&&x.l>0&&(x.cls||[]).includes('wizard')).length; if(n>mcBookLim()) toast('⚠ В книге '+n+' из '+mcBookLim()+' (волшебник '+lvOf('wizard')+' ур.) — это предупреждение, не запрет'); }
     else { S.book.splice(i,1); S.prepared=(S.prepared||[]).filter(x=>x!==id); }
     save(); renderFight(); renderMagic(); applyCollapse(); if($('plist')){ const y=$('sheet').scrollTop; pickList(); $('sheet').scrollTop=y; } return; } return _tp.apply(this,arguments); }; })();
-(function(){ const _pl=pickList; pickList=function(){ const r=_pl.apply(this,arguments); try{ if((PK.src||'dnd')==='dnd'){ const q=String(PK.q||'').toLowerCase().trim(), K=PK.cls; const n=Object.values(CAT).map(fromLss).filter(s=>!srcOk(s)&&(K==='all'||!K||(s.cls||[]).includes(K))&&(!q||(s.n+' '+s.en).toLowerCase().includes(q))).length; const b=$('plist'); if(n&&b) b.insertAdjacentHTML('beforeend','<div class="note">Ещё '+n+' из неофициальных источников (World of Warcraft, Arcana Unleashed и др.) скрыто — выберите «Источник: все» вверху.</div>'); } }catch(e){} return r; }; })();
+(function(){ const _pl=pickList; pickList=function(){ const r=_pl.apply(this,arguments); try{ if((PK.src||'dnd')==='dnd'){ const q=String(PK.q||'').toLowerCase().trim(), K=PK.cls==='mine'?(luThird(cls())?'wizard':cls()):PK.cls; const n=Object.values(CAT).map(fromLss).filter(s=>!srcOk(s)&&(K==='all'||!K||(s.cls||[]).includes(K))&&(!q||(s.n+' '+s.en).toLowerCase().includes(q))).length; const b=$('plist'); if(n&&b) b.insertAdjacentHTML('beforeend','<div class="note">Ещё '+n+' из неофициальных источников (World of Warcraft, Arcana Unleashed и др.) скрыто — выберите «Источник: все» вверху.</div>'); } }catch(e){} return r; }; })();
 
 /* К, круг 10: поиск в окне выбора заклинаний и по именным названиям (Леомунд, Тензер, Отилюк…) — таблица window.CAT_NAMED из catalog.js */
 function pkNamed(en){ const N=window.CAT_NAMED; if(!N) return ''; const k=String(en||'').toLowerCase().replace(/[’`]/g,"'").trim(); return (N[k]||[]).join(' '); }
@@ -367,6 +367,9 @@ function bnFeatBlocks(){ const T=C.d.text||{}, out=[]; ['feats','features','trai
 
 /* F13-1/F13-2: при удалении черты — снять всё, что она дала (lfUndo в levelup.js) */
 (function(){ const _d=blkDel; blkDel=function(key,i){ const isF=['feats','features','traits'].includes(key); const t0=isF?plainInl(docData(key).content[i]?.content?.find(c=>c.type==='spoilerSummary')||{}):''; const n=isF?(featKnown(t0)||''):''; const n0=docData(key).content.length;
-  const fx=n?(C.ui.featFx||{})[n]:null; const r=_d.apply(this,arguments);
-  if(n&&docData(key).content.length<n0&&(fx||!luHasFeat(n))){ const u=lfUndo(n); save(); render(); if(u.done.length||u.manual.length) setTimeout(()=>toast('Черта «'+esc(n)+'» снята'+(u.done.length?': '+esc(u.done.join(', ')):'')+(u.manual.length?'<br>⚠ '+esc(u.manual.join('; ')):'')),700); }
+  const fid=isF?docData(key).content[i]?.attrs?.fxId:null, FX=C.ui.featFx||{}; const fk=n?(fid&&FX[fid]?fid:(FX[n]?n:null)):null; const fx=fk?FX[fk]:null; const r=_d.apply(this,arguments);
+  if(n&&docData(key).content.length<n0&&(fx||!luHasFeat(n))){ const u=lfUndo(n,fk); save(); render(); if(u.done.length||u.manual.length) setTimeout(()=>toast('Черта «'+esc(n)+'» снята'+(u.done.length?': '+esc(u.done.join(', ')):'')+(u.manual.length?'<br>⚠ '+esc(u.manual.join('; ')):'')),700); }
   return r; }; })();
+
+/* круг 6 (levelup.js todo*): напоминание и у самой черты на листе */
+(function(){ const _b=blkExtra; blkExtra=function(t){ let h=_b.apply(this,arguments)||''; try{ const x=todoList().find(z=>z.k==='multi'&&String(t||'').trim().startsWith(z.n)); if(x) h+=todoBtn(x).replace('margin:6px 6px 0 0','margin:6px 0'); }catch(e){} return h; }; })();

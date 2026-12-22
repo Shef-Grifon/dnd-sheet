@@ -72,7 +72,7 @@ function crRender(){ crSaveDraft();
   openSheet('<h3><span>'+CR_T[s]+' <span class="muted" style="font-weight:400;font-size:13px">шаг '+(CR8.i+1)+' из '+CR_STEPS.length+'</span></span><button class="done alt" onclick="crClose()">Закрыть</button></h3><div class="lusteps">'+CR_STEPS.map((x,i)=>'<span class="'+(i<CR8.i?'ok':i===CR8.i?'on':'')+'"></span>').join('')+'</div><details class="luhelp"><summary>📖 Правила</summary><div>'+CR_RULES[s]+'</div></details>'+crStep(s)+nav);
   $('sheet').classList.add('lock'); }
 function crClose(){ crSaveDraft(); closeSheet(); toast('<b>Черновик сохранён</b>«Создать нового персонажа» → выберите его в списке незаконченных.',4000); }
-function crGo(d){ const s=CR_STEPS[CR8.i]; if(d>0){ const e=crCheck(s); if(e) return toast(e); } CR8.i=Math.max(0,Math.min(CR_STEPS.length-1,CR8.i+d)); crRender(); $('sheet').scrollTop=0; }
+function crGo(d){ const s=CR_STEPS[CR8.i]; if(d>0){ const e=crCheck(s); if(e&&e[0]!=='~') return toast(e); if(e) toast('<b>Внимание:</b> '+esc(e.slice(1))+'<br><small>Можно выбрать позже — на вкладке «Умения» останется напоминание.</small>'); } CR8.i=Math.max(0,Math.min(CR_STEPS.length-1,CR8.i+d)); crRender(); $('sheet').scrollTop=0; }
 function crKeep(){ const y=$('sheet').scrollTop; crRender(); $('sheet').scrollTop=y; }
 function crBase(a){ return CR8.m==='arr'?(CR8.arr[a]||0):CR8.sc[a]; }
 function crFinal(a){ return crBase(a)+(CR8.bgB[a]||0); }
@@ -81,12 +81,23 @@ function crCheck(s){ const c=CLD[CR8.cls], sp=SPEC[CR8.sp];
   if(s==='cls'&&!CR8.cls) return 'Выберите класс';
   if(s==='species'&&!CR8.sp) return 'Выберите вид'; if(s==='species'&&sp.lin&&!CR8.lin) return 'Выберите '+(CR8.sp==='dragonborn'?'драконьего предка':CR8.sp==='goliath'?'предков-великанов':'родословную');
   if(s==='bg'&&!CR8.bg) return 'Выберите предысторию';
-  if(s==='abil'){ if(CR8.m==='arr'&&AB.some(a=>!CR8.arr[a])) return 'Распределите все шесть значений'; if(CR8.m==='pb'){ const u=AB.reduce((t,a)=>t+PB_COST[CR8.sc[a]],0); if(u>27) return 'Потрачено больше 27 очков'; } }
-  if(s==='bgasi'){ const v=Object.values(CR8.bgB).filter(Boolean); const ok=CR8.bgMode==='21'?(v.slice().sort().join()==='1,2'):(v.length===3&&v.every(x=>x===1)); if(!ok) return CR8.bgMode==='21'?'Выберите, куда +2 и куда +1':'Отметьте все три'; if(AB.some(a=>crFinal(a)>20)) return 'Характеристика не может быть выше 20'; }
-  if(s==='skills'){ if(CR8.skills.length!==c.n) return 'Выберите навыки класса: '+CR8.skills.length+' из '+c.n; if(sp.skill&&!CR8.spSkill&&(sp.skill==='any'?Object.keys(SKILLS):sp.skill).some(k=>!BG[CR8.bg]?.[3]?.includes(k)&&!CR8.skills.includes(k))) return 'Выберите навык от вида ('+sp.n+')'; if(CR8.sp==='human'&&!CR8.feat) return 'Выберите черту происхождения (человек)'; if(crFeatName()==='Умелый'&&CR8.featSkills.length!==3) return 'Черта «Умелый»: выберите 3 навыка'; }
-  if(s==='cls1'){ const k=CR8.cls; if(k==='fighter'&&!CR8.style) return 'Выберите боевой стиль'; if((k==='cleric'||k==='druid')&&!CR8.order) return 'Выберите орден'; if(k==='rogue'&&CR8.exp.length!==2) return 'Выберите 2 навыка для компетентности'; if(k==='warlock'&&CR8.inv.length!==1) return 'Выберите воззвание'; }
-  if(s==='persona'&&CR8.langs.length<2) return 'Выберите 2 языка (кроме Общего)';
+  if(s==='abil'){ if(CR8.m==='arr'&&AB.some(a=>!CR8.arr[a])) return 'Распределите все шесть значений'; }
+  if(s==='bgasi'){ const v=Object.values(CR8.bgB).filter(Boolean); const ok=CR8.bgMode==='21'?(v.slice().sort().join()==='1,2'):(v.length===3&&v.every(x=>x===1)); }
+  if(s==='skills'&&CR8.sp==='human'&&!CR8.feat) return 'Выберите черту происхождения (человек)';
+  if(s==='cls1'){ const k=CR8.cls; if(k==='fighter'&&!CR8.style) return 'Выберите боевой стиль'; if((k==='cleric'||k==='druid')&&!CR8.order) return 'Выберите орден'; }
+  const w=crSoft(s); if(w.length) return '~'+w.map(x=>x.t).join('; ');
   return ''; }
+/* круг 6: ограничения — только предупреждения; после создания — напоминания (C.ui.todo) */
+function crSoft(s){ const c=CLD[CR8.cls]||{}, sp=SPEC[CR8.sp]||{}, out=[];
+  if(s==='bg'&&typeof BG_TOOL_PICK!=='undefined'&&BG_TOOL_PICK[CR8.bg]&&!CR8.bgTool) out.push({t:'Предыстория: не выбран конкретный '+BG_TOOL_PICK[CR8.bg][0].toLowerCase()+' — уточните во «Владениях»'});
+  if(s==='abil'&&CR8.m==='pb'){ const u=AB.reduce((t,a)=>t+PB_COST[CR8.sc[a]],0); if(u>27) out.push({t:'Потрачено '+u+' очков из 27 — больше, чем позволяют правила (покупка очков)',warn:1}); }
+  if(s==='bgasi'){ const v=Object.values(CR8.bgB).filter(Boolean); const ok=CR8.bgMode==='21'?(v.slice().sort().join()==='1,2'):(v.length===3&&v.every(x=>x===1)); if(!ok) out.push({t:'Бонусы предыстории к характеристикам распределены не полностью ('+(CR8.bgMode==='21'?'+2 и +1':'три по +1')+') — можно поднять вручную на листе'}); if(AB.some(a=>crFinal(a)>20)) out.push({t:'Характеристика выше 20 — по правилам максимум 20 на 1 уровне',warn:1}); }
+  if(s==='skills'){ if((CR8.skills||[]).length<c.n) out.push({t:'Навыки класса: выбрано '+CR8.skills.length+' из '+c.n+' — недостающие можно отметить позже в навыках'}); if(sp.skill&&!CR8.spSkill&&(sp.skill==='any'?Object.keys(SKILLS):sp.skill).some(k=>!BG[CR8.bg]?.[3]?.includes(k)&&!CR8.skills.includes(k))) out.push({t:'Не выбран навык от вида ('+sp.n+') — можно отметить позже в навыках'});
+    if(crFeatName()==='Умелый'&&CR8.featSkills.length<3) out.push({t:'Черта «Умелый»: не выбрано '+(3-CR8.featSkills.length)+' из 3 — можно выбрать позже',multi:'sk',n:'Умелый',need:3-CR8.featSkills.length});
+    if(CR8.bg&&/Умелый/.test(BG[CR8.bg]?.[2]||'')&&(CR8.bgFeatSkills||[]).length<3) out.push({t:'Черта предыстории «Умелый»: не выбрано '+(3-(CR8.bgFeatSkills||[]).length)+' из 3 — можно выбрать позже',multi:'sk',n:'Умелый',need:3-(CR8.bgFeatSkills||[]).length}); }
+  if(s==='cls1'){ const k=CR8.cls; if(k==='rogue'&&CR8.exp.length<2) out.push({t:'Компетентность: выбрано '+CR8.exp.length+' из 2 навыков — можно отметить позже в навыках'}); if(k==='warlock'&&CR8.inv.length<1) out.push({t:'Не выбрано воззвание колдуна — добавьте позже в «Умениях»'}); }
+  if(s==='persona'&&CR8.langs.length<2) out.push({t:'Языки: выбрано '+CR8.langs.length+' из 2 (кроме Общего) — допишите позже'});
+  return out; }
 function crFeatName(){ return CR8.sp==='human'&&CR8.feat?CR8.feat:''; }
 function crBgSkills(){ return CR8.bg?BG[CR8.bg][3]:[]; }
 function crHas(k){ return crBgSkills().includes(k)||CR8.skills.includes(k)||CR8.spSkill===k||CR8.featSkills.includes(k)||(CR8.bgFeatSkills||[]).includes(k); }
@@ -225,5 +236,15 @@ function crCreate(){ const k=CR8.cls, c=CLD[k], sp=SPEC[CR8.sp], bg=BG[CR8.bg];
 
 /* F10-2: Ремесленник — выбор конкретного инструмента ремесленника (PHB 2024) при создании */
 const ART_TOOLS=()=>TOOLS.map(t=>t[0]).filter(n=>/^Инструменты /.test(n)&&!/навигатора|отравителя|воровские/i.test(n));
-function crBgTool(){ const b=BG[CR8.bg]; if(!b) return ''; return CR8.bg==='artisan'&&CR8.bgTool?CR8.bgTool:b[4]; }
-(function(){ const _s=crStep; crStep=function(s){ let h=_s.apply(this,arguments); if(s==='bg'&&CR8.bg==='artisan') h+='<div class="lvl-h">Инструмент ремесленника — на выбор</div><select style="width:100%" onchange="CR8.bgTool=this.value;crKeep()"><option value="">— выберите —</option>'+ART_TOOLS().map(n=>'<option'+(CR8.bgTool===n?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>'+(CR8.bgTool?'':'<div class="note">⚠ Инструмент не выбран — во владения запишется «Инструменты ремесленника» без уточнения; выбрать можно и позже во «Владениях».</div>'); return h; }; })();
+/* F14-5: конкретный инструмент предыстории — Ремесленник (инструмент ремесленника), Артист (музыкальный инструмент), Стражник/Дворянин/Солдат (игровой набор) */
+const MUS_TOOLS=()=>TOOLS.filter(t=>/Сыграть знакомую мелодию/.test(t[4])&&t[0]!=='Музыкальный инструмент').map(t=>t[0]);
+const GAME_SETS=()=>['Игральные кости','Игральные карты','Драконьи шахматы','Ставка трёх драконов'];
+const BG_TOOL_PICK={artisan:['Инструмент ремесленника',()=>ART_TOOLS()],entertainer:['Музыкальный инструмент',()=>MUS_TOOLS()],guard:['Игровой набор',()=>GAME_SETS()],noble:['Игровой набор',()=>GAME_SETS()],soldier:['Игровой набор',()=>GAME_SETS()]};
+function crBgTool(){ const b=BG[CR8.bg]; if(!b) return ''; return BG_TOOL_PICK[CR8.bg]&&CR8.bgTool?CR8.bgTool:b[4]; }
+(function(){ const _s=crStep; crStep=function(s){ let h=_s.apply(this,arguments); const P=s==='bg'&&BG_TOOL_PICK[CR8.bg]; if(P){ const L=P[1](); if(CR8.bgTool&&!L.includes(CR8.bgTool)) CR8.bgTool=''; h+='<div class="lvl-h">'+P[0]+' — на выбор</div><select style="width:100%" onchange="CR8.bgTool=this.value;crKeep()"><option value="">— выберите —</option>'+L.map(n=>'<option'+(CR8.bgTool===n?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>'+(CR8.bgTool?'':'<div class="note">⚠ Не выбрано — во владения запишется «'+esc(BG[CR8.bg][4])+'» без уточнения; выбрать можно и позже во «Владениях».</div>'); } return h; }; })();
+
+/* круг 6: незаконченные выборы мастера создания — напоминания на листе (todo* в levelup.js) */
+(function(){ const _c=crCreate; crCreate=function(){ let W=[]; try{ if(CR8) CR_STEPS.forEach(s=>crSoft(s).forEach(w=>{ if(!w.warn) W.push(w); })); }catch(e){ W=[]; }
+  const r=_c.apply(this,arguments);
+  try{ if(W.length&&C&&typeof todoAdd==='function'){ W.forEach(w=>todoAdd(w.multi?{k:'multi',kind:w.multi,n:w.n,need:w.need,t:w.t,L:1}:{k:'note',t:w.t,L:1})); save(); render(); } }catch(e){ console.warn('todo',e); }
+  return r; }; })();
