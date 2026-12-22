@@ -105,7 +105,7 @@ const CATX={items:[],gear:[],byName:{},added:{items:0,gear:0},skipped:[],done:fa
       const crs=[...new Set(pool.map(c=>c.cr))].sort((a,b)=>a-b).map(CRS);
       ['type','size','cr'].forEach(k=>{ const v=BX.f[k]; if(v&&!(k==='type'?types:k==='size'?sizes:crs).includes(v)) BX.f[k]=''; });
       const sel=(k,lbl,vals,show)=>'<select data-bxf="'+k+'" style="flex:1;min-width:0" onchange="CATB.f.'+k+'=this.value;bestList()"><option value="">'+lbl+'</option>'+vals.map(v=>'<option value="'+esc(v)+'"'+(BX.f[k]===v?' selected':'')+'>'+esc(show?show(v):v)+'</option>').join('')+'</select>';
-      bl.insertAdjacentHTML('beforebegin','<div id="bxf" style="display:flex;gap:6px;margin-top:8px">'+sel('type','Тип: все',types,cap)+sel('size','Размер: все',sizes)+sel('cr','ПО: все',crs,v=>'ПО '+v)+'</div><div id="bxn" class="muted" style="font-size:12px;margin-top:4px"></div>'); bestList(); } }catch(e){ console.warn(e); }
+      bl.insertAdjacentHTML('beforebegin','<div id="bxf" style="display:flex;gap:6px;margin-top:8px">'+sel('type','Тип',types,cap)+sel('size','Размер',sizes)+sel('cr','ПО',crs,v=>'ПО '+v)+'</div><div id="bxn" class="muted" style="font-size:12px;margin-top:4px"></div>'); bestList(); } }catch(e){ console.warn(e); }
     return r; };
   const _bl=window.bestList; window.bestList=function(){ const all=CR; const on=BX.f.type||BX.f.size||BX.f.cr; if(on) CR=all.filter(okF);
     try{ return _bl.apply(this,arguments); } finally{ CR=all; const n=document.getElementById('bxn'); if(n){ const k=document.querySelectorAll('#blist .pkrow').length; n.textContent='Показано: '+k+(on?' (фильтр)':'')+' из '+all.filter(c=>BQ.mode!=='wild'||c.type==='зверь').length; } } };
