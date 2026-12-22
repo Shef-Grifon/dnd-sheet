@@ -988,7 +988,7 @@ function renderSkills(){
   const tail=sec('Пассивные чувства','<div class="grid3"><div class="chk">Восприятие <b>'+pp+'</b></div><div class="chk">Анализ <b>'+pi+'</b></div><div class="chk">Проница­тельность <b>'+ps+'</b></div></div>'+(C.d.vitality?.darkvision?.value?'<div class="empty">Тёмное зрение '+C.d.vitality.darkvision.value+' футов</div>':''))+sec('Владения и языки',typeof profBlock==='function'?profBlock():doc(C.d.text?.prof,'prof')+(typeof profChips==='function'?profChips():''));
   const om=k=>ovrHas(k)?' ovmk':'';
   const insp=!!C.d.inspiration, e=C.ui.exh||0;
-  const sq=on=>'<span class="sq'+(on?' on':'')+'">'+(on?ic('check','14px'):'')+'</span>';
+  const sq=on=>'<span class="sq'+(on?' on':'')+'">'+(on&&typeof ic==='function'?ic('check','14px'):'')+'</span>';
   const exhRow='<div class="card r13exh"><div class="r13exh-h"><b>Истощение</b><span class="muted">'+exhHint(e)+'</span></div><div class="r13sqs">'+[1,2,3,4,5,6].map(i=>'<button class="sq'+(i<=e?' on':'')+'" aria-label="Истощение '+i+'" onclick="exhSet('+i+')">'+i+'</button>').join('')+'</div></div>';
   const skAb=k=>AB_SH[SKILLS[k][1]].charAt(0)+AB_SH[SKILLS[k][1]].slice(1).toLowerCase();
   const skSorted=Object.keys(SKILLS).sort((x,y)=>SKILLS[x][0].localeCompare(SKILLS[y][0],'ru'));
@@ -1002,7 +1002,7 @@ function renderSkills(){
     return; }
   /* классический лист LSS 2014: карточки характеристик в две колонки */
   const card=a=>{ const sk=Object.keys(SKILLS).filter(k=>SKILLS[k][1]===a);
-    return '<div class="card ab14 ability"><button class="ab14g" title="Изменить" aria-label="Изменить '+AB_RU[a]+'" onclick="editStats()">'+ic('gear','16px')+'</button><div class="ab14h">'+AB_RU[a]+'</div>'+
+    return '<div class="card ab14 ability"><button class="ab14g" title="Изменить" aria-label="Изменить '+AB_RU[a]+'" onclick="editStats()">'+(typeof ic==='function'?ic('gear','16px'):'')+'</button><div class="ab14h">'+AB_RU[a]+'</div>'+
       '<div class="ab14n"><div class="ab14m"><b>'+sg(mod(a))+'</b></div><div class="ab14s"><b>'+score(a)+'</b></div></div><div class="ab14l"><span>модификатор</span><span>значение</span></div>'+
       '<button class="sk14 sv p'+(saveP(a)?1:0)+'" onclick="svTip(\''+a+'\')"><span class="pd p'+(saveP(a)?1:0)+'"></span><b class="'+om('save.'+a)+'">'+sg(saveV(a))+'</b><span>Спасбросок'+fxSave(a)+'</span></button>'+
       sk.map(k=>{ const p=skillP(k); return '<button class="sk14 p'+p+'" onclick="skTip(\''+k+'\')"><span class="pd p'+p+'"></span><b class="'+om('skill.'+k)+'">'+sg(skillV(k))+'</b><span>'+SKILLS[k][0]+skDis(k)+'</span></button>'; }).join('')+'</div>'; };
@@ -1302,7 +1302,7 @@ function crSizeType(sz,ty){ sz=String(sz||'').trim(); ty=String(ty||'').trim(); 
   let a=sz; if(g!=='m') a=sz.replace(/(ий|ой|ый)$/,(m,e)=>g==='f'?(e==='ий'&&/[кгхжшчщ]ий$/.test(sz)?'ая':e==='ий'?'яя':'ая'):(e==='ий'&&/[кгхжшчщ]ий$/.test(sz)?'ое':e==='ий'?'ее':'ое'));
   return (a?a+' ':'')+(/^[А-ЯЁ][а-яё]/.test(ty)&&!/\s[А-ЯЁ]/.test(ty)?t:ty); }
 function statBlock(c){ const ab=['СИЛ','ЛОВ','ТЕЛ','ИНТ','МДР','ХАР'];
-  const sens=[c.dv&&'тёмное зрение '+c.dv+' фт',c.bs&&'слепое зрение '+c.bs+' фт',c.ts&&'чувство вибраций '+c.ts+' фт','пасс. Восприятие '+c.pp].filter(Boolean).join(', ');
+  const sens=[c.dv&&'тёмное зрение '+c.dv+' футов',c.bs&&'слепое зрение '+c.bs+' футов',c.ts&&'чувство вибраций '+c.ts+' футов','пассивное Восприятие '+c.pp].filter(Boolean).join(', ');
   const T={a:'',b:'бонусное действие · ',r:'реакция · '};
   return '<div class="sb"><div class="muted">'+crSizeType(c.size,c.type)+' · ПО '+CRS(c.cr)+' · '+esc(c.en)+'</div><div><b>КЗ</b> '+c.ac+' · <b>Хиты</b> '+c.hp+' ('+c.hd+') · <b>Скорость</b> '+crSpd(c)+'</div>'+
    '<div class="sbab">'+c.ab.map((v,i)=>'<span><small>'+ab[i]+'</small><b>'+v+'</b><em>'+sg(Math.floor((v-10)/2))+'</em></span>').join('')+'</div>'+
@@ -1356,17 +1356,17 @@ function wildBanner(){ const id=C.ui.wild?.form, c=id&&crById(id); if(!c) return
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).finally(start);
 </script>
-<script src="levelup.js?v=31"></script>
-<script src="rules.js?v=31"></script>
-<script src="summons.js?v=31"></script>
-<script src="edit.js?v=31"></script>
-<script src="info.js?v=31"></script>
-<script src="create.js?v=31"></script>
-<script src="ref.js?v=31"></script>
-<script src="prof.js?v=31"></script>
-<script src="abil.js?v=31"></script>
-<script src="icons.js?v=31"></script>
-<script src="dsu.js?v=31"></script>
-<script src="catalog.js?v=31"></script>
+<script src="levelup.js?v=32"></script>
+<script src="rules.js?v=32"></script>
+<script src="summons.js?v=32"></script>
+<script src="edit.js?v=32"></script>
+<script src="info.js?v=32"></script>
+<script src="create.js?v=32"></script>
+<script src="ref.js?v=32"></script>
+<script src="prof.js?v=32"></script>
+<script src="abil.js?v=32"></script>
+<script src="icons.js?v=32"></script>
+<script src="dsu.js?v=32"></script>
+<script src="catalog.js?v=32"></script>
 </body>
 </html>

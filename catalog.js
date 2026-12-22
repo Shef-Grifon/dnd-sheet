@@ -78,7 +78,7 @@ const CATX={items:[],gear:[],byName:{},added:{items:0,gear:0},skipped:[],done:fa
         if(!x.old&&TY[KIND[x.k]||x.k]) it.t.ty=TY[KIND[x.k]||x.k]; });
       (cfg.filters||[]).forEach(f=>{ if(f.key==='r') f.values=RAR_X.slice(); if(f.key==='ty'){ const s=new Set(f.values); cfg.items.forEach(it=>it.t.ty&&s.add(it.t.ty)); f.values=[...s]; } });
       (cfg.sorts||[]).forEach((s,i)=>{ if(s[0]==='rar') cfg.sorts[i]=['rar','по редкости',(a,b)=>((RAR_X.indexOf(a.t.r[0])+1||99)-(RAR_X.indexOf(b.t.r[0])+1||99)),it=>it.t.r[0]||'Редкость варьируется']; }); }
-    return _rv(cfg); }; }
+    return _rv.apply(this,[cfg].concat(Array.prototype.slice.call(arguments,1))); }; }
   /* общий поиск: английские названия как синонимы */
   if(typeof refIdxBuild==='function'){ const _ib=refIdxBuild; refIdxBuild=function(){ const L=_ib.apply(this,arguments); try{ (L||[]).forEach(e=>{ if((e.k==='magic'||e.k==='gear')&&CATX.byName[e.t]?.en){ e.a=(e.a||[]).concat([CATX.byName[e.t].en]); } }); }catch(e){} return L; }; }
   /* «Добавить себе»: цена из каталога в «Предметы и сокровища» */
@@ -134,9 +134,9 @@ const CATX={items:[],gear:[],byName:{},added:{items:0,gear:0},skipped:[],done:fa
     try{ const x=c&&c.cat;
     if(x){ const row=(l,v)=>v?'<div><b>'+l+'</b> '+esc(v)+'</div>':'';
       const ext=(x.d?'<p class="muted" style="margin:4px 0">'+esc(x.d)+'</p>':'')+row('Мировоззрение',x.al)+(x.npc?row('Роль','именной неигровой персонаж (НИП)'):'')+row('Спасброски',x.sv)+row('Уязвимости',x.vul)+row('Сопротивления',x.res)+row('Иммунитеты',x.imm)+row('Языки',x.lang)+row('Источник',x.src?(x.wow?'World of Warcraft (не официальная D&D — решение о составе за пользователем)':x.src):'')+
-        '<div><b>Опыт</b> '+(x.xp||0)+' · <b>БВ</b> +'+(x.pb||2)+(x.leg?' · <b>Легендарных действий</b> '+x.leg:'')+'</div>';
+        '<div><b>Опыт</b> '+(x.xp||0)+' · <b>Бонус владения</b> +'+(x.pb||2)+(x.leg?' · <b>Легендарных действий</b> '+x.leg:'')+'</div>';
       h=h.replace(/(<div class="sbab">[\s\S]*?<\/div>)/,'$1'+ext);
-      if(x.tsv&&!/истинное зрение/.test(h)) h=h.replace('пасс. Восприятие','истинное зрение '+x.tsv+' фт, пасс. Восприятие');
+      if(x.tsv&&!/истинное зрение/.test(h)) h=h.replace('пасс. Восприятие','истинное зрение '+x.tsv+' футов, пасс. Восприятие');
       if(x.size&&x.size!==c.size) h=h.replace('<div class="muted">'+c.size+' ','<div class="muted">'+esc(x.size)+' ');
       h=h.replace(/<div class="muted" style="font-size:11px">SRD 5\.2, CC-BY-4\.0<\/div>/,'<div class="muted" style="font-size:11px">'+(x.om?'Текст особенностей и действий: SRD 5.2.1 (CC BY 4.0), перевод OmnisGM (термины приведены к единым); числа по next.dnd.su. ':'Числа по next.dnd.su; особенности — кратким пересказом, полный текст по ссылке. ')+'<a data-exact="1" href="'+url(x.p)+'" target="_blank" rel="noopener">Подробнее на dnd.su '+catIC('right')+'</a></div>'); }
     else if(c&&c.catp&&!/dnd\.su/.test(h)) h=(c.catom?h.replace('SRD 5.2, CC-BY-4.0','SRD 5.2.1, CC BY 4.0; текст действий — перевод OmnisGM'):h).replace(/<\/div>$/,'<div style="font-size:11px"><a data-exact="1" href="'+url(c.catp)+'" target="_blank" rel="noopener">Подробнее на dnd.su '+catIC('right')+'</a></div></div>'); }catch(e){}
@@ -229,7 +229,7 @@ const CATX={items:[],gear:[],byName:{},added:{items:0,gear:0},skipped:[],done:fa
   if(typeof openRef==='function'){ const _or=openRef; openRef=function(){ const r=_or.apply(this,arguments); try{ const m=document.getElementById('refmenu'); if(m&&!m.querySelector('[data-origins]')) m.insertAdjacentHTML('beforeend','<div class="opt" data-origins="1"><button class="ob" onclick="REF_Q=\'\';openOriginsRef()"><b>'+catIC('dna')+' Черты, предыстории, виды</b><small>Все черты, эпические дары, боевые стили, предыстории и виды с next.dnd.su</small></button></div>'); if(m&&!m.querySelector('[data-subs]')) m.insertAdjacentHTML('beforeend','<div class="opt" data-subs="1"><button class="ob" onclick="REF_Q=\'\';openSubclassRef()"><b>'+catIC('shield')+' Классы и подклассы</b><small>Все подклассы всех классов с next.dnd.su: умения по уровням, источник</small></button></div>'); }catch(e){} return r; }; }
   /* глоссарий: недостающие термины */
   if(typeof refView==='function'){ const _rv=refView; refView=function(cfg){ try{ if(cfg&&/Глоссарий/.test(cfg.title||'')&&RX.d&&Array.isArray(cfg.items)){ const have=new Set(cfg.items.map(i=>low(i.n)));
-      (RX.d.gloss||[]).concat(RX.d.gl2||[]).forEach(g=>{ if(!have.has(low(g.n))){ have.add(low(g.n)); cfg.items.push({n:g.n,en:g.en,al:g.al||'',sub:'',t:{},h:String(g.d).split('\n').filter(l=>l.trim()).map(l=>'<p style="margin:0 0 6px">'+esc(l)+'</p>').join('')+(g.src?'<p class="muted" style="font-size:12px">Источник текста: '+esc(g.src)+'.</p>':'')+'<p><a href="'+U(g.p)+'" target="_blank" rel="noopener">Подробнее на dnd.su '+catIC('right')+'</a></p>'}); } else if(g.al){ const it=cfg.items.find(i=>low(i.n)===low(g.n)); if(it) it.al=((it.al||'')+' '+g.al).trim(); } }); } }catch(e){} return _rv(cfg); }; }
+      (RX.d.gloss||[]).concat(RX.d.gl2||[]).forEach(g=>{ if(!have.has(low(g.n))){ have.add(low(g.n)); cfg.items.push({n:g.n,en:g.en,al:g.al||'',sub:'',t:{},h:String(g.d).split('\n').filter(l=>l.trim()).map(l=>'<p style="margin:0 0 6px">'+esc(l)+'</p>').join('')+(g.src?'<p class="muted" style="font-size:12px">Источник текста: '+esc(g.src)+'.</p>':'')+'<p><a href="'+U(g.p)+'" target="_blank" rel="noopener">Подробнее на dnd.su '+catIC('right')+'</a></p>'}); } else if(g.al){ const it=cfg.items.find(i=>low(i.n)===low(g.n)); if(it) it.al=((it.al||'')+' '+g.al).trim(); } }); } }catch(e){} return _rv.apply(this,[cfg].concat(Array.prototype.slice.call(arguments,1))); }; }
   /* поиск в списках справочника по словоформам: «обворожена» находит «Очарованный», «захвата» — «Захват» */
   if(typeof refList2==='function'){ const _rl=refList2; const st=w=>(window.CATL&&CATL.stem)?CATL.stem(w):low(w); const tk=x=>low(x).match(/[a-zа-я0-9]+/g)||[];
     refList2=function(){ try{ const c=RV.cfg, q=low(RV.q); if(c&&Array.isArray(c.items)){ const qs=tk(q).map(st).filter(x=>x.length>=3);
@@ -399,12 +399,12 @@ const CATX={items:[],gear:[],byName:{},added:{items:0,gear:0},skipped:[],done:fa
   window.catMI=function(n){ try{ const x=typeof CATX!=='undefined'&&CATX.byName&&CATX.byName[n]; return x&&x.t?x:null; }catch(e){ return null; } };
   const full=x=>'<p class="muted" style="margin:0 0 6px">'+esc(x.ts||'')+'</p>'+String(x.t).split('\n').filter(l=>l.trim()).map(l=>'<p style="margin:0 0 6px">'+esc(l)+'</p>').join('')+'<p class="muted" style="font-size:12px">'+MIA+'</p>';
   if(typeof refView==='function'){ const _rv=refView; refView=function(cfg){ try{ if(cfg&&/Магические предметы/.test(cfg.title||'')&&Array.isArray(cfg.items)) cfg.items.forEach(it=>{ const x=catMI(it.n); if(x&&!it._mi){ it._mi=1; it.h=it.h.replace(/<p>[\s\S]*?<\/p>(?=<button)/,full(x)); } }); }catch(e){} return _rv.apply(this,arguments); }; }
-  if(typeof refList==='function'){ const _rl=refList; refList=function(title,rows){ try{ if(/Магические предметы/.test(title||'')&&Array.isArray(rows)) rows=rows.map(r=>{ const x=catMI(r[0]); return x?[r[0],r[1],full(x)]:r; }); }catch(e){} return _rl.call(this,title,rows); }; }
+  if(typeof refList==='function'){ const _rl=refList; refList=function(title,rows){ try{ if(/Магические предметы/.test(title||'')&&Array.isArray(rows)) rows=rows.map(r=>{ const x=catMI(r[0]); return x?[r[0],r[1],full(x)]:r; }); }catch(e){} const A=Array.prototype.slice.call(arguments); A[1]=rows; return _rl.apply(this,A); }; }
   /* снаряжение и инструменты: полный текст SRD вместо короткой строки */
   const gearOf=n=>{ try{ const G=(typeof CATX!=='undefined'&&CATX.gear)||[]; let x=G.find(g=>g.n===n&&g.t); if(!x&&typeof dsuFind==='function'){ const u=dsuFind([n]); const p=u?String(u).replace(/^https?:\/\/[^/]+/,'').replace(/\/$/,''):''; const id=(p.match(/\/(\d+)-/)||[])[1]; if(id) x=G.find(g=>g.t&&(String(g.p).match(/\/(\d+)-/)||[])[1]===id); } return x||null; }catch(e){ return null; } };
   window.catGear=gearOf;
   if(typeof refView==='function'){ const _rv3=refView; refView=function(cfg){ try{ if(cfg&&/Снаряжение/.test(cfg.title||'')&&Array.isArray(cfg.items)) cfg.items.forEach(it=>{ const x=gearOf(it.n); if(x&&!it._gt&&typeof it.h==='string'){ it._gt=1; it.h=it.h.replace(/<p>[\s\S]*?<\/p>/,String(x.t).split('\n').filter(l=>l.trim()).map(l=>'<p style="margin:0 0 6px">'+esc(l)+'</p>').join('')+'<p class="muted" style="font-size:12px">'+MIA+'</p>'); } }); }catch(e){} return _rv3.apply(this,arguments); }; }
-  if(typeof refList==='function'){ const _rl2=refList; refList=function(title,rows){ try{ if(/Снаряжение/.test(title||'')&&Array.isArray(rows)) rows=rows.map(r=>{ const x=gearOf(r[0]); return x?[r[0],r[1],String(r[2]).replace(/^<p>[\s\S]*?<\/p>/,String(x.t).split('\n').filter(l=>l.trim()).map(l=>'<p style="margin:0 0 6px">'+esc(l)+'</p>').join('')+'<p class="muted" style="font-size:12px">'+MIA+'</p>')]:r; }); }catch(e){} return _rl2.call(this,title,rows); }; }
+  if(typeof refList==='function'){ const _rl2=refList; refList=function(title,rows){ try{ if(/Снаряжение/.test(title||'')&&Array.isArray(rows)) rows=rows.map(r=>{ const x=gearOf(r[0]); return x?[r[0],r[1],String(r[2]).replace(/^<p>[\s\S]*?<\/p>/,String(x.t).split('\n').filter(l=>l.trim()).map(l=>'<p style="margin:0 0 6px">'+esc(l)+'</p>').join('')+'<p class="muted" style="font-size:12px">'+MIA+'</p>')]:r; }); }catch(e){} return _rl2.apply(this,(A2=>{A2[1]=rows;return A2;})(Array.prototype.slice.call(arguments))); }; }
 })();
 
 /* ===== Круг 13: синонимы для поиска (названия dnd.su и прежние названия) ===== */
@@ -414,4 +414,20 @@ const CATX={items:[],gear:[],byName:{},added:{items:0,gear:0},skipped:[],done:fa
     const C=window.CATPHB, P=Array.isArray(C)?C:(C&&Array.isArray(C.items)?C.items:(C&&typeof C==='object'?Object.values(C):[])); P.forEach(r=>{ if(r&&r.h&&r.dsu){ (SYN[r.h]=SYN[r.h]||[]).push(r.dsu); } });
     (L||[]).forEach(e=>{ const a=SYN[e.t]; if(a){ e.a=(e.a||[]).concat(a.filter(z=>!(e.a||[]).includes(z))); } });
   }catch(er){ console.warn('catalog syn',er); } return L; }; }
+})();
+
+/* Круг 13: многострочные описания особенностей существ (списки заклинаний, подпункты) */
+(function(){ if(typeof window.statBlock!=='function') return; const _sb4=window.statBlock;
+  window.statBlock=function(){ let h=_sb4.apply(this,arguments); try{ if(typeof h==='string') h=h.replace(/(<\/i>|<\/b> )([^<]*\n[^<]*)/g,(m,a,b)=>a+b.replace(/\n/g,'<br>')); }catch(e){} return h; }; })();
+
+/* Круг 13: оружие и доспехи — полный текст свойств (SRD 5.2.1, перевод OmnisGM) */
+(function(){
+  const MIA='Текст: SRD 5.2.1 (CC BY 4.0), перевод OmnisGM (термины приведены к единым).';
+  const isWA=t=>/(^|\s)(Оружие|Доспехи)$/.test(String(t||'').trim());
+  const body=x=>String(x.t).split('\n').filter(l=>l.trim()).map(l=>'<p style="margin:0 0 6px'+(/^•/.test(l)?';padding-left:10px':'')+'">'+esc(l)+'</p>').join('')+'<p class="muted" style="font-size:12px">'+MIA+'</p>';
+  const swap=(h,x)=>String(h).replace(/^(?:\s*<p[^>]*>[\s\S]*?<\/p>)+/,body(x));
+  const G=n=>{ try{ return typeof catGear==='function'?catGear(n):null; }catch(e){ return null; } };
+  const subFix=s=>String(s||'').replace(/ \+ Лов \(макс\. 2\)/,' + Ловкость (не больше +2)').replace(/ \+ Лов$/,' + Ловкость').replace(/^\+2 КЗ$/,'+2 к КЗ').replace(/(\d*)d(\d+)/g,'$1к$2');
+  if(typeof refView==='function'){ const _rv5=refView; refView=function(cfg){ try{ if(cfg&&isWA(cfg.title)&&Array.isArray(cfg.items)) cfg.items.forEach(it=>{ if(it._wa) return; it._wa=1; it.sub=subFix(it.sub); const x=G(it.n); if(x&&x.t&&typeof it.h==='string') it.h=swap(it.h,x); }); }catch(e){} return _rv5.apply(this,arguments); }; }
+  if(typeof refList==='function'){ const _rl5=refList; refList=function(title,rows){ try{ if(isWA(title)&&Array.isArray(rows)) rows=rows.map(r=>{ const x=G(r[0]); return x&&x.t?[r[0],subFix(r[1]),swap(r[2],x)].concat(r.slice(3)):r; }); }catch(e){} const A=Array.prototype.slice.call(arguments); A[1]=rows; return _rl5.apply(this,A); }; }
 })();
