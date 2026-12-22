@@ -81,7 +81,7 @@ const LU_RES_MIG={'resource:subclass:star-map':['[PROF]']};
 const LU_SR_ONE=['resource:class:rage','resource:class:channel-divinity','resource:class:wild-shape','resource:class:second-wind','resource:subclass:psi-energy'];
 function luResMigrate(d){ const R=d&&d.resources; if(!R) return; LU_SR_ONE.forEach(id=>{ const r=R[id]; if(r&&!r.srOne) Object.assign(r,luResFlags('one')); });
   Object.entries(LU_RES_MIG).forEach(([id,olds])=>{ const r=R[id]; if(r&&olds.includes(r.maxExpr)){ r.maxExpr=id==='resource:subclass:star-map'?'max(1,[WIS])':r.maxExpr; } }); }
-function luSpeedAdd(d,n){ const b=(d.bonuses||[]).find(x=>x.target==='speed.walk'&&x.mode==='set'); if(b) b.value=(+b.value||30)+n; d.vitality.speed={value:(+d.vitality.speed?.value||30)+n}; }
+function luSpeedAdd(d,n){ const b=(d.bonuses||[]).find(x=>x.target==='speed.walk'&&x.mode==='set'); if(b){ if(b.base==null&&b.source?.kind==='origin'&&typeof spdSpecies==='function') b.base=spdSpecies(); b.value=(+b.value||30)+n; } d.vitality.speed={value:(+d.vitality.speed?.value||30)+n}; }
 const F=(n,d)=>[n,d];
 const ASI_F=F('Увеличение характеристик','Увеличьте одну характеристику на 2 или две на 1 (не выше 20) либо возьмите черту.');
 const BOON_F=F('Эпический дар','Возьмите черту «Эпический дар» (или другую черту, или увеличение характеристик).');

@@ -23,9 +23,15 @@ function abilChips(txt){ const t=String(txt||''); const out=[]; const ab={Сил
   const rg=t.match(/(\d+)\s*фт/); if(rg) out.push(rg[1]+' фт');
   const ac=t.match(/(бонусным действием|реакцией|действием)/i); if(ac) out.push(ac[1].toLowerCase()==='действием'?'действие':ac[1].toLowerCase()==='реакцией'?'реакция':'бонусное');
   return [...new Set(out)].slice(0,4); }
+/* F1-7: кубики, растущие с уровнем класса, — метка по текущему уровню, а не из текста умения */
+function abilScale(ttl,chips){ const L=lvl(), k=cls(); let die=null;
+  if(k==='rogue'&&/^(Коварная|Скрытая) атака|Sneak Attack/i.test(ttl)) die=Math.ceil(L/2)+'к6';
+  else if(k==='monk'&&/^Боевые искусства|Martial Arts/i.test(ttl)) die='1к'+(L>=17?12:L>=11?10:L>=5?8:6);
+  else if(k==='bard'&&/^Бардовское вдохновение|Вдохновение барда|Bardic Inspiration/i.test(ttl)) die='1к'+(L>=15?12:L>=10?10:L>=5?8:6);
+  if(!die) return chips; const i=chips.findIndex(c=>/^\d*к\d+/.test(c)); const out=chips.slice(); if(i>=0) out[i]=die; else out.unshift(die); return out.slice(0,4); }
 /* блок-спойлер: со встроенным счётчиком ресурса и подсказками */
 blk=function(n,key,i){ const sum=n.content?.find(c=>c.type==='spoilerSummary'), con=n.content?.find(c=>c.type==='spoilerContent'); const body=(con?.content||[]).map(node).join(''); const lab=n.attrs?.sourceLabel; const ttl=plainInl(sum||{});
-  const r=resFor(ttl), chips=abilChips(plain(con||{}));
+  const r=resFor(ttl), chips=abilScale(ttl,abilChips(plain(con||{})));
   return '<div class="card blk"><button class="head" onclick="this.parentElement.classList.toggle(\'open\')"><span class="arrow">›</span><span class="ttl"><b>'+esc(ttl)+'</b>'+(chips.length?'<small class="achips">'+chips.map(c=>'<i>'+esc(c)+'</i>').join('')+'</small>':'')+'</span>'+(r?resInline(r):'')+(typeof infoHas==='function'&&infoHas(ttl,true)?'<span class="ib" role="button" title="В справочнике" data-q="'+esc(ttl)+'" onclick="event.stopPropagation();refGo(this.dataset.q)">📖</span>':'')+(lab&&!r?'<span class="tag '+tagOf(n.attrs)+'">'+esc(lab)+'</span>':'')+'</button><div class="body">'+(body||'<p class="muted">Описания нет</p>')+blkExtra(ttl)+(key?'<button class="pen" onclick="blkEdit(\''+key+'\','+i+')">✎ Изменить</button>':'')+'</div></div>'; };
 /* документ: ресурс, совпавший по названию со спойлером этого же раздела, показывается внутри спойлера (в экспорте LSS оба узла остаются) */
 const _docA0=doc; doc=function(t,key){ const d=t?.value?.data; if(!key||!d?.content?.length) return _docA0(t,key);
