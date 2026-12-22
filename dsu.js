@@ -68,3 +68,41 @@ function dsuFeatUrl(t){ const n=String(t||'').replace(/^(Черта|Боевой
   const nm=(typeof FEAT_ALIAS!=='undefined'&&FEAT_ALIAS[n])||n; try{ return dsuFind([nm],'feats')||dsuFind([nm],'class')||null; }catch(e){ return null; } }
 (function(){ const _n=node; node=function(n){ const h=_n.apply(this,arguments); try{ if(n&&n.type==='spoiler'&&h.endsWith('</div></div>')){ const sum=n.content&&n.content.find(c=>c.type==='spoilerSummary'); const t=(sum&&sum.content||[]).map(x=>x.text||'').join('');
     const u=dsuFeatUrl(t); if(u) return h.slice(0,-12)+'<p class="dsurow"><a class="btn dsulink" data-exact="1" href="'+esc(u)+'" target="_blank" rel="noopener">Подробнее на dnd.su →</a></p></div></div>'; } }catch(e){} return h; }; })();
+
+/* ===== круг 13, п.10: страницы dnd.su открываются внутри приложения (полноэкранная панель с iframe), а не в браузере =====
+   Ничего не сохраняется: iframe очищается при закрытии, проверка сети — запрос без кэша, ответ не читается. */
+const DSUP={open:false,timer:0,loaded:false};
+function dsuTitle(a){ const cl=t=>String(t||'').replace(/Подробнее на dnd\.su.*$/i,'').replace(/\s+/g,' ').trim();
+  const d=a.closest('details'); if(d){ const b=d.querySelector(':scope>summary b')||d.querySelector(':scope>summary'); if(b&&cl(b.textContent)) return cl(b.textContent); }
+  const blk=a.closest('.blk,.spoiler'); if(blk){ const b=blk.querySelector('.ttl b,.head b,b'); if(b&&cl(b.textContent)) return cl(b.textContent); }
+  const card=a.closest('.card,.attack,.why'); if(card){ const b=(card.closest('.attack')||card).querySelector('b'); if(b&&cl(b.textContent)) return cl(b.textContent); }
+  const h=a.closest('#sheet')?.querySelector('h3'); if(h){ const t=cl((h.querySelector('span')?.firstChild||h.firstChild)?.textContent); if(t) return t; }
+  return cl(a.textContent)||'dnd.su'; }
+function dsuPane(){ let p=document.getElementById('dsuPane'); if(p) return p;
+  p=document.createElement('div'); p.id='dsuPane'; p.className='dsup hidden'; p.setAttribute('role','dialog');
+  p.innerHTML='<div class="dsup-bar"><button class="dsup-btn" onclick="dsuBack()">'+(typeof ic==='function'?ic('left','15px'):'←')+' Назад</button><b id="dsuT"></b><a class="dsup-btn" id="dsuExt" href="https://next.dnd.su/" target="_blank" rel="noopener">В браузере</a></div>'+
+   '<div class="dsup-body"><iframe id="dsuF" title="dnd.su" referrerpolicy="no-referrer"></iframe><div class="dsup-load" id="dsuL">Загрузка dnd.su…</div><div class="dsup-msg hidden" id="dsuMsg"><b>Нет интернета — текст в справочнике доступен без сети</b><span>Страница dnd.su откроется, когда появится связь.</span><button class="btn" onclick="dsuRetry()">Попробовать снова</button></div></div>';
+  document.body.appendChild(p); const f=p.querySelector('iframe'); f.addEventListener('load',()=>{ if(!DSUP.open||!f.getAttribute('src')||f.getAttribute('src')==='about:blank') return; DSUP.loaded=true; clearTimeout(DSUP.timer); document.getElementById('dsuL')?.classList.add('hidden'); }); return p; }
+function dsuOffline(){ clearTimeout(DSUP.timer); const f=document.getElementById('dsuF'); if(f){ f.setAttribute('src','about:blank'); f.classList.add('hidden'); } document.getElementById('dsuL')?.classList.add('hidden'); document.getElementById('dsuMsg')?.classList.remove('hidden'); }
+function dsuLoad(url){ const f=document.getElementById('dsuF'); DSUP.loaded=false; DSUP.url=url; document.getElementById('dsuMsg').classList.add('hidden'); f.classList.remove('hidden');
+  if(navigator.onLine===false){ dsuOffline(); return; }
+  document.getElementById('dsuL').classList.remove('hidden'); f.setAttribute('src',url);
+  clearTimeout(DSUP.timer); DSUP.timer=setTimeout(()=>{ if(DSUP.open&&!DSUP.loaded) dsuOffline(); },15000);
+  try{ const ctl=typeof AbortController==='function'?new AbortController():null; const t=setTimeout(()=>ctl&&ctl.abort(),10000);
+    fetch('https://next.dnd.su/favicon.ico?'+Date.now(),{mode:'no-cors',cache:'no-store',credentials:'omit',signal:ctl?.signal}).then(()=>clearTimeout(t)).catch(()=>{ clearTimeout(t); if(DSUP.open&&!DSUP.loaded&&DSUP.url===url) dsuOffline(); }); }catch(e){} }
+function dsuRetry(){ if(DSUP.url) dsuLoad(DSUP.url); }
+function dsuOpen(url,title){ const p=dsuPane(); document.getElementById('dsuT').textContent=title||'dnd.su'; document.getElementById('dsuExt').href=url;
+  if(!DSUP.open){ DSUP.open=true; p.classList.remove('hidden'); document.body.classList.add('dsuon'); try{ history.pushState({dsuPane:1},''); }catch(e){} }
+  dsuLoad(url); }
+function dsuHide(){ if(!DSUP.open) return; DSUP.open=false; clearTimeout(DSUP.timer); const p=document.getElementById('dsuPane'); if(p) p.classList.add('hidden'); document.body.classList.remove('dsuon'); const f=document.getElementById('dsuF'); if(f) f.setAttribute('src','about:blank'); }
+function dsuBack(){ if(history.state&&history.state.dsuPane){ history.back(); setTimeout(()=>{ if(DSUP.open) dsuHide(); },400); } else dsuHide(); }
+window.addEventListener('popstate',()=>{ if(DSUP.open) dsuHide(); });
+window.addEventListener('offline',()=>{ if(DSUP.open&&!DSUP.loaded) dsuOffline(); });
+/* любая ссылка на dnd.su (кнопки «Подробнее на dnd.su», ссылки справочника, умений, заклинаний, бестиария, catalog.js) — после уточнения адреса (обработчики выше, фаза перехвата) */
+document.addEventListener('click',e=>{ if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey) return; const a=e.target.closest&&e.target.closest('a[href*="dnd.su"]'); if(!a||a.closest('#dsuPane')) return;
+  let u; try{ u=new URL(a.href); }catch(x){ return; } if(!/(^|\.)dnd\.su$/.test(u.hostname)) return; e.preventDefault(); dsuOpen(u.href,dsuTitle(a)); });
+
+/* F21-2: кнопка «Подробнее на dnd.su →» у блоков листа (вкладки рисуют блоки через blk → blkExtra); открывается в панели внутри приложения */
+if(typeof blkExtra==='function'){ const _be=blkExtra; blkExtra=function(t){ let h=_be.apply(this,arguments); try{ const u=dsuFeatUrl(t); if(u) h+='<p class="dsurow"><a class="btn dsulink" data-exact="1" href="'+esc(u)+'" target="_blank" rel="noopener">Подробнее на dnd.su '+(typeof ic==='function'?ic('right','14px'):'→')+'</a></p>'; }catch(e){} return h; }; }
+/* после загрузки dsu.json — перерисовать блоки, чтобы появились кнопки dnd.su */
+(function(){ let n=0; const t=setInterval(()=>{ n++; if(DSU){ clearInterval(t); try{ if(typeof C!=='undefined'&&C){ renderFeats(); renderItems(); applyCollapse(); } }catch(e){} } else if(n>60) clearInterval(t); },300); })();

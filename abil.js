@@ -405,10 +405,13 @@ function focApply(){ const P=FOCW; if(!P||!C) return closeSheet(); const nm=P.n.
 (function(){ const _ac=ac; ac=function(){ return ovr('ac',_ac.apply(this,arguments)); }; })();
 (function(){ const _s=slots; slots=function(){ const r=_s.apply(this,arguments); if(C&&C.ui&&C.ui.ovr) for(let i=1;i<=9;i++){ const k='slot.'+i; if(OVR_OFF!==k&&ovrHas(k)){ const n=Math.max(0,Math.round(+C.ui.ovr[k])); if(n) r[i]=n; else delete r[i]; } } return r; }; })();
 (function(){ const _c=carryInfo; carryInfo=function(){ const r=_c.apply(this,arguments); if(ovrHas('carry')&&OVR_OFF!=='carry'){ r.cap=+C.ui.ovr.carry; r.drag=r.cap*2; } return r; }; })();
-function ovrAuto(k,fn){ const was=OVR_OFF; OVR_OFF=k; const o=C.ui.ovr, vt=C.d.vitality; let acv; const acSw=k==='ac'&&o&&('_acPrev' in o)&&vt&&vt.ac; if(acSw){ acv=vt.ac.value; vt.ac.value=o._acPrev; } try{ CO_T=0; return fn(); }catch(e){ return ''; } finally{ OVR_OFF=was; CO_T=0; if(acSw) vt.ac.value=acv; } }
+function ovrAuto(k,fn){ const was=OVR_OFF; OVR_OFF=k; const o=C.ui.ovr, vt=C.d.vitality; let acv; const acSw=k==='ac'&&o&&('_acPrev' in o)&&vt&&vt.ac; if(acSw){ acv=vt.ac.value; vt.ac.value=o._acPrev; } const hpSw=k==='hpMax'&&o&&('_hpPrev' in o)&&vt&&vt['hp-max']; let hpv; if(hpSw){ hpv=vt['hp-max'].value; vt['hp-max'].value=o._hpPrev; } try{ CO_T=0; return fn(); }catch(e){ return ''; } finally{ OVR_OFF=was; CO_T=0; if(acSw) vt.ac.value=acv; if(hpSw) vt['hp-max'].value=hpv; } }
 function ovrSet(k,v){ const o=C.ui.ovr=C.ui.ovr||{}; if(v===''||v==null||isNaN(+v)){ delete o[k]; } else o[k]=+v;
   if(k==='ac'){ const vt=C.d.vitality=C.d.vitality||{}; if(o.ac!=null){ if(!('_acPrev' in o)) o._acPrev=vt.ac?.value??null; vt.ac={...(vt.ac||{}),value:o.ac}; } else if('_acPrev' in o){ vt.ac={...(vt.ac||{}),value:o._acPrev}; if(o._acPrev==null) delete vt.ac.value; delete o._acPrev; } }
-  if(!Object.keys(o).filter(x=>x[0]!=='_').length&&!('_acPrev' in o)) delete C.ui.ovr; }
+  if(k==='hpMax'){ const vt=C.d.vitality=C.d.vitality||{}; /* F21-4: ручной максимум хитов пишется и в LSS vitality.hp-max; при сбросе — прежнее значение (с учётом изменений за это время) */
+    if(o.hpMax!=null){ if(!('_hpPrev' in o)) o._hpPrev=vt['hp-max']?.value??null; vt['hp-max']={...(vt['hp-max']||{}),value:o.hpMax}; o._hpW=o.hpMax; }
+    else if('_hpPrev' in o){ const cur=+vt['hp-max']?.value, w=+o._hpW; let pv=o._hpPrev; if(pv!=null&&!isNaN(cur)&&!isNaN(w)&&cur!==w) pv=+pv+(cur-w); vt['hp-max']={...(vt['hp-max']||{}),value:pv}; if(pv==null) delete vt['hp-max'].value; delete o._hpPrev; delete o._hpW; } }
+  if(!Object.keys(o).filter(x=>x[0]!=='_').length&&!('_acPrev' in o)&&!('_hpPrev' in o)) delete C.ui.ovr; }
 function ovrMark(){ return '<span class="ovm" title="задано вручную">'+(typeof ic==='function'?ic('pen','11px'):'*')+'</span>'; }
 /* окно «Скорость»: всё, что её меняет, с переключателем «учитывать» */
 function spdFactors(){ const L=[]; const tog=(k,lab,act,eff)=>L.push({k,lab,act,eff}); const A=C.ui.armor, id=A?(A.id||'none'):'', a=id?ARMOR[id]:null;
@@ -453,7 +456,7 @@ function ovrSave(){ const D=window._ovrD||ovrDefs(); D.forEach((d,i)=>{ const e=
   const n=$('ovHdN')?.value; if(n!==''&&n!=null&&+n!==(typeof hdLeft==='function'?hdLeft():null)) vt['hp-dice-current']={value:Math.max(0,+n)};
   const dv=+($('ovDv')?.value||0); if(dv!==(+vt.darkvision?.value||0)) vt.darkvision={...(vt.darkvision||{}),value:dv};
   CO_T=0; save(); render(); closeSheet(); toast('Настройки сохранены'); }
-function ovrResetAll(){ ovrSet('ac',''); delete C.ui.ovr; delete C.ui.spdOff; delete C.ui.spellOv; CO_T=0; save(); render(); openOvr(); }
+function ovrResetAll(){ ovrSet('ac',''); ovrSet('hpMax',''); delete C.ui.ovr; delete C.ui.spdOff; delete C.ui.spellOv; CO_T=0; save(); render(); openOvr(); }
 /* пометки ручных значений и вход в окна */
 (function(){ const _h=renderHeader; renderHeader=function(){ const r=_h.apply(this,arguments); try{ [['hAc','ac'],['hInit','init'],['hSpeed','speed'],['hHp','hpMax']].forEach(([id,k])=>{ const e=$(id); if(e) e.classList.toggle('ovmk',ovrHas(k)); });
     const sp=$('hSpeed')?.parentElement; if(sp&&!sp.dataset.ov){ sp.dataset.ov='1'; sp.style.cursor='pointer'; sp.title='Скорость: что на неё влияет'; sp.addEventListener('click',()=>openSpeed()); } }catch(e){} return r; }; })();

@@ -442,6 +442,115 @@ main .addbtn.big{padding-left:58px;padding-right:58px}main .blk>.head{padding-ri
 .ovr-r .pm{display:grid;place-items:center;padding:0}
 .abbr{text-decoration:underline dotted;text-underline-offset:2px;cursor:help}
 .dsurow{margin:10px 0 2px}.dsurow .dsulink{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:6px 12px;text-decoration:none}
+/* ===== круг 13: оформление по mockup3 — фон темнее, карточки слоями без рамок, цвет и значок у разделов ===== */
+:root{ --bg:#16171E; --hi:#F5F6FA; --card:var(--panel); --sc:var(--accent);
+  --c-red:#E8625C; --c-amber:#E0A54A; --c-blue:#50AAC8; --c-violet:#9B6BF0; --c-green:#4FB37E; --c-teal:#3DB3A6; --c-gold:#D4AE4A; --c-orange:#E38B4E; --c-pink:#D57AB3; --c-gray:#8D96AE;
+  --dmg-hi:color-mix(in srgb,var(--dmg) 45%,#fff); }
+body[data-theme="copper"]{ --bg:#0F1014; --hi:#FAFBFD; }
+body[data-theme="midnight"]{ --bg:#09111A; --hi:#FFFFFF; }
+body[data-theme="graphite"]{ --bg:#0B0B0B; --hi:#F4F5F7; --c-red:#E64646; }
+.card,.tile,.attack .name,.val,.coin,.quota,.bigt .tile2,.spellhead .tile,.abt{border-color:transparent}
+main .chk{border-color:transparent;background:var(--panel)}
+main .chk b,.count,.coin b{color:var(--hi)}
+main .chk b{font-size:18px}.count{font-size:17px}.coin b{font-size:19px}
+/* заголовки разделов: значок в цветном квадратике, без рамки */
+main h2{background:none;border:0;padding:6px 2px;min-height:46px;margin:14px 0 6px;font:700 16px "PT Serif",serif;text-transform:none;letter-spacing:0;color:var(--hi);gap:10px}
+main h2 .shic{order:0;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--sc) 20%,transparent);color:color-mix(in srgb,var(--sc) 72%,#fff)}
+main h2 .shic svg{width:17px;height:17px}
+main h2 .chev{order:5;margin-left:auto;width:30px;height:30px;border:0;background:none;color:var(--muted)}
+main h2:has(.act) .chev{margin-left:4px}
+main h2 .act{order:4;margin-left:auto;font-family:"Open Sans",sans-serif}
+main h2 .cnt{font:400 12px "Open Sans",sans-serif;color:var(--muted)}
+/* цветная полоса слева у карточек раздела */
+main .sec>.card:not(.fx):not(.dsv),main .sec .blk,main .sec .card.res,main .sec .card.slots{border-left:3px solid var(--sc)}
+main .attack{background:var(--panel);border-radius:calc(var(--r) + 3px);padding:6px;gap:6px;border-left:3px solid var(--sc);grid-template-columns:minmax(0,1fr) 62px 96px}
+main .attack .name{background:none;border:0;padding:4px 2px 4px 6px;min-height:0}
+main .attack .name b{color:var(--hi)}
+main .attack.pinned,main .attack:has(.pin.on){border-left:5px solid var(--accent)}
+main .attack.unknown{border-left-color:var(--temp)}
+main .attack:has(.pin.on) .name,main .attack.pinned .name,main .attack.unknown .name{border-left:0}
+/* атака и урон — в «коробках», урон цветом */
+main .attack>.val{align-self:center;background:var(--panel2);border:1px solid color-mix(in srgb,var(--line) 80%,transparent);border-radius:9px;color:var(--hi);font-size:20px;min-height:52px}
+main .attack>.val:not(.dmg){border-color:color-mix(in srgb,var(--sc) 50%,transparent)}
+main .attack>.val:not(.sv):not(.util):not(.dmg)::after{content:"атака";display:block;font-size:9.5px;font-weight:400;color:var(--muted);text-transform:uppercase;margin-top:1px}
+main .attack>.val small{font-size:9.5px;text-transform:uppercase}
+main .attack>.val.dmg{color:var(--dmg-hi);font-size:16px}
+main .attack>.val.dmg.util{color:var(--hi);font-size:13px}
+main .attack>.val.heal{color:var(--heal)}
+main .attack>.val.sv{font-size:15px}
+/* плитки Сл / атака / характеристика — ниже, по центру, числа крупнее */
+.spellhead .tile,.bigt .tile2{padding:6px 4px;min-height:0;gap:1px}
+.spellhead .tile b,.bigt .tile2 b{font:700 22px "PT Serif",serif;color:var(--hi);line-height:1.1}
+.spellhead .tile small,.bigt .tile2 small{min-height:0;font-size:9px;line-height:1.15}
+.spellhead .tile:first-child b{font-size:17px;overflow-wrap:anywhere}
+.spellhead .tile em{font-size:10.5px;color:color-mix(in srgb,var(--c-violet) 60%,#fff)}
+/* ячейки: изначально пустые кружки, потраченная — закрашенная */
+.dot{background:transparent;border:2px solid color-mix(in srgb,var(--sc) 75%,var(--line))}
+.dot.used{background:var(--sc);border-color:var(--sc)}
+.lvl-h .mini{color:var(--sc)}
+/* щит КЗ: окантовка цветом акцента, когда щит надет */
+.shield.shon>svg>path:first-child{stroke:var(--accent);stroke-width:2.6}
+.shield.shon>svg{filter:drop-shadow(0 0 3px color-mix(in srgb,var(--accent) 55%,transparent))}
+/* нижняя навигация: значок и мелкая подпись */
+nav button{font-size:9.5px;gap:3px;padding:7px 0 6px}
+nav button.on{color:var(--accent)}
+nav button.on svg{background:var(--accent-soft);border-radius:8px;padding:3px;box-sizing:content-box;margin:-3px 0 -3px}
+/* плашки «Бой»: вдохновение и истощение */
+.r13plq{margin-top:12px}
+.r13p{display:flex;align-items:center;gap:8px;padding:10px;min-height:64px;text-align:left;width:100%;min-width:0}
+.r13pt{flex:1;min-width:0}.r13pt b{display:block;font-size:13px;color:var(--hi);line-height:1.25}.r13pt small{display:block;font-size:11px;color:var(--muted);line-height:1.3;margin-top:2px}
+.r13p.on{box-shadow:inset 0 0 0 1px var(--accent)}.r13p.bad{box-shadow:inset 0 0 0 1px var(--dmg)}
+.r13pm{display:flex;gap:4px;flex:none}.r13pm .pm{width:30px;height:30px;padding:0}
+.r13p .tgl{flex:none}
+/* «Навыки»: квадратики и кружки */
+.sq{width:22px;height:22px;border:2px solid var(--line);border-radius:5px;display:inline-grid;place-items:center;flex:none;color:var(--on-accent);background:var(--bg);padding:0}
+.sq.on{background:var(--accent);border-color:var(--accent)}
+.circ{width:36px;height:36px;border-radius:50%;border:2px solid var(--accent);display:grid;place-items:center;font-weight:800;font-size:15px;color:var(--hi);flex:none;background:var(--bg)}
+.r13insp{display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:12px;font-weight:700;width:100%;text-align:left}
+.r13pb{display:flex;align-items:center;gap:8px;padding:6px 8px;font-size:12px;font-weight:700;line-height:1.2}
+.r13exh{padding:9px 10px;margin-top:8px}
+.r13exh-h{display:flex;justify-content:space-between;gap:4px 8px;align-items:baseline;flex-wrap:wrap;font-size:12px}.r13exh-h b{font-size:13px;color:var(--hi)}
+.r13sqs{display:flex;gap:6px;margin-top:7px}.r13sqs .sq{width:auto;flex:1;max-width:44px;height:34px;font-weight:700;font-size:13px;color:var(--muted)}
+.r13sqs .sq.on{background:var(--dmg);border-color:var(--dmg);color:#fff}
+/* «Списком» — классический лист LSS 2024 */
+.sheetlist{grid-template-columns:80px minmax(0,1fr)}
+.abt{background:var(--panel);padding:6px 2px}
+.abt b{font:700 24px "PT Serif",serif;color:var(--hi);line-height:1.15}
+.abt i{width:36px;height:36px;border-radius:50%;padding:0;display:grid;place-items:center;font-size:15px;margin:2px auto 0;border:1.5px solid var(--line)}
+.r13top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.lists .lbox{border:1px solid color-mix(in srgb,var(--line) 70%,transparent);padding:2px 10px 6px}
+.lists .lcap{text-align:left;font-size:11px;padding:6px 0 4px;color:var(--muted);border-bottom:1px solid color-mix(in srgb,var(--line) 50%,transparent)}
+.ln{width:100%;text-align:left;min-height:32px}
+.ln b{color:var(--hi);width:30px}.ln b.u{text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--line) 90%,transparent)}
+.ln>span:last-child{min-width:0}
+/* «По характеристикам» — классический лист LSS 2014 */
+.r13pbw{display:flex;align-items:center;gap:10px;padding:8px 12px;margin-bottom:8px}.r13pbw b{font-size:14px;color:var(--hi)}
+.ab14w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start}
+.ab14c{display:flex;flex-direction:column;gap:8px;min-width:0}.ab14.ability{margin-bottom:0}
+main .sec>.ab14w .ab14{position:relative;padding:8px 8px 6px;border-left:3px solid var(--sc);min-width:0}
+.ab14g{position:absolute;top:3px;right:3px;width:32px;height:32px;display:grid;place-items:center;color:var(--muted);border-radius:8px}
+.ab14h{font:700 13px "PT Serif",serif;text-transform:uppercase;letter-spacing:.03em;color:var(--hi);padding-right:28px;min-height:20px;line-height:20px}
+.ab14n{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px}
+.ab14m{width:54px;height:54px;border-radius:50%;border:2px solid var(--accent);display:grid;place-items:center;background:var(--bg)}.ab14m b{font:700 22px "PT Serif",serif;color:var(--hi)}
+.ab14s{width:40px;height:40px;border:1.5px solid var(--line);border-radius:8px;display:grid;place-items:center;background:var(--bg)}.ab14s b{font-size:16px;color:var(--hi)}
+.ab14l{display:flex;justify-content:center;gap:8px;font-size:8.5px;color:var(--muted);margin:2px 0 4px}.ab14l span:first-child{width:54px;text-align:center}.ab14l span:last-child{width:40px;text-align:center}
+.sk14{display:flex;align-items:center;gap:5px;width:100%;padding:5px 0;font-size:12px;line-height:1.2;text-align:left;border-top:1px solid color-mix(in srgb,var(--line) 35%,transparent)}
+.sk14 b{min-width:24px;text-align:right;font-size:13px;color:var(--hi)}.sk14>span:last-child{min-width:0;overflow-wrap:anywhere}
+.sk14.sv{font-weight:700}.sk14.sv>span:last-child{font-weight:700}
+.r13bot{display:grid;gap:8px;margin-top:4px}
+/* круг 13, п.10: dnd.su внутри приложения */
+.dsup{position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;flex-direction:column;max-width:520px;margin:0 auto}
+.dsup.hidden{display:none!important}
+.dsup-bar{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;background:var(--panel);border-bottom:2px solid var(--accent);min-width:0}
+@supports (-webkit-touch-callout:none){ .dsup-bar{padding-top:calc(env(safe-area-inset-top) + 38px)} }
+.dsup-bar b{flex:1;min-width:0;font:700 15px "PT Serif",serif;color:var(--hi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dsup-btn{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:36px;border:1px solid var(--line);border-radius:8px;padding:4px 10px;color:var(--accent);font-size:13px;font-weight:600;text-decoration:none;background:var(--panel2)}
+.dsup-body{flex:1;position:relative;min-height:0}
+.dsup-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+.dsup-load{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:6px 14px;font-size:12px;color:var(--muted);pointer-events:none}
+.dsup-msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:var(--bg);line-height:1.45}
+.dsup-msg b{font-size:16px;color:var(--hi)}.dsup-msg span{color:var(--muted);font-size:13px}
+body.dsuon{overflow:hidden}
 </style>
 </head>
 <body>
@@ -734,7 +843,7 @@ function renderHeader(){
   $('hHp').textContent=h+'/'+hpMax(); $('hTemp').textContent=t?'+'+t:''; $('hpBox').classList.toggle('zero',h===0);
   const ib=$('hInsp'); if(ib){ ib.classList.toggle('on',!!d.inspiration); ib.title='Героическое вдохновение: '+(d.inspiration?'есть':'нет'); }
 }
-function inspTog(){ C.d.inspiration=!C.d.inspiration; save(); renderHeader(); toast(C.d.inspiration?'<b>Героическое вдохновение</b> получено: можно перебросить один к20':'Героическое вдохновение потрачено'); }
+function inspTog(){ C.d.inspiration=!C.d.inspiration; save(); renderHeader(); renderFight(); renderSkills(); applyCollapse(); toast(C.d.inspiration?'<b>Героическое вдохновение</b> получено: можно перебросить один к20':'Героическое вдохновение потрачено'); }
 /* спасброски от смерти (P46) — хранятся в C.d.vitality как в LSS */
 function dsBlock(){ const v=C.d.vitality||{}; if(hp()>0) return ''; const s=+v.deathSuccesses||0, f=+v.deathFails||0;
   const dots=(k,n,cl)=>[0,1,2].map(i=>'<button class="ds '+cl+(i<n?' on':'')+'" onclick="dsTog(\''+k+'\','+i+')" aria-label="'+(i+1)+'"></button>').join('');
@@ -840,23 +949,22 @@ function resStep(id,d){ const r=C.d.resources[id]; const was=+(r.current??rmax(r
   save(); renderFight(); renderFeats(); applyCollapse(); }
 function fxRows(){
   let h=(C.ui.fx||[]).map((f,i)=>'<div class="card fx '+f[2]+'"><div class="t"><b>'+esc(f[0])+'</b><small>'+esc(f[1])+(f[0]==='Ярость'&&rageHeavy()?' <span style="color:var(--dmg)">⚠ в тяжёлом доспехе Ярость не действует</span>':'')+'</small></div>'+(typeof infoBtn==='function'?infoBtn(f[0],'infoCard(C.ui.fx['+i+'][0])',true):'')+'<button class="x" onclick="C.ui.fx.splice('+i+',1);save();renderHeader();renderFight();applyCollapse()">✕</button></div>').join('');
-  const e=C.ui.exh||0; if(e) h+='<div class="card fx cond"><div class="t"><b>Истощение '+e+'</b><small>−'+2*e+' к каждому к20 · скорость −'+5*e+' фт</small></div><button class="pm" onclick="exh(-1)">−</button><button class="pm" onclick="exh(1)">+</button></div>';
   return h+'<button class="addbtn" onclick="openFx()">+ добавить состояние или эффект</button>';
 }
 function exh(d){ C.ui.exh=Math.max(0,Math.min(6,(C.ui.exh||0)+d)); save(); renderFight(); applyCollapse(); }
 
 function renderFight(){
   const st=spellState();
-  let h=dsBlock()+sec('Состояния и эффекты',fxRows());
+  let h=dsBlock()+plaques()+sec('Состояния и эффекты',fxRows());
   h+=sec('Оружие',weaponRows(),' <span class="cnt">'+(C.d.weaponsList||[]).length+'</span>');
-  if(spellAb()) h+='<div class="grid3 bigt" style="margin-top:14px"><button class="tile2" onclick="editSpellNums()"><b>'+spellDC()+'</b><small>Сл спасброска</small></button><button class="tile2" onclick="editSpellNums()"><b>'+sg(spellAtk())+'</b><small>Атака заклинанием</small></button><div class="tile2"><b>'+(AB_SH[spellAb()]||'')+' '+sg(mod(spellAb()))+'</b><small>Характеристика</small></div></div>';
+  if(spellAb()) h+='<div class="grid3 bigt" style="margin-top:14px"><button class="tile2" onclick="editSpellNums()"><b class="'+(C.ui.spellOv?.dc!=null?'ovmk':'')+'">'+spellDC()+'</b><small>Сл спасброска</small></button><button class="tile2" onclick="editSpellNums()"><b class="'+(C.ui.spellOv?.atk!=null?'ovmk':'')+'">'+sg(spellAtk())+'</b><small>Атака заклинанием</small></button><div class="tile2"><b>'+(AB_SH[spellAb()]||'')+' '+sg(mod(spellAb()))+'</b><small>Характеристика</small></div></div>';
   if(st.cantrips.length) h+=sec('Заговоры',st.cantrips.map(s=>spellRow(s)).join(''),' <span class="cnt">'+st.cantrips.length+'</span>');
   if(st.leveled.length||st.lim){
     const lim=st.lim?'<div class="limit'+(st.counted>st.lim?' over':'')+'"><span>Подготовлено <b>'+st.counted+' / '+st.lim+'</b></span><span class="muted">📌 вне лимита: '+st.leveled.filter(s=>st.isPinned(s.id)).length+'</span></div>':'';
     const legend='<div class="legend"><span class="mk c">К</span> концентрация &nbsp;<span class="mk r">Р</span> ритуал &nbsp;<span style="display:inline-block;width:3px;height:12px;background:var(--accent);vertical-align:-1px"></span> вне лимита</div>';
     const byL={}; st.leveled.forEach(s=>(byL[s.l]=byL[s.l]||[]).push(s));
     const sl=slots();
-    const body=Object.keys(byL).sort().map(L=>{ const used=(C.ui.slotsUsed[L]||0)+(typeof pactUsedAt==='function'?pactUsedAt(L):0), n=sl[L]||0; return '<div class="lvl-h">'+(L==='?'?'Круг неизвестен':L+' круг')+(n?' · ячейки <span class="mini">'+'●'.repeat(n-used)+'○'.repeat(used)+'</span>':'')+'</div>'+byL[L].map(s=>spellRow(s,{pinned:st.isPinned(s.id),sub:st.isPinned(s.id)?grantedSrc(st,s.id):null})).join(''); }).join('');
+    const body=Object.keys(byL).sort().map(L=>{ const used=(C.ui.slotsUsed[L]||0)+(typeof pactUsedAt==='function'?pactUsedAt(L):0), n=sl[L]||0; return '<div class="lvl-h">'+(L==='?'?'Круг неизвестен':L+' круг')+(n?' · ячейки <span class="mini">'+'●'.repeat(Math.min(n,used))+'○'.repeat(Math.max(0,n-used))+'</span>':'')+'</div>'+byL[L].map(s=>spellRow(s,{pinned:st.isPinned(s.id),sub:st.isPinned(s.id)?grantedSrc(st,s.id):null})).join(''); }).join('');
     h+=sec('Заклинания',legend+lim+body,' <span class="cnt">'+st.leveled.length+'</span>');
   }
   if(Object.keys(slots()).length){ h+=sec('Ячейки заклинаний',slotRows()); }
@@ -877,26 +985,44 @@ function renderSkills(){
   const sw='<div class="seg"><button class="'+(view==='groups'?'on':'')+'" onclick="localStorage.setItem(\'dnd.skillView\',\'groups\');renderSkills();applyCollapse()">По характеристикам</button><button class="'+(view==='list'?'on':'')+'" onclick="localStorage.setItem(\'dnd.skillView\',\'list\');renderSkills();applyCollapse()">Списком</button></div>';
   const edb='<button class="btn pri" style="width:100%;margin-top:10px" onclick="editStats()">✎ Изменить характеристики, спасброски и навыки</button>';
   const pp=passV('perception'), pi=passV('investigation'), ps=passV('insight');
-  const tail=sec('Пассивные чувства','<div class="grid3"><div class="chk">Восприятие <b>'+pp+'</b></div><div class="chk">Анализ <b>'+pi+'</b></div><div class="chk">Проница­тельность <b>'+ps+'</b></div></div>'+(C.d.vitality?.darkvision?.value?'<div class="empty">Тёмное зрение '+C.d.vitality.darkvision.value+' фт</div>':''))+sec('Владения и языки',typeof profBlock==='function'?profBlock():doc(C.d.text?.prof,'prof')+(typeof profChips==='function'?profChips():''));
+  const tail=sec('Пассивные чувства','<div class="grid3"><div class="chk">Восприятие <b>'+pp+'</b></div><div class="chk">Анализ <b>'+pi+'</b></div><div class="chk">Проница­тельность <b>'+ps+'</b></div></div>'+(C.d.vitality?.darkvision?.value?'<div class="empty">Тёмное зрение '+C.d.vitality.darkvision.value+' футов</div>':''))+sec('Владения и языки',typeof profBlock==='function'?profBlock():doc(C.d.text?.prof,'prof')+(typeof profChips==='function'?profChips():''));
+  const om=k=>ovrHas(k)?' ovmk':'';
+  const insp=!!C.d.inspiration, e=C.ui.exh||0;
+  const sq=on=>'<span class="sq'+(on?' on':'')+'">'+(on?ic('check','14px'):'')+'</span>';
+  const exhRow='<div class="card r13exh"><div class="r13exh-h"><b>Истощение</b><span class="muted">'+exhHint(e)+'</span></div><div class="r13sqs">'+[1,2,3,4,5,6].map(i=>'<button class="sq'+(i<=e?' on':'')+'" aria-label="Истощение '+i+'" onclick="exhSet('+i+')">'+i+'</button>').join('')+'</div></div>';
+  const skAb=k=>AB_SH[SKILLS[k][1]].charAt(0)+AB_SH[SKILLS[k][1]].slice(1).toLowerCase();
+  const skSorted=Object.keys(SKILLS).sort((x,y)=>SKILLS[x][0].localeCompare(SKILLS[y][0],'ru'));
   if(view==='list'){
+    /* классический лист LSS 2024 */
     const col=AB.map(a=>'<div class="abt"><small>'+AB_RU[a]+'</small><b>'+sg(mod(a))+'</b><i>'+score(a)+'</i></div>').join('');
-    const line=(p,v,n,ab,k)=>'<div class="ln"><span class="pd p'+p+'"></span><b>'+sg(v)+'</b><span>'+n+(ab?' <em>('+ab+')</em>':'')+(k?skDis(k):'')+'</span></div>';
-    const saves=AB.map(a=>line(saveP(a)?1:0,saveV(a),AB_RU[a]+fxSave(a))).join('');
-    const sk=Object.keys(SKILLS).sort((x,y)=>SKILLS[x][0].localeCompare(SKILLS[y][0],'ru')).map(k=>line(skillP(k),skillV(k),SKILLS[k][0],AB_SH[SKILLS[k][1]].charAt(0)+AB_SH[SKILLS[k][1]].slice(1).toLowerCase(),k)).join('');
-    $('tab-skills').innerHTML=sw+'<div class="sheetlist"><div class="abcol">'+col+'<div class="abt pb"><small>Бонус владения</small><b>'+sg(prof())+'</b></div></div><div class="lists"><div class="card lbox">'+saves+'<div class="lcap">Спасброски</div></div><div class="card lbox">'+sk+'<div class="lcap">Навыки</div></div></div></div>'+edb+tail;
+    const line=(p,v,n,ab,on,tip,ovk)=>'<button class="ln" onclick="'+tip+'"><span class="pd p'+p+'"></span><b class="u'+om(ovk)+'">'+sg(v)+'</b><span>'+n+(ab?' <em>('+ab+')</em>':'')+(on||'')+'</span></button>';
+    const saves=AB.map(a=>line(saveP(a)?1:0,saveV(a),AB_RU[a],'',fxSave(a),'svTip(\''+a+'\')','save.'+a)).join('');
+    const sk=skSorted.map(k=>line(skillP(k),skillV(k),SKILLS[k][0],skAb(k),skDis(k),'skTip(\''+k+'\')','skill.'+k)).join('');
+    $('tab-skills').innerHTML=sw+'<div class="sheetlist"><div class="abcol">'+col+'</div><div class="lists"><div class="r13top"><button class="card r13insp" onclick="inspTog()">'+sq(insp)+'<span>Вдохновение</span></button><div class="card r13pb"><span class="circ'+om('prof')+'">'+sg(prof())+'</span><span>Бонус владения</span></div></div><div class="card lbox"><div class="lcap">Спасброски</div>'+saves+'</div><div class="card lbox"><div class="lcap">Навыки</div>'+sk+'</div></div></div>'+exhRow+edb+tail;
     return; }
-  let h='';
-  AB.forEach(a=>{
-    const sk=Object.keys(SKILLS).filter(k=>SKILLS[k][1]===a);
-    h+='<div class="card ability"><div class="hd"><b>'+AB_RU[a]+'</b><span class="sc">'+score(a)+'<small>'+sg(mod(a))+'</small></span></div>'+
-      '<div class="pair"><div class="chk">Проверка <b>'+sg(mod(a))+'</b></div><div class="chk'+(saveP(a)?' p':'')+'">Спасбросок <b>'+sg(saveV(a))+'</b>'+fxSave(a)+'</div></div>'+
-      sk.map(k=>{const p=skillP(k); return '<div class="skill p'+p+'"><span><span class="pdot"></span>'+SKILLS[k][0]+skDis(k)+'</span><b>'+sg(skillV(k))+'</b></div>';}).join('')+'</div>';
-  });
-  h=sw+sec('Характеристики и навыки','<div class="legend"><span class="pdot"></span>нет &nbsp; <span class="p1"><span class="pdot"></span></span>владение &nbsp; <span class="p2"><span class="pdot"></span></span>экспертность</div>'+h+edb)+
-    sec('Пассивные чувства','<div class="grid3"><div class="chk">Восприятие <b>'+pp+'</b></div><div class="chk">Анализ <b>'+pi+'</b></div><div class="chk">Проница­тельность <b>'+ps+'</b></div></div>'+(C.d.vitality?.darkvision?.value?'<div class="empty">Тёмное зрение '+C.d.vitality.darkvision.value+' фт</div>':''))+
-    sec('Владения и языки',typeof profBlock==='function'?profBlock():doc(C.d.text?.prof,'prof')+(typeof profChips==='function'?profChips():''));
-  $('tab-skills').innerHTML=h;
+  /* классический лист LSS 2014: карточки характеристик в две колонки */
+  const card=a=>{ const sk=Object.keys(SKILLS).filter(k=>SKILLS[k][1]===a);
+    return '<div class="card ab14 ability"><button class="ab14g" title="Изменить" aria-label="Изменить '+AB_RU[a]+'" onclick="editStats()">'+ic('gear','16px')+'</button><div class="ab14h">'+AB_RU[a]+'</div>'+
+      '<div class="ab14n"><div class="ab14m"><b>'+sg(mod(a))+'</b></div><div class="ab14s"><b>'+score(a)+'</b></div></div><div class="ab14l"><span>модификатор</span><span>значение</span></div>'+
+      '<button class="sk14 sv p'+(saveP(a)?1:0)+'" onclick="svTip(\''+a+'\')"><span class="pd p'+(saveP(a)?1:0)+'"></span><b class="'+om('save.'+a)+'">'+sg(saveV(a))+'</b><span>Спасбросок'+fxSave(a)+'</span></button>'+
+      sk.map(k=>{ const p=skillP(k); return '<button class="sk14 p'+p+'" onclick="skTip(\''+k+'\')"><span class="pd p'+p+'"></span><b class="'+om('skill.'+k)+'">'+sg(skillV(k))+'</b><span>'+SKILLS[k][0]+skDis(k)+'</span></button>'; }).join('')+'</div>'; };
+  const cols='<div class="ab14w"><div class="ab14c">'+['str','dex','int'].map(card).join('')+'</div><div class="ab14c">'+['con','wis','cha'].map(card).join('')+'</div></div>';
+  const top='<div class="card r13pbw"><span class="circ'+om('prof')+'">'+sg(prof())+'</span><b>Бонус владения</b></div>';
+  const bottom='<div class="r13bot">'+exhRow+'<button class="card r13insp" onclick="inspTog()">'+sq(insp)+'<span>Героическое вдохновение</span></button></div>';
+  const legend='<div class="legend"><span class="pd p0"></span>нет &nbsp; <span class="pd p1"></span>владение &nbsp; <span class="pd p2"></span>экспертиза</div>';
+  $('tab-skills').innerHTML=sw+sec('Характеристики и навыки',top+cols+legend+bottom+edb)+tail;
 }
+/* круг 13: истощение (0–6) и подсказки к навыкам/спасброскам */
+function exhHint(e,sh){ return e?(e>=6?'6 — смерть':'−'+2*e+' к каждому к20, скорость −'+5*e+' футов'):sh?'нет':'нет · долгий отдых снимает 1 уровень'; }
+function exhSet(n){ if(!C) return; const e=C.ui.exh||0; C.ui.exh=Math.max(0,Math.min(6,n===e?n-1:n)); save(); render(); if(C.ui.exh>=6) toast('<b>Истощение 6</b> — персонаж умирает. Лист не удаляется.'); }
+function skTip(k){ const a=SKILLS[k][1], p=skillP(k), m=mod(a), parts=[AB_RU[a]+' '+sg(m)]; if(p) parts.push((p===2?'экспертиза ':'владение ')+sg(p*prof())); else if(jack()) parts.push('Мастер на все руки '+sg(jack())); if(exhP()) parts.push('истощение −'+exhP());
+  toast('<b>'+SKILLS[k][0]+' '+sg(skillV(k))+'</b>Бросок: к20 '+sg(skillV(k))+(ovrHas('skill.'+k)?' (задано вручную)':' = '+parts.join(' + ').replace(/\+ −/g,'− '))+(skDis(k)?'<br>С помехой.':'')); }
+function svTip(a){ const p=saveP(a), parts=[AB_RU[a]+' '+sg(mod(a))]; if(p) parts.push('владение '+sg(prof())); if(exhP()) parts.push('истощение −'+exhP());
+  toast('<b>Спасбросок: '+AB_RU[a]+' '+sg(saveV(a))+'</b>Бросок: к20 '+sg(saveV(a))+(ovrHas('save.'+a)?' (задано вручную)':' = '+parts.join(' + ').replace(/\+ −/g,'− '))); }
+/* круг 13, п.6: плашки «Героическое вдохновение» и «Истощение» на вкладке «Бой» */
+function plaques(){ const insp=!!C.d.inspiration, e=C.ui.exh||0;
+  return '<div class="grid2 r13plq"><button class="card r13p'+(insp?' on':'')+'" onclick="inspTog()"><span class="r13pt"><b>Героическое вдохновение</b><small>'+(insp?'есть — можно перебросить к20':'нет')+'</small></span><span class="tgl'+(insp?' on':'')+'"><span class="tglt"><span class="tglk"></span></span></span></button>'+
+   '<div class="card r13p'+(e?' bad':'')+'"><span class="r13pt"><b>Истощение '+e+'</b><small>'+exhHint(e,1)+'</small></span><span class="r13pm"><button class="pm" aria-label="Меньше" onclick="exhSet('+(e-1)+')">−</button><button class="pm" aria-label="Больше" onclick="exhSet('+(e+1)+')">+</button></span></div></div>'; }
 const isWiz=()=>cls()==='wizard';
 function bookRituals(st){ const S=C.lss.spells||{}; return (S.book||[]).map(spell).filter(s=>s.rit&&s.l!==0&&!st.prepIds.has(s.id)&&!st.isPinned(s.id)); }
 function renderMagic(){
@@ -904,7 +1030,7 @@ function renderMagic(){
   if(!ab && !st.all.length){ $('tab-magic').innerHTML='<div class="empty" style="padding:40px 10px;text-align:center">У этого персонажа нет заклинаний.<br><br><button class="btn" onclick="openSpellEdit()">✎ Добавить заклинания</button></div>'+creatureSec(); return; }
   const m=mod(ab), dc=spellDC(), at=spellAtk();
   const ov=C.ui.spellOv||{};
-  let h='<div class="spellhead" style="margin-top:12px"><div class="tile"><b>'+(AB_RU[ab]||'—')+'</b><small>Базовая характеристика</small><em>модификатор '+sg(m)+'</em></div><button class="tile" onclick="editSpellNums()"><b>'+dc+(ov.dc!=null?'*':'')+'</b><small>Сл спасброска ✎</small><em>8 + '+m+' + '+prof()+'</em></button><button class="tile" onclick="editSpellNums()"><b>'+sg(at)+(ov.atk!=null?'*':'')+'</b><small>Бонус атаки ✎</small><em>'+m+' + '+prof()+'</em></button></div>';
+  let h='<div class="spellhead" style="margin-top:12px"><div class="tile"><b>'+(AB_RU[ab]||'—')+'</b><small>Базовая характеристика</small><em>модификатор '+sg(m)+'</em></div><button class="tile" onclick="editSpellNums()"><b class="'+(ov.dc!=null?'ovmk':'')+'" title="'+(ov.dc!=null?'задано вручную':'')+'">'+dc+'</b><small>Сл спасброска ✎</small><em>8 + '+m+' + '+prof()+'</em></button><button class="tile" onclick="editSpellNums()"><b class="'+(ov.atk!=null?'ovmk':'')+'" title="'+(ov.atk!=null?'задано вручную':'')+'">'+sg(at)+'</b><small>Бонус атаки ✎</small><em>'+m+' + '+prof()+'</em></button></div>';
   h+='<button class="btn pri" style="width:100%;margin-top:10px" onclick="openSpellEdit()">✎ Изменить набор заклинаний</button>';
   h+=sec('Ячейки',slotRows());
   const cl=st.cLim?' <span class="cnt">'+st.cCount+' / '+st.cLim+'</span>':'';
@@ -1170,10 +1296,15 @@ const SPD_RU={walk:'',fly:'полёт ',swim:'плавание ',climb:'лаза
 const SK_RU={perception:'Восприятие',stealth:'Скрытность',athletics:'Атлетика',acrobatics:'Акробатика',insight:'Проницательность',deception:'Обман',survival:'Выживание',persuasion:'Убеждение',intimidation:'Запугивание',performance:'Выступление'};
 const crById=id=>CR.find(c=>c.id===id);
 const crSpd=c=>Object.entries(c.spd).map(([k,v])=>SPD_RU[k]+v+' фт').join(', ');
+/* круг 13: размер согласуется с типом по роду — «Большая аберрация», «Большое чудовище», «Большой зверь» */
+function crSizeType(sz,ty){ sz=String(sz||'').trim(); ty=String(ty||'').trim(); const t=ty.toLowerCase(); const w=t.split(/[\s,(]/)[0];
+  const g=/^(аберрация|нежить|фея|слизь|тварь)$/.test(w)?'f':/^(чудовище|исчадие|растение|существо)$/.test(w)?'n':'m';
+  let a=sz; if(g!=='m') a=sz.replace(/(ий|ой|ый)$/,(m,e)=>g==='f'?(e==='ий'&&/[кгхжшчщ]ий$/.test(sz)?'ая':e==='ий'?'яя':'ая'):(e==='ий'&&/[кгхжшчщ]ий$/.test(sz)?'ое':e==='ий'?'ее':'ое'));
+  return (a?a+' ':'')+(/^[А-ЯЁ][а-яё]/.test(ty)&&!/\s[А-ЯЁ]/.test(ty)?t:ty); }
 function statBlock(c){ const ab=['СИЛ','ЛОВ','ТЕЛ','ИНТ','МДР','ХАР'];
   const sens=[c.dv&&'тёмное зрение '+c.dv+' фт',c.bs&&'слепое зрение '+c.bs+' фт',c.ts&&'чувство вибраций '+c.ts+' фт','пасс. Восприятие '+c.pp].filter(Boolean).join(', ');
   const T={a:'',b:'бонусное действие · ',r:'реакция · '};
-  return '<div class="sb"><div class="muted">'+c.size+' '+c.type+' · ПО '+CRS(c.cr)+' · '+esc(c.en)+'</div><div><b>КЗ</b> '+c.ac+' · <b>Хиты</b> '+c.hp+' ('+c.hd+') · <b>Скорость</b> '+crSpd(c)+'</div>'+
+  return '<div class="sb"><div class="muted">'+crSizeType(c.size,c.type)+' · ПО '+CRS(c.cr)+' · '+esc(c.en)+'</div><div><b>КЗ</b> '+c.ac+' · <b>Хиты</b> '+c.hp+' ('+c.hd+') · <b>Скорость</b> '+crSpd(c)+'</div>'+
    '<div class="sbab">'+c.ab.map((v,i)=>'<span><small>'+ab[i]+'</small><b>'+v+'</b><em>'+sg(Math.floor((v-10)/2))+'</em></span>').join('')+'</div>'+
    (Object.keys(c.sk).length?'<div><b>Навыки</b> '+Object.entries(c.sk).map(([k,v])=>(SK_RU[k]||k)+' '+sg(v)).join(', ')+'</div>':'')+'<div><b>Чувства</b> '+sens+'</div>'+
    (c.tr.length?'<div class="sbh">Особенности</div>'+c.tr.map(t=>'<p><b>'+esc(t.n)+'.</b> '+esc(t.d)+'</p>').join(''):'')+
@@ -1225,17 +1356,17 @@ function wildBanner(){ const id=C.ui.wild?.form, c=id&&crById(id); if(!c) return
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).finally(start);
 </script>
-<script src="levelup.js?v=30"></script>
-<script src="rules.js?v=30"></script>
-<script src="summons.js?v=30"></script>
-<script src="edit.js?v=30"></script>
-<script src="info.js?v=30"></script>
-<script src="create.js?v=30"></script>
-<script src="ref.js?v=30"></script>
-<script src="prof.js?v=30"></script>
-<script src="abil.js?v=30"></script>
-<script src="icons.js?v=30"></script>
-<script src="dsu.js?v=30"></script>
-<script src="catalog.js?v=30"></script>
+<script src="levelup.js?v=31"></script>
+<script src="rules.js?v=31"></script>
+<script src="summons.js?v=31"></script>
+<script src="edit.js?v=31"></script>
+<script src="info.js?v=31"></script>
+<script src="create.js?v=31"></script>
+<script src="ref.js?v=31"></script>
+<script src="prof.js?v=31"></script>
+<script src="abil.js?v=31"></script>
+<script src="icons.js?v=31"></script>
+<script src="dsu.js?v=31"></script>
+<script src="catalog.js?v=31"></script>
 </body>
 </html>

@@ -13,7 +13,7 @@ const ICP={
  eyeoff:'<path d="M3 3l18 18M10.6 5.1A9.7 9.7 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.1 4.1M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
  pen:'<path d="M17 3l4 4L8 20H4v-4z"/><path d="M14 6l4 4"/>',
  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.3 3 14.7 0 18M12 3c-3 3.3-3 14.7 0 18"/>',
- orb:'<circle cx="12" cy="10" r="7"/><path d="M9 7.5a3.5 3.5 0 0 1 3-1.5"/><path d="M10.5 11.5c.8 1 2.2 1 3 0"/><path d="M7 17h10l1.5 2.5h-13z"/><path d="M4 22h16"/>',
+ orb:'<circle cx="12" cy="9.5" r="6.5"/><path d="M8.7 7.6a3.7 3.7 0 0 1 2.7-1.9"/><path d="M9.6 11.4c1.3 1.2 3.6 1.1 4.7-.7"/><path d="M8.3 16.5h7.4l1.1 2.5H7.2z"/><path d="M5.6 19h12.8l1.6 2.5H4z"/>',
  swords:'<path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6m-3 3 4 4m-1 1 2-2"/><path d="M9.5 6.5 18 3h3v3l-3.5 8.5"/>',
  shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
  scroll:'<path d="M8 3h11a2 2 0 0 1 0 4H8"/><path d="M8 3a2 2 0 0 0-2 2v13a3 3 0 0 1-3 3h11a3 3 0 0 0 3-3V7"/><path d="M10 11h5M10 15h4"/>',
@@ -56,7 +56,15 @@ const ICP={
  dot0:'<circle cx="12" cy="12" r="6"/>',
  dot1:'<circle cx="12" cy="12" r="6" fill="currentColor"/>',
  dot2:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4" fill="currentColor"/>',
- dna:'<path d="M7 3c0 6 10 6 10 12s-10 3-10 6M17 3c0 6-10 6-10 12s10 3 10 6"/><path d="M8.5 6.5h7M8 17.5h8M9.5 11h5"/>'
+ dna:'<path d="M7 3c0 6 10 6 10 12s-10 3-10 6M17 3c0 6-10 6-10 12s10 3 10 6"/><path d="M8.5 6.5h7M8 17.5h8M9.5 11h5"/>',
+ /* круг 13: значки разделов */
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+ target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
+ star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+ battery:'<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M22 11v2M7 10v4M11 10v4"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+ heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'
 };
 const ICON_MAP={'⚙':'gear','📖':'book','📰':'news','🎒':'pack','🐾':'paw','🐺':'paw','✦':'spark','🐉':'dragon','🎲':'dice','📌':'pin','👁':'eye','🙈':'eyeoff','✎':'pen','🌍':'globe','🔮':'orb','⚔':'swords','🛡':'shield','📜':'scroll','✨':'sparkles','💀':'skull','☠':'skull','🧟':'skull','🔤':'type','📝':'note','🏷':'tag','📏':'ruler','🛠':'tools','💰':'coin','🍺':'mug','💣':'bomb','🌿':'leaf','🏰':'castle','🏺':'vase','💎':'gem','🔎':'search','✔':'check','✖':'x','✕':'x','☀':'sun','☾':'moon','⚠':'warn','🐴':'horse','ⓘ':'info','⬆':'levelup','↑':'up','↓':'down','←':'left','→':'right','↔':'swap','🔒':'lock','▾':'chevd','▸':'chevr','›':'chevr','↩':'undo','↺':'reset','⧉':'copy','○':'dot0','●':'dot1','◉':'dot2','🧬':'dna'};
 const ICON_TXT=new Set(['→','←','↑','↓','↔','○','●','◉','›']); /* в <option>/<title> эти знаки остаются текстом (там SVG не вставить) */
@@ -78,3 +86,26 @@ function icSweep(root){ if(!root) return; const tw=document.createTreeWalker(roo
 (function(){ const b=document.querySelector('nav button[data-tab="magic"] svg'); if(b) b.innerHTML='<circle cx="12" cy="7.2" r="4.2"/><path d="M10.2 5.8a2.2 2.2 0 0 1 1.8-1"/><path d="M19.6 2.2l.5 1.2 1.2.5-1.2.5-.5 1.2-.5-1.2-1.2-.5 1.2-.5zM4.4 3.4l.4.9.9.4-.9.4-.4.9-.4-.9-.9-.4.9-.4z"/><path d="M2 15.5h3.5l2.8 1.8h6a1.7 1.7 0 0 1 0 3.4H8.6"/><path d="M14.3 17.3l4.4-2.4a1.6 1.6 0 0 1 2 2.4l-5.4 3.9H2"/>'; })();
 const icObs=new MutationObserver(ms=>{ for(const m of ms) m.addedNodes.forEach(n=>{ if(n.nodeType===1) icSweep(n); else if(n.nodeType===3&&n.parentElement) icSweep(n.parentElement); }); });
 icSweep(document.body); icObs.observe(document.body,{childList:true,subtree:true});
+
+/* ===== круг 13: цвет и значок у каждого раздела (заголовок h2 + его карточки) ===== */
+const SEC_C=[[/^(Оружие|Атаки и заклинания|Доспехи)/,'red','swords'],[/^Состояния/,'amber','clock'],[/^Бонусные действия/,'blue','bolt'],[/^Ячейки/,'violet','target'],[/^(Заговоры|Заклинания|Подготовленные|Книга заклинаний)/,'violet','spark'],
+ [/^Ресурсы/,'teal','battery'],[/^Спасброски/,'green','shield'],[/^Характеристики/,'green','dice'],[/^Пассивные/,'green','eye'],[/^Сопротивления/,'green','shield'],[/^(Владения|Языки)/,'gray','globe'],[/^Инструменты/,'gray','tools'],
+ [/^Монеты/,'gold','coin'],[/^Настройка/,'violet','gem'],[/^(Предметы|Снаряжение|Вес)/,'gold','pack'],[/^(Черты|Умения|Дополнительные)/,'orange','star'],[/^Существа/,'green','paw'],
+ [/^(Характер|Внешность)/,'pink','user'],[/^Предыстория/,'pink','scroll'],[/^Союзники/,'pink','castle'],[/^Цели/,'pink','pin'],[/^Заметки/,'pink','note'],[/^(Основное|Оформление|Файл)/,'gray','gear']];
+function secDeco(root){ (root||document).querySelectorAll('main h2[data-k]:not([data-c])').forEach(h=>{ const k=h.dataset.k||''; const m=SEC_C.find(x=>x[0].test(k))||[null,'gray','tag'];
+  h.dataset.c=m[1]; h.style.setProperty('--sc','var(--c-'+m[1]+')'); const s=h.nextElementSibling; if(s&&s.classList.contains('sec')) s.style.setProperty('--sc','var(--c-'+m[1]+')');
+  const i=document.createElement('span'); i.className='shic'; i.innerHTML=ic(m[2]); const ch=h.querySelector('.chev'); if(ch) ch.after(i); else h.prepend(i); }); }
+/* ===== круг 13, п.11: единые обозначения при показе — «1к6» вместо «1d6», «футов» вместо «фт» (данные не меняются) ===== */
+function ftWord(n){ n=Math.abs(+n)%100; const d=n%10; return (n>10&&n<20)?'футов':d===1?'фут':(d>=2&&d<=4)?'фута':'футов'; }
+const R13_UNIT_RX=/(?<![A-Za-z0-9])(\d{0,3})d(4|6|8|10|12|20|100)(?![A-Za-z0-9])|(\d+(?:\s?[\/–-]\s?\d+)?)\s?фт(?![А-Яа-яЁё])/;
+function unitSweep(root){ if(!root||root.nodeType!==1||root.closest('textarea,script,style,svg,option,select,[contenteditable],header,nav,.noic,summary,h3,h4')) return;
+  const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>R13_UNIT_RX.test(n.nodeValue)&&!n.parentElement?.closest('textarea,script,style,svg,option,select,[contenteditable],header,nav,.noic,summary,h3,h4')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
+  const L=[]; while(tw.nextNode()) L.push(tw.currentNode);
+  L.forEach(t=>{ const v=t.nodeValue.replace(new RegExp(R13_UNIT_RX.source,'g'),(m,dn,ds,ft)=>{ if(ds) return dn+'к'+ds; const last=String(ft).match(/(\d+)$/)[1]; return ft.replace(/\s/g,'')+' '+ftWord(last); }); if(v!==t.nodeValue) t.nodeValue=v; }); }
+(function(){ const run=ms=>{ let deco=false; for(const m of ms) m.addedNodes.forEach(n=>{ const el=n.nodeType===1?n:n.parentElement; if(!el) return; unitSweep(el); if(!deco&&el.closest&&el.closest('main')) deco=true; }); if(deco){ secDeco(); ovrSheetMarks(); } };
+  new MutationObserver(run).observe(document.body,{childList:true,subtree:true}); unitSweep(document.body); secDeco(); })();
+/* F21-3: ручные значения (C.ui.ovr) помечены точкой прямо на листе: спасброски «Боя», ячейки, пассивные чувства (шапка, навыки, Сл/атака — в своих функциях) */
+function ovrSheetMarks(){ try{ if(typeof C==='undefined'||!C||typeof ovrHas!=='function') return; const mk=(el,on)=>{ if(!el) return; el.classList.toggle('ovmk',!!on); if(on) el.title='задано вручную'; };
+  const sv=[...document.querySelectorAll('#tab-fight h2[data-k="Спасброски"]+.sec .chk')]; sv.forEach((c,i)=>mk(c.querySelector('b'),AB[i]&&ovrHas('save.'+AB[i])));
+  document.querySelectorAll('main .card.slots').forEach(r=>{ const k=r.querySelector('.lv b')?.textContent.trim(); const cnt=r.querySelector(':scope>.muted'); if(k&&cnt) mk(cnt,ovrHas('slot.'+k)); });
+  const ps=['perception','investigation','insight']; document.querySelectorAll('#tab-skills h2[data-k="Пассивные чувства"]+.sec .grid3 .chk').forEach((c,i)=>mk(c.querySelector('b'),ps[i]&&ovrHas('pass.'+ps[i]))); }catch(e){} }
