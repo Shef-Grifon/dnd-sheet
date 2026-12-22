@@ -424,6 +424,8 @@ input.srch,#refq{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://w
 
 /* F14-6: плавающая кнопка заметок не перекрывает последние кнопки вкладки */
 main{padding-bottom:72px}
+/* F14-6 (круг 7): у кнопок во всю ширину текст не уходит под плавающую кнопку заметок (52 px + отступ 14 px) */
+main .btn[style*="width:100%"]{padding-left:58px;padding-right:58px}
 </style>
 </head>
 <body>
@@ -545,7 +547,7 @@ async function importFiles(files){
   const rep=[];
   for(const f of files){ try{ const c=importLss(JSON.parse(await f.text())); const nm=c.d.name?.value||f.name;
     const same=chars.find(x=>(x.d.name?.value||'')===nm&&(x.d.info?.charClass?.id||'')===(c.d.info?.charClass?.id||'')); // F3-3: тот же персонаж уже есть
-    if(same&&confirm('«'+nm+'» уже есть на этом устройстве.\n\nОК — заменить его данными из файла (заметки и отметки приложения сохранятся).\nОтмена — добавить отдельной копией.')){ c.id=same.id; c.ui=Object.assign({},same.ui,{exh:c.ui.exh}); if(same.ava) c.ava=same.ava; chars=chars.map(x=>x.id===same.id?c:x); C=c; rep.push('✔ '+nm+' — заменён'); continue; }
+    if(same&&confirm('«'+nm+'» уже есть на этом устройстве.\n\nОК — заменить его данными из файла (заметки и отметки приложения сохранятся).\nОтмена — добавить отдельной копией.')){ c.id=same.id; c.ui=Object.assign({},same.ui,c.appUi||{},{exh:c.ui.exh}); if(same.ava) c.ava=same.ava; chars=chars.map(x=>x.id===same.id?c:x); C=c; rep.push('✔ '+nm+' — заменён'); continue; }
     if(same){ c.d.name={...(c.d.name||{}),value:nm+' (копия)'}; } chars.push(c); C=c; rep.push('✔ '+(c.d.name?.value||f.name)); }catch(e){ rep.push('✖ '+f.name+': '+e.message); } }
   save(); start(); toast('<b>Импорт</b>'+rep.join('<br>'));
   if(C) showReport();
@@ -1201,17 +1203,17 @@ function wildBanner(){ const id=C.ui.wild?.form, c=id&&crById(id); if(!c) return
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).finally(start);
 </script>
-<script src="levelup.js?v=25"></script>
-<script src="rules.js?v=25"></script>
-<script src="summons.js?v=25"></script>
-<script src="edit.js?v=25"></script>
-<script src="info.js?v=25"></script>
-<script src="create.js?v=25"></script>
-<script src="ref.js?v=25"></script>
-<script src="prof.js?v=25"></script>
-<script src="abil.js?v=25"></script>
-<script src="icons.js?v=25"></script>
-<script src="dsu.js?v=25"></script>
-<script src="catalog.js?v=25"></script>
+<script src="levelup.js?v=26"></script>
+<script src="rules.js?v=26"></script>
+<script src="summons.js?v=26"></script>
+<script src="edit.js?v=26"></script>
+<script src="info.js?v=26"></script>
+<script src="create.js?v=26"></script>
+<script src="ref.js?v=26"></script>
+<script src="prof.js?v=26"></script>
+<script src="abil.js?v=26"></script>
+<script src="icons.js?v=26"></script>
+<script src="dsu.js?v=26"></script>
+<script src="catalog.js?v=26"></script>
 </body>
 </html>

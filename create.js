@@ -243,8 +243,25 @@ const BG_TOOL_PICK={artisan:['Инструмент ремесленника',()=
 function crBgTool(){ const b=BG[CR8.bg]; if(!b) return ''; return BG_TOOL_PICK[CR8.bg]&&CR8.bgTool?CR8.bgTool:b[4]; }
 (function(){ const _s=crStep; crStep=function(s){ let h=_s.apply(this,arguments); const P=s==='bg'&&BG_TOOL_PICK[CR8.bg]; if(P){ const L=P[1](); if(CR8.bgTool&&!L.includes(CR8.bgTool)) CR8.bgTool=''; h+='<div class="lvl-h">'+P[0]+' — на выбор</div><select style="width:100%" onchange="CR8.bgTool=this.value;crKeep()"><option value="">— выберите —</option>'+L.map(n=>'<option'+(CR8.bgTool===n?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>'+(CR8.bgTool?'':'<div class="note">⚠ Не выбрано — во владения запишется «'+esc(BG[CR8.bg][4])+'» без уточнения; выбрать можно и позже во «Владениях».</div>'); } return h; }; })();
 
+/* F16-5 (круг 7): Ремесленник / Музыкант как черта происхождения — 3 инструмента (выбор не обязателен: предупреждение + напоминание) */
+const CR_MULTI={'Ремесленник':'art','Музыкант':'mus'};
+function crMultiFeats(){ if(!CR8) return []; const out=[]; const base=n=>String(n||'').replace(/ \(.*\)$/,'').trim();
+  if(CR8.bg&&CR_MULTI[base(BG[CR8.bg]?.[2])]) out.push({key:'bg',n:base(BG[CR8.bg][2]),kind:CR_MULTI[base(BG[CR8.bg][2])]});
+  if(CR8.sp==='human'&&CR_MULTI[base(CR8.feat)]) out.push({key:'hu',n:base(CR8.feat),kind:CR_MULTI[base(CR8.feat)]});
+  return out; }
+function crMultiOpts(kind){ const bt=crBgTool(); return (kind==='art'?ART_TOOLS():MUS_TOOLS()).filter(t=>t!==bt); }
+function crMultiSel(key){ CR8.multiT=CR8.multiT||{}; return CR8.multiT[key]=CR8.multiT[key]||[]; }
+function crMultiTog(key,t){ const a=crMultiSel(key), i=a.indexOf(t); if(i>=0) a.splice(i,1); else if(a.length<3) a.push(t); else return toast('Уже выбрано 3'); crKeep(); }
+(function(){ const _s=crStep; crStep=function(s){ let h=_s.apply(this,arguments); if(s!=='skills') return h; try{ crMultiFeats().forEach(f=>{ const a=crMultiSel(f.key).filter(t=>crMultiOpts(f.kind).includes(t)); CR8.multiT[f.key]=a;
+    h+='<div class="lvl-h">Черта «'+esc(f.n)+'»: '+(f.kind==='art'?'3 инструмента ремесленника':'3 музыкальных инструмента')+' ('+a.length+' из 3)</div><div class="chipw">'+crMultiOpts(f.kind).map(t=>'<button class="'+(a.includes(t)?'on':'')+'" onclick="crMultiTog(\''+f.key+'\',this.dataset.t)" data-t="'+esc(t)+'">'+(a.includes(t)?'✔ ':'')+esc(t)+'</button>').join('')+'</div>'+(a.length<3?'<div class="note">Не выбрано '+(3-a.length)+' из 3 — можно выбрать позже: на вкладке «Умения» останется напоминание.</div>':''); }); }catch(e){ console.warn('crMulti',e); } return h; }; })();
+(function(){ const _cs=crSoft; crSoft=function(s){ const out=_cs.apply(this,arguments); if(s==='skills') try{ crMultiFeats().forEach(f=>{ const m=crMultiSel(f.key).length; if(m<3) out.push({t:'Черта «'+f.n+'»: не выбрано '+(3-m)+' из 3 — можно выбрать позже',multi:f.kind,n:f.n,need:3-m,key:f.key}); }); }catch(e){} return out; }; })();
+/* создание: инструменты черт записываются; у черт Умелый/Ремесленник/Музыкант — запись экземпляра (attrs.fxId + C.ui.featFx), чтобы удаление черты снимало и выбранное позже (F16-1) */
+function crFxTag(n,used){ try{ const D=docData('feats').content||[]; for(let j=0;j<D.length;j++){ const at=D[j]?.attrs; if(!at||at.fxId||used.has(j)) continue; const t=plainInl(D[j].content?.find(c=>c.type==='spoilerSummary')||{}); if(String(t).trim().startsWith(n)){ at.fxId='fx'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); used.add(j); return at.fxId; } } }catch(e){} return ''; }
 /* круг 6: незаконченные выборы мастера создания — напоминания на листе (todo* в levelup.js) */
-(function(){ const _c=crCreate; crCreate=function(){ let W=[]; try{ if(CR8) CR_STEPS.forEach(s=>crSoft(s).forEach(w=>{ if(!w.warn) W.push(w); })); }catch(e){ W=[]; }
+(function(){ const _c=crCreate; crCreate=function(){ let W=[]; const MF=crMultiFeats(), MT=JSON.parse(JSON.stringify(CR8?.multiT||{})), SK=[]; if(CR8){ if(/Умелый/.test(BG[CR8.bg]?.[2]||'')) SK.push('bgsk'); if(crFeatName()==='Умелый') SK.push('husk'); } try{ if(CR8) CR_STEPS.forEach(s=>crSoft(s).forEach(w=>{ if(!w.warn) W.push(w); })); }catch(e){ W=[]; }
   const r=_c.apply(this,arguments);
-  try{ if(W.length&&C&&typeof todoAdd==='function'){ W.forEach(w=>todoAdd(w.multi?{k:'multi',kind:w.multi,n:w.n,need:w.need,t:w.t,L:1}:{k:'note',t:w.t,L:1})); save(); render(); } }catch(e){ console.warn('todo',e); }
+  try{ if(C&&typeof todoAdd==='function'){ const used=new Set(), fk={};
+      MF.forEach(f=>{ const tools=[]; (MT[f.key]||[]).forEach(t=>{ if(typeof toolProfHas==='function'&&!toolProfHas(t)){ toolProfAdd(t); tools.push(t); } }); const id=crFxTag(f.n,used); if(id){ (C.ui.featFx=C.ui.featFx||{})[id]={sk:{},sv:{},st:{},res:[],gr:[],tools,n:f.n}; fk[f.key]=id; } });
+      SK.forEach(f=>{ const id=crFxTag('Умелый',used); if(id){ (C.ui.featFx=C.ui.featFx||{})[id]={sk:{},sv:{},st:{},res:[],gr:[],tools:[],n:'Умелый'}; fk[f]=id; } });
+      W.forEach(w=>todoAdd(w.multi?{k:'multi',kind:w.multi,n:w.n,need:w.need,t:w.t,L:1,fk:fk[w.key||(/предыстории/.test(w.t)?'bgsk':'husk')]||w.n}:{k:'note',t:w.t,L:1})); save(); render(); } }catch(e){ console.warn('todo',e); }
   return r; }; })();
