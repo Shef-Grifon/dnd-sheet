@@ -335,7 +335,7 @@ const CATX={items:[],gear:[],byName:{},added:{items:0,gear:0},skipped:[],done:fa
   const PFX={items:'/items/',gear:'/equipment/',best:'/bestiary/',spells:'/spells/',feats:'/feats/',bgs:'/backgrounds/',species:'/species/',gloss:'/glossary/',gl2:'/glossary/',subs:'/class/',base:'/class/'};
   const X={map:{},all:new Set(),bad:[],n:0,ready:null}; window.CATU=X;
   const add=(type,names,p)=>{ if(!p) return; p=String(p).replace(/\/+$/,''); X.n++; if(!p.startsWith(PFX[type])) X.bad.push(type+': '+names[0]+' → '+p); X.all.add(p); const m=X.map[type]=X.map[type]||{};
-    names.filter(Boolean).forEach(n=>{ const k=N(n); if(k&&!m[k]) m[k]=p; const k2=N(String(n).replace(/\s*\((wow|warcraft)\)\s*$/i,'').replace(/\s*\[.*?\]\s*/g,' ')); if(k2&&!m[k2]) m[k2]=p; }); };
+    names.filter(Boolean).forEach(n=>{ const k=N(n); if(k&&!m[k]) m[k]=p; const k2=N(String(n).replace(/\s*\((wow|warcraft)\)\s*$/i,'').replace(/\s*\[.*?\]\s*/g,' ')); if(k2&&!m[k2]&&!(k2!==k&&/\/wow\//.test(p))) m[k2]=p; }); };
   const J=u=>fetch(u).then(r=>r.json()).catch(()=>null);
   X.ready=Promise.all(['cat/items.json','cat/gear.json','cat/best.json','cat/spells.json','cat/r4.json'].map(J)).then(([it,ge,be,sp,r4])=>{
     (it||[]).forEach(x=>add('items',[x.n,x.en],x.p)); (ge||[]).forEach(x=>add('gear',[x.n,x.en],x.p)); (be||[]).forEach(x=>add('best',[x.n,x.en],x.p));
@@ -362,6 +362,8 @@ const CATX={items:[],gear:[],byName:{},added:{items:0,gear:0},skipped:[],done:fa
   /* до обработчика dsu.js (тот висит на document, этот — на window, срабатывает раньше) */
   X.mark=function(a){ if(!a||a.dataset.exact) return; const cur=PATH(a.getAttribute('href')); if(X.all.has(cur)){ a.dataset.exact='1'; return; } const p=X.resolve(a); if(p){ a.href=FULL(p); a.dataset.exact='1'; } };
   window.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('a[href*="dnd.su"]'); if(a) X.mark(a); },true);
+  /* автопроверка: тип ↔ префикс (X.bad) и 10 видов PHB → /species/<id> без /wow/ */
+  X.check=function(){ const sp=[]; try{ if(typeof SPEC!=='undefined') Object.values(SPEC).forEach(s=>{ const p=X.find(s.n,['species']); if(!p||/\/wow\//.test(p)||!/^\/species\/[^/]+$/.test(p)) sp.push(s.n+' → '+p); }); }catch(e){ sp.push('ERR '+e.message); } return {records:X.n,prefixBad:X.bad.slice(),phbSpeciesBad:sp}; };
   /* раскрытие записи: своя точная ссылка вместо поиска по названию */
   if(typeof dsuFix==='function'){ const _df=dsuFix; dsuFix=function(d){ try{ if(d&&d.open&&!d.dataset.dsu){ const body=d.querySelector(':scope>div'); const sm=d.querySelector(':scope>summary'); const t=((sm?.querySelector('b')||sm)?.textContent||'').replace(/\s+/g,' ').trim();
       let ty=ORDER(head()[2]); if(ty.includes('feats')){ const st=sm?.textContent||''; ty=/Предыстори/.test(st)?['bgs']:/Вид/.test(st)?['species']:/Черт|стиль|дар/i.test(st)?['feats']:ty; } const a0=body&&body.querySelector('a[href*="dnd.su"]'); const c0=a0&&PATH(a0.getAttribute('href'));

@@ -1138,7 +1138,7 @@ function go(tab){ document.querySelectorAll('nav button').forEach(b=>b.classList
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
 document.addEventListener('click',e=>{
   const g=e.target.closest('.gl'); if(g){ e.stopPropagation(); const k=GLOSS[g.dataset.g]; toast('<b>'+esc(k?k[0]:g.dataset.t)+'</b>'+(k?k[1]:'Подсказка к этому термину появится в справочнике.')); return; }
-  const p=e.target.closest('[data-pin]'); if(p){ e.stopPropagation(); const id=p.dataset.pin; if((C.lss.spells?.granted||[]).some(g=>g.id===id&&g.source!=='manual')){ toast('Это заклинание даёт черта, вид или предыстория — оно всегда подготовлено.'); return; } const i=C.ui.pins.indexOf(id); i<0?C.ui.pins.push(id):C.ui.pins.splice(i,1); save(); renderFight(); renderMagic(); applyCollapse(); if($('sheet').classList.contains('show')&&$('sheetBody').innerText.startsWith('Набор')) openSpellEdit(); return; }
+  const p=C&&e.target.closest('[data-pin]'); if(p){ e.stopPropagation(); const id=p.dataset.pin; if((C.lss.spells?.granted||[]).some(g=>g.id===id&&g.source!=='manual')){ toast('Это заклинание даёт черта, вид или предыстория — оно всегда подготовлено.'); return; } const i=C.ui.pins.indexOf(id); i<0?C.ui.pins.push(id):C.ui.pins.splice(i,1); save(); renderFight(); renderMagic(); applyCollapse(); if($('sheet').classList.contains('show')&&$('sheetBody').innerText.startsWith('Набор')) openSpellEdit(); return; }
 },true);
 document.addEventListener('input',e=>{ const k=e.target.dataset?.ui; if(k&&C){ C.ui[k]=e.target.innerHTML; save(); } });
 setTheme(localStorage.getItem('dnd.theme')||'');
@@ -1168,7 +1168,7 @@ function openBest(mode){ BQ.fam=mode==='fam'; if(BQ.fam){ mode='pet'; BQ.f='ok';
    '<div class="quick">'+[['all','Все'],['fly','Летают'],['swim','Плавают'],['climb','Лазают'],['ok','Подходят']].filter(x=>x[0]!=='ok'||BQ.mode==='wild'||BQ.fam).map(([k,v])=>'<button data-bf="'+k+'" onclick="BQ.f=\''+k+'\';bestList()">'+v+'</button>').join('')+'</div>'+
    (BQ.fam?'<div class="note">«Призыв фамильяра» (2024): летучая мышь, кошка, лягушка, ястреб, ящерица, осьминог, сова, крыса, ворон, паук, ласка или другой зверь ПО 0'+(typeof luHasFeat==='function'&&luHasFeat('Договор цепи')?'; Договор цепи: бес, псевдодракон, квазит, скелет, слаад-головастик, сфинкс чудес, спрайт, ядовитая змея':'')+'. «Подходят» — только они; «Все» — любой.</div>':'')+(BQ.mode==='wild'?'<div class="note">Уровень '+lvl()+': ПО до '+CRS(wildLim().cr)+(wildLim().fly?'':', без полёта')+', известно форм: '+wildLim().known+'. Неподходящие формы помечены ⚠ — выбрать их всё равно можно.</div>':'')+
    '<div id="blist" class="pick" style="margin-top:6px"></div>'); bestList(); }
-function bestList(){ const q=BQ.q.trim().toLowerCase(); const W=C.ui.wild=C.ui.wild||{forms:[],form:null};
+function bestList(){ const q=BQ.q.trim().toLowerCase(); const W=C?(C.ui.wild=C.ui.wild||{forms:[],form:null}):{forms:[],form:null};
   document.querySelectorAll('[data-bg]').forEach(b=>b.style.borderColor=b.dataset.bg===BQ.g?'var(--accent)':''); document.querySelectorAll('[data-bf]').forEach(b=>b.style.borderColor=b.dataset.bf===BQ.f?'var(--accent)':'');
   const mv=c=>c.spd.fly?'Летающие':c.spd.swim&&!c.spd.walk||c.spd.swim>c.spd.walk?'Водные':c.spd.climb?'Лазающие':'Наземные';
   const key=c=>BQ.g==='cr'?'ПО '+CRS(c.cr):BQ.g==='type'?c.type[0].toUpperCase()+c.type.slice(1):mv(c);
@@ -1204,17 +1204,17 @@ function wildBanner(){ const id=C.ui.wild?.form, c=id&&crById(id); if(!c) return
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).finally(start);
 </script>
-<script src="levelup.js?v=27"></script>
-<script src="rules.js?v=27"></script>
-<script src="summons.js?v=27"></script>
-<script src="edit.js?v=27"></script>
-<script src="info.js?v=27"></script>
-<script src="create.js?v=27"></script>
-<script src="ref.js?v=27"></script>
-<script src="prof.js?v=27"></script>
-<script src="abil.js?v=27"></script>
-<script src="icons.js?v=27"></script>
-<script src="dsu.js?v=27"></script>
-<script src="catalog.js?v=27"></script>
+<script src="levelup.js?v=28"></script>
+<script src="rules.js?v=28"></script>
+<script src="summons.js?v=28"></script>
+<script src="edit.js?v=28"></script>
+<script src="info.js?v=28"></script>
+<script src="create.js?v=28"></script>
+<script src="ref.js?v=28"></script>
+<script src="prof.js?v=28"></script>
+<script src="abil.js?v=28"></script>
+<script src="icons.js?v=28"></script>
+<script src="dsu.js?v=28"></script>
+<script src="catalog.js?v=28"></script>
 </body>
 </html>
