@@ -621,11 +621,11 @@ function miSave(){ const t=MI.t, d=C.d, S=C.lss.spells; d.resources=d.resources|
   if(MI.sp){ const s=spell(MI.sp); if(s&&s.en){ const rid=spellFixedRes(d,s.en,{grant:t}); if(d.resources[rid]) d.resources[rid].isDeleted=false; } else luGrantId(MI.sp,t);
     const g=S.granted.find(x=>x.id===MI.sp); if(g) Object.assign(g,{ab:MI.ab,mi:t,miCls:MI.c}); const gr=d.resources['resource:feat:magic-initiate']; if(gr) gr.isDeleted=true; }
   if(!spellAb()){ d.spellsInfo=d.spellsInfo||{}; d.spellsInfo.base={...(d.spellsInfo.base||{}),code:MI.ab}; }
-  MI=null; save(); render(); closeSheet(); toast('Заклинания черты сохранены — «Магия»'); if(LU_CASTER[cls()]&&!(S.prepared||[]).length&&typeof openSpellEdit==='function') setTimeout(openSpellEdit,400); }
+  const noSp=!MI.sp, few=MI.can.length<2; MI=null; save(); render(); closeSheet(); toast(noSp||few?'⚠ Сохранено, но не выбрано: '+[few?'заговоры (нужно 2)':'',noSp?'заклинание 1 круга':''].filter(Boolean).join(' и ')+' — напоминание останется (кнопка в блоке черты)':'Заклинания черты сохранены — «Магия»'); if(LU_CASTER[cls()]&&!(S.prepared||[]).length&&typeof openSpellEdit==='function') setTimeout(openSpellEdit,400); }
 /* после создания / повышения: сразу предложить выбор, если черта есть, а заговоры ещё не выбраны */
 function miPending(){ if(!C) return ''; const T=C.d.text||{}; const ts=['feats','features','traits'].flatMap(k=>(T[k]?.value?.data?.content||[]).map(x=>String(x.content?.[0]?.content?.[0]?.text||'').trim())).filter(x=>/^Посвящённый в магию/.test(x));
   const G=C.lss.spells?.granted||[]; if(G.some(g=>/^srd-2024:/.test(String(g.source||''))&&spell(g.id)?.l===0)) return ''; // импорт LSS: заговоры черты уже записаны
-  return ts.find(t=>!G.some(g=>g.mi===t))||''; }
+  return ts.find(t=>!(G.some(g=>g.mi===t&&spell(g.id)?.l===0)&&G.some(g=>miOwn(g,t)&&spell(g.id)?.l===1)))||''; } /* F7-6: напоминание, пока не выбраны и заговоры, и заклинание 1 круга */
 (function(){ const _a=luApply; luApply=function(){ const r=_a.apply(this,arguments); try{ if(miPending()) miAuto(500); }catch(e){} return r; }; })();
 function miAuto(delay){ const id=C?.id; setTimeout(()=>{ if(!C||C.id!==id||$('sheet')?.classList.contains('show')) return; const t=miPending(); if(t) miPick(t); },delay||600); }
 
@@ -644,7 +644,7 @@ function mcRender(){ const main=cls(), mc=C.ui.mc||[], k=MCS.k;
     info=(warn.length?'<div class="note" style="color:var(--dmg)">⚠ Требования мультикласса не выполнены — '+esc(warn.join('; '))+'. По правилам нужно 13 в основной характеристике обоих классов (это предупреждение, не запрет).</div>':'')+
      '<div class="card textcard"><b>'+CLASS_RU[k]+' '+n+' ур.</b> (общий уровень '+(lvl()+1)+')<br>Хиты: +'+(HIT_DIE[k]/2+1)+' + Тел '+sg(mod('con'))+' (кость к'+HIT_DIE[k]+')'+
      (n===1?'<br>Владения: '+(MC_PROF[k].length?MC_PROF[k].map(p=>({'armor-light':'лёгкие доспехи','armor-medium':'средние доспехи','armor-label':'щиты','weapon-martial':'воинское оружие'})[p]).join(', '):'нет')+(MC_NOTE[k]?'; '+MC_NOTE[k]:'')+' — спасброски нового класса не добавляются':'')+
-     '<br>Умения: '+(esc(f.join(', '))||'—')+(n===CLS[k].sub?'<br>Подкласс — впишите вручную в «Умения»':'')+(LU_CASTER[k]||luCT(main)?'<br>Ячейки — по общей таблице мультикласса':'')+'</div>'; }
+     '<br>Умения: '+(esc(f.join(', '))||'—')+(n===CLS[k].sub?'<br>Подкласс — выбор откроется сразу после':'')+(LU_CASTER[k]||luCT(main)?'<br>Ячейки — по общей таблице мультикласса':'')+'</div>'; }
   openSheet('<h3>Мультикласс <button class="done alt" onclick="closeSheet()">Закрыть</button></h3><div class="muted" style="margin-bottom:8px">Новый уровень берётся в другом классе. Основной: '+CLASS_RU[main]+' '+clsLvl()+(mc.length?', доп.: '+mc.map(m=>CLASS_RU[m.k]+' '+m.L).join(', '):'')+'.</div><div class="pick">'+opt+'</div>'+info+
    '<button class="btn pri" style="width:100%;margin-top:10px" '+(k?'':'disabled ')+'onclick="mcApply()">✔ Взять уровень</button><div class="note">Базовая поддержка: числа основного класса (Ярость, кости, лимиты) считаются по его уровню; формулы [LVL] и кантрипы — по общему уровню. Откат — «Опыт и уровень → Откатить».</div>'); }
 /* общая таблица ячеек: полные — уровень, паладин/следопыт — ½ (вверх), мистический рыцарь/ловкач — ⅓ (вниз); колдун — свои ячейки договора (складываются) */
@@ -664,5 +664,35 @@ function mcApply(){ const k=MCS.k; if(!k) return; const d=C.d, mc=C.ui.mc=C.ui.m
   d.resources=d.resources||{}; try{ luResAdd(d,LU_RES[k],n,'class'); luResAdd(d,LU_RES2[k],n,'class'); }catch(e){}
   mcSetSlots(d); if(n===1&&LU_CASTER[k]&&!spellAb()) d.spellsInfo={...(d.spellsInfo||{}),base:{code:({wizard:'int',cleric:'wis',druid:'wis',ranger:'wis',paladin:'cha',bard:'cha',sorcerer:'cha',warlock:'cha'})[k]}};
   MCS=null; save(); render(); closeSheet(); toast('<b>'+CLASS_RU[k]+' '+n+' ур.</b> — общий уровень '+TL+(n===1&&MC_NOTE[k]?'<br>'+MC_NOTE[k]:''));
-  if(n===CLS[k].sub) setTimeout(()=>toast('Подкласс «'+CLASS_RU[k]+'» впишите в «Умения»'),2500); }
+ }
 (function(){ const _a=luApply; luApply=function(){ const r=_a.apply(this,arguments); try{ if((C.ui.mc||[]).length){ mcSetSlots(C.d); save(); render(); } }catch(e){} return r; }; })();
+
+/* ---------- F7-2: кости хитов мультикласса — по классам (5к10 + 3к6), короткий отдых тратит кость выбранного размера ---------- */
+function hdPool(){ const m={}; const add=(k,L)=>{ const s=HIT_DIE[k]||8; m[s]=(m[s]||0)+(+L||0); }; add(cls(),clsLvl()); (C.ui.mc||[]).forEach(x=>add(x.k,x.L));
+  const U=C.ui.hdUsed=C.ui.hdUsed||{}; return Object.keys(m).map(Number).sort((a,b)=>b-a).map(s=>({s,n:m[s],left:Math.max(0,m[s]-(+U[s]||0))})); }
+function hdSync(){ if(!(C.ui.mc||[]).length) return; C.d.vitality['hp-dice-current']={value:hdPool().reduce((a,p)=>a+p.left,0)}; }
+(function(){ const _hl=hdLeft, _hs=hdSize;
+  hdLeft=function(){ if((C.ui.mc||[]).length) return hdPool().reduce((a,p)=>a+p.left,0); return _hl.apply(this,arguments); };
+  hdSize=function(){ if((C.ui.mc||[]).length){ const P=hdPool(); const s=SR.s&&P.some(p=>p.s===SR.s&&p.left>0)?SR.s:(P.find(p=>p.left>0)||P[0]).s; SR.s=s; return 'd'+s; } return _hs.apply(this,arguments); };
+  const _sr=shortRest; shortRest=function(){ _sr.apply(this,arguments); if(!(C.ui.mc||[]).length||!$('srprev')) return; const P=hdPool(); const left=(P.find(p=>p.s===SR.s)||{}).left||0; if(SR.n>left) SR.n=Math.max(1,left);
+    $('srprev').insertAdjacentHTML('beforebegin','<div class="lvl-h">Какую кость тратить</div><div class="seg3">'+P.map(p=>'<button class="'+(SR.s===p.s?'on':'')+'" '+(p.left?'':'disabled ')+'onclick="SR.s='+p.s+';SR.n=1;shortRest()">к'+p.s+' · '+p.left+'/'+p.n+'</button>').join('')+'</div>'); };
+  const _sa=srApply; srApply=function(){ if(!(C.ui.mc||[]).length) return _sa.apply(this,arguments); const r=+SR.roll||0; if(!r){ toast('Впишите сумму на костях'); return; } const U=C.ui.hdUsed=C.ui.hdUsed||{}; U[SR.s]=(+U[SR.s]||0)+SR.n; const add=Math.max(SR.n,r+SR.n*mod('con'));
+    C.d.vitality['hp-current']={value:Math.min(hpMax(),hp()+add)}; hdSync(); SR.roll=''; rest('s'); };
+  const _rs=rest; rest=function(k){ if(k==='l') C.ui.hdUsed={}; const r=_rs.apply(this,arguments); if(k==='l'&&(C.ui.mc||[]).length){ hdSync(); save(); } return r; };
+  const _mc=mcApply; mcApply=function(){ const r=_mc.apply(this,arguments); try{ hdSync(); const P=hdPool(); C.d.vitality['hit-die']={value:'d'+HIT_DIE[cls()]}; save(); render(); }catch(e){} return r; };
+})();
+
+/* ---------- F7-4: второй (третий) класс-заклинатель — свой счёт заговоров и подготовленных, воззвания, выбор подкласса ---------- */
+function mcCasterParts(){ return (C.ui.mc||[]).filter(m=>LU_CASTER[m.k]).map(m=>({k:m.k,L:+m.L,c:cantripLimit(m.k,+m.L)||0,p:(PREPARED[m.k]||[])[+m.L-1]||0,inv:m.k==='warlock'?(LU_INV[+m.L-1]||0):0})); }
+(function(){ const _ss=spellState; spellState=function(){ const st=_ss.apply(this,arguments); const P=(C&&C.ui.mc||[]).length?mcCasterParts():[]; if(!P.length) return st;
+  const c=P.reduce((a,x)=>a+x.c,0), p=P.reduce((a,x)=>a+x.p,0); if(c) st.cLim=(st.cLim||0)+c; if(p) st.lim=(st.lim||0)+p; st.mcParts=P; return st; }; })();
+(function(){ const _o=openSpellEdit; openSpellEdit=function(){ _o.apply(this,arguments); try{ const P=(C.ui.mc||[]).length?mcCasterParts():[]; if(!P.length) return; const st=spellState(); const hd=$('sheetBody')?.querySelector('h3'); if(!hd) return;
+  const main=LU_CASTER[cls()]||luThird?.(cls())?CLASS_RU[cls()]+' '+clsLvl()+': заговоров '+(cantripLimit(cls(),clsLvl())??0)+', подготовленных '+((PREPARED[cls()]||[])[clsLvl()-1]??0):'';
+  hd.insertAdjacentHTML('afterend','<div class="card textcard" style="font-size:13px"><b>Мультикласс — счёт по классам</b> (лимиты выше — сумма):<br>'+[main,...P.map(x=>CLASS_RU[x.k]+' '+x.L+': заговоров '+x.c+', подготовленных '+x.p+(x.inv?', воззваний '+x.inv:'')+(x.k==='wizard'&&cls()!=='wizard'?' (книга: добавляйте через «+ Из справочника», фильтр «Класс: Волшебник»)':''))].filter(Boolean).join('<br>')+'<br><span class="muted">Каждый класс готовит заклинания из своего списка; Сл и атака — по характеристике класса.</span></div>'); }catch(e){} }; })();
+/* подкласс второго класса */
+function mcSubOpen(k){ const e=(C.ui.mc||[]).find(m=>m.k===k); if(!e) return; const S=CLS[k].subs||{};
+  openSheet('<h3>Подкласс: '+CLASS_RU[k]+' <button class="done alt" onclick="closeSheet()">Позже</button></h3><div class="pick">'+Object.entries(S).map(([id,s])=>'<button class="'+(e.sub===id?'on':'')+'" onclick="mcSubSet(\''+k+'\',\''+id+'\')"><b>'+(e.sub===id?'✔ ':'')+esc(s.n)+'</b><small>'+esc(Object.values(s.f||{})[0]?.map(x=>x[0]).join(', ')||'')+'</small></button>').join('')+'</div>'); }
+function mcSubFeat(k,sub,from,to){ const s=CLS[k].subs?.[sub]; if(!s) return; for(let l=from;l<=to;l++){ (s.f?.[l]||[]).forEach(f=>{ if(f&&f[0]) luSpoiler('traits',f[0],f[1]||'',s.n+' ('+CLASS_RU[k]+'), '+l+' ур.'); }); (GRANT['sub:'+sub]?.[l]||[]).forEach(en=>{ const id=spellByEn(en); if(id) luGrantId(id,s.n); }); } }
+function mcSubSet(k,sub){ const e=(C.ui.mc||[]).find(m=>m.k===k); if(!e) return; if(e.sub&&e.sub!==sub){ toast('Подкласс уже выбран — для смены откатите уровень'); return; } if(!e.sub){ e.sub=sub; mcSubFeat(k,sub,CLS[k].sub,e.L); }
+  save(); render(); closeSheet(); toast('Подкласс: <b>'+esc(CLS[k].subs[sub].n)+'</b>'); if(typeof spDupToast==='function') setTimeout(spDupToast,700); }
+(function(){ const _mc=mcApply; mcApply=function(){ const k=MCS&&MCS.k; const r=_mc.apply(this,arguments); try{ const e=(C.ui.mc||[]).find(m=>m.k===k); if(e){ if(e.sub&&e.L>CLS[k].sub){ mcSubFeat(k,e.sub,e.L,e.L); save(); render(); } else if(!e.sub&&e.L>=CLS[k].sub) setTimeout(()=>mcSubOpen(k),400); } }catch(x){} return r; }; })();

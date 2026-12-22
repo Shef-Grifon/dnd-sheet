@@ -172,6 +172,7 @@ const CATX={items:[],gear:[],byName:{},added:{items:0,gear:0},skipped:[],done:fa
   const srcTxt=x=>x.src?(x.wow?'World of Warcraft (не официальная D&D)':x.src):'';
   /* поиск */
   if(typeof refIdxBuild==='function'){ const _ib=refIdxBuild; refIdxBuild=function(){ const L=_ib.apply(this,arguments); try{ if(RX.d){ const have=new Set((L||[]).map(e=>low(e.t)));
+    (RX.d.subs||[]).forEach(x=>refIdxAdd(L,x.n,'Подкласс: '+x.c+' · '+subSrc(x),x.d+' Умения: '+x.f.map(f=>f[0]+' — '+f[1]).join('; '),()=>openSubclassRef(x.c+'|'+x.n),{k:'feat',a:[x.s]}));
     ['feats','bgs','species','gloss','gl2'].forEach(k=>(RX.d[k]||[]).forEach(x=>{ if(have.has(low(x.n))&&k!=='species'){ if(k==='gl2'&&x.al) L.forEach(e=>{ if(low(e.t).replace(/\s*\(.*$/,'')===low(x.n)) e.a=(e.a||[]).concat(x.al.split(' ')); }); return; } if(k==='gl2') have.add(low(x.n)); const s=subOf(k,x);
       refIdxAdd(L,x.n,s+(x.wow?' · Warcraft':''),x.d,()=>refCard(x.n,s+(srcTxt(x)?' · '+srcTxt(x):''),x.d,U(x.p)),{k:(k==='gloss'||k==='gl2')?'gloss':'feat',a:(x.en?[x.en]:[]).concat(x.al?x.al.split(' '):[])}); })); } }catch(e){ console.warn('catalog r4',e); } return L; }; }
   /* список в справочнике: всё вместе с фильтрами */
@@ -187,8 +188,20 @@ const CATX={items:[],gear:[],byName:{},added:{items:0,gear:0},skipped:[],done:fa
     const vals=f=>[...new Set(items.flatMap(i=>i.t[f]))];
     refView({title:'🧬 Черты, предыстории, виды',filters:[{key:'k',label:'Раздел',values:vals('k')},{key:'c',label:'Категория черты',values:vals('c')},{key:'s',label:'Источник',values:vals('s')}],
       sorts:[['name','по названию',(a,b)=>a.n.localeCompare(b.n,'ru'),it=>it.n[0].toUpperCase()]],items}); };
+  /* классы и подклассы next.dnd.su (круг 7) */
+  const subSrc=x=>x.wow?'World of Warcraft (не официальная D&D)':x.src==='Homebrew'?'Homebrew dnd.su (не официальный)':x.src==='The Pugilist Class'?'The Pugilist Class (сторонний класс)':x.src==='Dungeons of Drakkenheim'?'Dungeons of Drakkenheim (сторонняя книга)':x.src;
+  window.openSubclassRef=function(open){ if(!RX.done){ loadR().then(()=>openSubclassRef(open)); return; }
+    const items=(RX.d.subs||[]).map(x=>{ const byL={}; x.f.forEach(f=>(byL[f[0]]=byL[f[0]]||[]).push(f));
+      const rows=Object.keys(byL).sort((a,b)=>a-b).map(l=>'<tr><td style="white-space:nowrap;vertical-align:top;padding-right:8px"><b>'+l+' ур.</b></td><td>'+byL[l].map(f=>esc(f[1])+(f[2]?' <span class="muted" style="font-size:12px">('+esc(f[2])+')</span>':'')).join('<br>')+'</td></tr>').join('');
+      const st=x.app?'Есть в приложении: выбирается при повышении уровня до 3.':(x.c==='Артефактор'||x.c==='Кулачник'||x.c==='Рыцарь смерти')?'Класса «'+x.c+'» в приложении нет — только справочно.':'В приложении пока нет — только справочно (умения можно добавить вручную в «Умения»).';
+      return {n:x.n,en:x.s,sub:x.c+' · '+subSrc(x),t:{c:[x.c],s:[subSrc(x)],a:[x.app?'Есть в приложении':'Только справочно']},
+        h:'<p>'+esc(x.d)+'</p><table style="width:100%;font-size:13px;border-collapse:collapse">'+rows+'</table><p class="muted" style="font-size:12px">'+st+' Источник: '+esc(subSrc(x))+'. В скобках — числа из описания; полный текст по ссылке.</p><p><a href="'+U(x.p)+'" target="_blank" rel="noopener">Подробнее на dnd.su →</a></p>'}; });
+    const vals=f=>[...new Set(items.flatMap(i=>i.t[f]))];
+    if(open){ RV.q=''; } refView({title:'🛡 Классы и подклассы',filters:[{key:'c',label:'Класс',values:vals('c')},{key:'s',label:'Источник',values:vals('s')},{key:'a',label:'В приложении',values:vals('a')}],
+      sorts:[['cls','по классу',(a,b)=>a.sub.localeCompare(b.sub,'ru')||a.n.localeCompare(b.n,'ru'),it=>it.t.c[0]],['name','по названию',(a,b)=>a.n.localeCompare(b.n,'ru'),it=>it.n[0].toUpperCase()]],items});
+    if(open){ const n=String(open).split('|')[1]; RV.q=n; RV.open[n]=true; if(typeof refList2==='function') refList2(); const q=document.getElementById('rvq'); if(q) q.value=n; } };
   /* пункт меню справочника */
-  if(typeof openRef==='function'){ const _or=openRef; openRef=function(){ const r=_or.apply(this,arguments); try{ const m=document.getElementById('refmenu'); if(m&&!m.querySelector('[data-origins]')) m.insertAdjacentHTML('beforeend','<div class="opt" data-origins="1"><button class="ob" onclick="REF_Q=\'\';openOriginsRef()"><b>🧬 Черты, предыстории, виды</b><small>Все черты, эпические дары, боевые стили, предыстории и виды с next.dnd.su</small></button></div>'); }catch(e){} return r; }; }
+  if(typeof openRef==='function'){ const _or=openRef; openRef=function(){ const r=_or.apply(this,arguments); try{ const m=document.getElementById('refmenu'); if(m&&!m.querySelector('[data-origins]')) m.insertAdjacentHTML('beforeend','<div class="opt" data-origins="1"><button class="ob" onclick="REF_Q=\'\';openOriginsRef()"><b>🧬 Черты, предыстории, виды</b><small>Все черты, эпические дары, боевые стили, предыстории и виды с next.dnd.su</small></button></div>'); if(m&&!m.querySelector('[data-subs]')) m.insertAdjacentHTML('beforeend','<div class="opt" data-subs="1"><button class="ob" onclick="REF_Q=\'\';openSubclassRef()"><b>🛡 Классы и подклассы</b><small>Все подклассы всех классов с next.dnd.su: умения по уровням, источник</small></button></div>'); }catch(e){} return r; }; }
   /* глоссарий: недостающие термины */
   if(typeof refView==='function'){ const _rv=refView; refView=function(cfg){ try{ if(cfg&&/Глоссарий/.test(cfg.title||'')&&RX.d&&Array.isArray(cfg.items)){ const have=new Set(cfg.items.map(i=>low(i.n)));
       (RX.d.gloss||[]).concat(RX.d.gl2||[]).forEach(g=>{ if(!have.has(low(g.n))){ have.add(low(g.n)); cfg.items.push({n:g.n,en:g.en,al:g.al||'',sub:'',t:{},h:'<p>'+esc(g.d)+'</p><p><a href="'+U(g.p)+'" target="_blank" rel="noopener">Подробнее на dnd.su →</a></p>'}); } else if(g.al){ const it=cfg.items.find(i=>low(i.n)===low(g.n)); if(it) it.al=((it.al||'')+' '+g.al).trim(); } }); } }catch(e){} return _rv(cfg); }; }
