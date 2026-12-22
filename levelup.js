@@ -721,3 +721,46 @@ const NAME_REV={}; Object.keys(NAME_ALIAS).forEach(k=>{ (NAME_REV[NAME_ALIAS[k]]
   const row=(k,n,used,off,lab)=>{ let dots=''; for(let i=0;i<n;i++) dots+='<button class="dot'+(i<used?' used':'')+'" onclick="slotTap('+k+','+(off+i)+')"></button>'; return '<div class="card slots"><span class="lv"><b>'+k+'</b> круг'+(lab?'<small style="display:block;font-size:10px;color:var(--accent)">'+lab+'</small>':'')+'</span><span class="dotrow">'+dots+'</span><span class="muted" style="margin-left:auto;font-size:12px">'+(n-used)+'/'+n+'</span></div>'; };
   let h=''; ks.forEach(k=>{ const n=sl[k], u=+U[k]||0, p=Math.min(n,+P[k]||0); if(p) h+=row(k,p,Math.min(u,p),0,'договор · вернутся после короткого отдыха'); if(n-p>0) h+=row(k,n-p,Math.max(0,u-p),p,p?'обычные · долгий отдых':''); });
   return h; }; })();
+
+/* ---------- Р, круг 5 ---------- */
+/* F13-3: черты происхождения на повышении — выбор, как при создании: Умелый (3 навыка или инструмента), Ремесленник (3 инструмента ремесленника), Музыкант (3 муз. инструмента) */
+const LU_MULTI={'Умелый':'sk','Ремесленник':'art','Музыкант':'mus'};
+function luMultiOpts(kind){ const T=(typeof TOOLS!=='undefined'?TOOLS:[]);
+  if(kind==='art') return T.map(t=>t[0]).filter(n=>/^Инструменты /.test(n)&&!/навигатора|отравителя|воровские/i.test(n)).map(n=>['t:'+n,n]);
+  if(kind==='mus') return T.filter(t=>/Сыграть знакомую мелодию/.test(t[4])&&t[0]!=='Музыкальный инструмент').map(t=>['t:'+t[0],t[0]]);
+  return LU_ALL_SKILLS.filter(k=>!skillP(k)).map(k=>['s:'+k,SKILLS[k][0]]).concat(T.map(t=>['t:'+t[0],t[0]+' (инструмент)'])); }
+function luMultiTog(v){ if(LV.featMultiFor!==LV.feat){ LV.featMulti=[]; LV.featMultiFor=LV.feat; } const a=LV.featMulti=LV.featMulti||[]; const i=a.indexOf(v); if(i>=0) a.splice(i,1); else if(a.length<3) a.push(v); else toast('Уже выбрано 3'); const y=$('sheet').scrollTop; luRender(); $('sheet').scrollTop=y; }
+(function(){ const _e=luFeatExtra; luFeatExtra=function(name){ let h=_e.apply(this,arguments); const k=LU_MULTI[luFeatBase(name)]; if(!k) return h; const a=luMulti();
+  return h+'<div class="muted" style="margin:10px 0 4px">'+(k==='sk'?'Три навыка или инструмента':k==='art'?'Три инструмента ремесленника':'Три музыкальных инструмента')+' ('+a.length+' из 3):</div><div class="chipw">'+luMultiOpts(k).map(([v,l])=>'<button class="'+(a.includes(v)?'on':'')+'" onclick="luMultiTog(\''+v.replace(/'/g,"\\'")+'\')">'+(a.includes(v)?'✔ ':'')+esc(l)+'</button>').join('')+'</div>'; }; })();
+(function(){ const _c=luFeatExtraCheck; luFeatExtraCheck=function(name){ const r=_c.apply(this,arguments); if(r) return r; const k=LU_MULTI[luFeatBase(name)]; if(k&&luMulti().length!==3) return 'Выберите 3 '+(k==='sk'?'навыка или инструмента':'инструмента')+' для черты «'+luFeatBase(name)+'»'; return ''; }; })();
+/* выбор относится к той черте, для которой сделан (при смене черты — пусто) */
+function luMulti(){ return LV&&(LV.featMultiFor==null||LV.featMultiFor===LV.feat)?(LV.featMulti||[]):[]; }
+
+/* F13-1/F13-2: всё, что черта дала на повышении, записывается (C.ui.featFx[имя]) — при удалении снимается: навыки/экспертность, спасбросок, ресурсы, выданные заклинания, инструменты; +1 к характеристике — с вопросом */
+function lfSnap(){ const d=C.d; return {sk:JSON.parse(JSON.stringify(d.skills||{})),sv:JSON.parse(JSON.stringify(d.saves||{})),st:Object.fromEntries(AB.map(a=>[a,+d.stats?.[a]?.score||10])),res:Object.keys(d.resources||{}),gr:(C.lss.spells?.granted||[]).map(g=>g.id)}; }
+(function(){ const _a=luApply; luApply=function(){ const feat=LV&&LV.asiMode==='feat'&&LV.feat?LV.feat:(LV&&LV.boon&&LV.boon!=='asi'?LV.boon:''); const multi=luMulti().slice(); const s0=C?lfSnap():null; const id0=C?.id;
+  const r=_a.apply(this,arguments);
+  try{ if(feat&&C&&C.id===id0){ const n=luFeatBase(feat), d=C.d, k=LU_MULTI[n], tools=[];
+      if(k) multi.forEach(v=>{ if(v.startsWith('s:')){ const s=v.slice(2); d.skills=d.skills||{}; d.skills[s]={...(d.skills[s]||{name:s}),isProf:Math.max(1,+d.skills[s]?.isProf||0)}; } else { const t=v.slice(2); if(typeof toolProfHas==='function'&&!toolProfHas(t)){ toolProfAdd(t); tools.push(t); } } });
+      const s1=lfSnap(), fx={sk:{},sv:{},st:{},res:s1.res.filter(x=>!s0.res.includes(x)&&/^resource:(feat|spell-fixed):/.test(x)),gr:s1.gr.filter(x=>!s0.gr.includes(x)),tools};
+      Object.keys(s1.sk).forEach(x=>{ if((+s1.sk[x]?.isProf||0)!==(+s0.sk[x]?.isProf||0)) fx.sk[x]=+s0.sk[x]?.isProf||0; });
+      Object.keys(s1.sv).forEach(x=>{ if(!!s1.sv[x]?.isProf!==!!s0.sv[x]?.isProf) fx.sv[x]=!!s0.sv[x]?.isProf; });
+      AB.forEach(a=>{ const dl=s1.st[a]-s0.st[a]; if(dl>0) fx.st[a]=dl; });
+      (C.ui.featFx=C.ui.featFx||{})[n]=fx; save(); } }catch(e){ console.warn('featFx',e); }
+  return r; }; })();
+function toolProfDel(n){ const D=docData('prof'); const L=nodesToText(D.content||[]).split('\n'); const k=L.findIndex(l=>/^Инструменты:/.test(l.trim())); if(k<0) return; const parts=L[k].replace(/^\s*Инструменты:\s*/,'').split(/\s*,\s*/).filter(x=>x&&x.toLowerCase()!==n.toLowerCase()); L[k]='Инструменты: '+(parts.join(', ')||'нет'); D.content=textToParas(L.join('\n')); }
+function lfUndo(n){ const d=C.d, fx=(C.ui.featFx||{})[n], done=[], manual=[]; const S=C.lss.spells=C.lss.spells||{};
+  /* ресурсы: записанные + известные по таблицам (для черт, взятых до записи) */
+  const rids=new Set(fx?.res||[]); (LU_RES_FEAT[n]||[]).forEach(x=>rids.add('resource:feat:'+x[0])); const fs=FEAT_SPELL[n]; if(fs&&fs[0]){ const sid=spellByEn(fs[0]); if(sid) rids.add('resource:spell-fixed:'+sid); }
+  (S.granted||[]).filter(g=>g.source===n||g.mi===n).forEach(g=>rids.add('resource:spell-fixed:'+g.id));
+  rids.forEach(id=>{ if(d.resources?.[id]){ done.push('ресурс «'+(d.resources[id].name||id).replace(/\s*\[.*$/,'')+'»'); delete d.resources[id]; } });
+  if(d.spellsInfo?.charges) Object.keys(d.spellsInfo.charges).forEach(k=>{ if(rids.has(d.spellsInfo.charges[k])) delete d.spellsInfo.charges[k]; });
+  /* выданные заклинания */
+  const gids=new Set(fx?.gr||[]); const before=(S.granted||[]).length; S.granted=(S.granted||[]).filter(g=>!(gids.has(g.id)||g.source===n||(g.mi&&luFeatBase(g.mi)===n))); if(S.granted.length<before) done.push('заклинания черты ('+(before-S.granted.length)+')');
+  if(fx){ Object.entries(fx.sk||{}).forEach(([k,p])=>{ if(d.skills?.[k]){ d.skills[k].isProf=p; done.push((p?'экспертность':'навык')+' «'+SKILLS[k][0]+'»'); } });
+    Object.entries(fx.sv||{}).forEach(([a,p])=>{ if(d.saves?.[a]){ d.saves[a].isProf=p; done.push('спасбросок '+AB_RU[a]); } });
+    (fx.tools||[]).forEach(t=>{ toolProfDel(t); done.push('инструмент «'+t+'»'); });
+    Object.entries(fx.st||{}).forEach(([a,dl])=>{ const cur=+d.stats[a].score||10; if(confirm('Черта «'+n+'» дала +'+dl+' к '+AB_RU[a]+'. Откатить '+AB_RU[a]+' '+cur+' → '+(cur-dl)+'?')){ d.stats[a].score=cur-dl; done.push(AB_RU[a]+' −'+dl); } else manual.push(AB_RU[a]+' +'+dl+' оставлено'); });
+    delete C.ui.featFx[n]; }
+  else { if(n==='Дар навыков'||n==='Эксперт навыков'||FEAT_SK[n]||LU_MULTI[n]) manual.push('навыки/экспертность черты — уберите вручную в «Изменить характеристики, спасброски и навыки»'); if(n==='Устойчивый') manual.push('владение спасброском — уберите вручную'); const fe=FEATS.find(x=>luFeatBase(x[0])===n), bo=BOONS.find(x=>x[0]===n); if((fe&&fe[1])||bo) manual.push('черта давала +1 к характеристике — при желании уменьшите вручную (значение записано в характеристику)'); }
+  return {done,manual}; }

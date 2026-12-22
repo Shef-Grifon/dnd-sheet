@@ -322,3 +322,24 @@ function baRows(){ const T=baTitles(), seen=new Set(), R={b:[],r:[]};
  }catch(e){} return R; }; })();
 /* F12-5: кнопки «✎ Изменить» во вкладке «Персонаж» — под содержимым блока (DOM переносится после отрисовки) */
 (function(){ const _rc=renderChar; renderChar=function(){ const r=_rc.apply(this,arguments); try{ document.querySelectorAll('.sec > .pen.top').forEach(b=>{ b.parentElement.appendChild(b); }); }catch(e){} return r; }; })();
+
+/* ---------- F13-4: магпредметы в «Настройке» (названия cat/items.json + старые/другие названия) ----------
+   Предмет с настройкой действует, если отмечен; без настройки (по каталогу) — если просто есть в списке. */
+function mixNeedsAtt(n){ try{ const x=typeof CATX!=='undefined'&&CATX.byName?CATX.byName[n]:null; if(x) return /настройк/i.test(String(x.a||'')); }catch(e){} return true; }
+function mixHas(rx){ return (C?.d?.attunementsList||[]).filter(a=>a.value&&rx.test(a.value)&&(a.checked||!mixNeedsAtt(a.value))); }
+const MIX_AB=[[/камень айун \(проворство\)|ioun stone \(agility\)/i,'dex'],[/камень айун \(стойкость\)|ioun stone \(fortitude\)/i,'con'],[/камень айун \(сила\)|ioun stone \(strength\)/i,'str'],[/камень айун \(рассудок\)|ioun stone \(intellect\)/i,'int'],[/камень айун \(проницательность\)|ioun stone \(insight\)/i,'wis'],[/камень айун \(лидерство\)|ioun stone \(leadership\)/i,'cha'],[/пояс дварфов|belt of dwarvenkind/i,'con']];
+function mixAb(a){ return MIX_AB.filter(([rx,ab])=>ab===a&&mixHas(rx).length).length*2; }
+function mixPB(){ return C&&mixHas(/камень айун \(искусность\)|ioun stone \(mastery\)/i).length?1:0; }
+function mixSave(){ return C&&mixHas(/посох силы|staff of power/i).length?2:0; }
+function mixSkill(k){ return k==='sleight of hand'&&C&&mixHas(/перчатки воровства|gloves of thievery/i).length?5:0; }
+function mixAc(){ if(!C) return 0; return (mixHas(/камень айун \(защита\)|ioun stone \(protection\)/i).length?1:0)+(mixHas(/посох силы|staff of power/i).length?2:0); }
+function mixSpell(kind){ if(!C) return 0; let v=0; if(mixHas(/мантия архимага|robe of the archmagi/i).length) v+=2; if(kind==='atk'){ if(mixHas(/посох силы|staff of power/i).length) v+=2; if(mixHas(/посох магов|staff of the magi/i).length) v+=2; } return v; }
+(function(){ const _s=score; score=function(a){ const s=_s.apply(this,arguments); const add=C?mixAb(a):0; return add&&s<20?Math.min(20,s+add):s; }; })();
+(function(){ const _a=ac; ac=function(){ let v=_a.apply(this,arguments)+mixAc(); if(C&&mixHas(/мантия архимага|robe of the archmagi/i).length&&!(typeof wornArmor==='function'&&wornArmor())){ const base=15+mod('dex')+(C.d.vitality?.shield?.value&&hasProf('shield')?2:0)+protItems()+bsum('ac')+mixAc()+(fxOn('Ускорение')?2:0)+(fxOn('Щит веры')?2:0); v=Math.max(v,base); } return v; }; })();
+(function(){ const _f=focusB; focusB=function(kind){ const r=_f.apply(this,arguments); if(kind==='why'){ const w=[r,...mixHas(/мантия архимага|посох силы|посох магов|robe of the archmagi|staff of (power|the magi)/i).map(a=>a.value)].filter(Boolean); return w.join(', '); } return r+mixSpell(kind); }; })();
+/* Наручи стрельбы из лука: +2 к урону луками; F13-5: Улучшенный/Превосходный критический Чемпиона — диапазон крита у оружия */
+(function(){ const _w=wCalc; wCalc=function(w){ const R=_w.apply(this,arguments); try{ const c=wCat(w), nm=((c?c[0]:'')+' '+(w.name?.value||'')).toLowerCase();
+  if(/\bлук|длинный лук|короткий лук/.test(nm)&&!/арбалет/.test(nm)&&mixHas(/наручи стрельбы из лука|bracers of archery/i).length){ R.dmg+='+2'; R.extra.push('Наручи стрельбы из лука: +2 к урону'); }
+  const fl=typeof lvOf==='function'?lvOf('fighter'):0, champ=fl>=3&&(cls()==='fighter'?(typeof luSubKey==='function'&&luSubKey()==='champion'):((C.ui.mc||[]).find(m=>m.k==='fighter')?.sub==='champion'));
+  if(champ){ R.crit=fl>=15?18:19; R.extra.push((fl>=15?'Превосходный':'Улучшенный')+' критический: крит на '+R.crit+'–20'); }
+ }catch(e){} return R; }; })();

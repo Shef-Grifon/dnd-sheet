@@ -561,13 +561,13 @@ const lvl=()=>+(C.d.info?.level?.value||1);
 const mcSum=()=>(C.ui?.mc||[]).reduce((a,m)=>a+(+m.L||0),0);
 const clsLvl=()=>Math.max(1,lvl()-mcSum());
 function lvOf(k){ if(!C) return 0; if(cls()===k) return clsLvl(); return +((C.ui?.mc||[]).find(m=>m.k===k)?.L||0); } /* F7-3: уровень конкретного класса */
-const prof=()=>+(C.d.proficiency||Math.ceil(lvl()/4)+1);
+const prof=()=>+(C.d.proficiency||Math.ceil(lvl()/4)+1)+(typeof mixPB==='function'?mixPB():0);
 const B=()=>(C.d.bonuses||[]).filter(b=>!b.disabled&&!featGone(b));
 /* F1-8: бонус черты (source.kind='feat', создан приложением) действует, только пока черта есть в тексте листа */
 function featGone(b){ if(b.source?.kind!=='feat'||typeof luHasFeat!=='function') return false; const n=b.source.label; if(!n) return false; return !luHasFeat(n); }
 function score(a){ let s=+(C.d.stats?.[a]?.score||10); const bs=B().filter(b=>b.target==='stat.'+a+'.score'); bs.forEach(b=>{ if(b.mode==='add') s+=+(b.value??evalX(b.expr)); }); bs.forEach(b=>{ if(b.mode==='set') s=Math.max(s,+b.value||0); }); return Math.max(s,itemSet(a)); }
 /* F5-1: «характеристика становится N» — настроенные пояса силы великана, перчатки силы огра, амулет здоровья, обруч интеллекта; выпитое зелье силы великана (эффект). Не понижает. */
-const SET_ITEMS=[[/пояс силы холмового великана/i,'str',21],[/пояс силы (ледяного|морозного|каменного) великана/i,'str',23],[/пояс силы огненного великана/i,'str',25],[/пояс силы облачного великана/i,'str',27],[/пояс силы штормового великана/i,'str',29],[/перчатки силы огра/i,'str',19],[/амулет здоровья/i,'con',19],[/(головной )?обруч интеллекта/i,'int',19]];
+const SET_ITEMS=[[/пояс силы холмового великана/i,'str',21],[/пояс силы (ледяного|морозного|каменного) великана/i,'str',23],[/пояс силы огненного великана/i,'str',25],[/пояс силы облачного великана/i,'str',27],[/пояс силы штормового великана/i,'str',29],[/(перчатки|рукавицы) силы огра/i,'str',19],[/амулет здоровья/i,'con',19],[/(головной )?обруч интеллекта|повязка интеллекта/i,'int',19]];
 const POT_SET=[[/холмового/i,21],[/(ледяного|морозного|каменного)/i,23],[/огненного/i,25],[/облачного/i,27],[/штормового/i,29]];
 function itemSet(a){ let v=0; (C.d.attunementsList||[]).forEach(x=>{ if(!x.value||!x.checked) return; const f=SET_ITEMS.find(y=>y[0].test(x.value)); if(f&&f[1]===a) v=Math.max(v,f[2]); });
   if(a==='str') (C.ui?.fx||[]).forEach(f=>{ if(/^Зелье силы .*великана/i.test(f[0])){ const p=POT_SET.find(y=>y[0].test(f[0])); if(p) v=Math.max(v,p[1]); } }); return v; } // «становится N» (пояса, перчатки) не понижает и не складывается
@@ -597,10 +597,10 @@ const bracers=()=>attItems(/наручи защиты/i).length&&!(typeof wornAr
 const FOCI=[[/жезл хранителя договора/i,['warlock'],1],[/амулет (благочестив|набожн)/i,['cleric','paladin'],1],[/(тайный|магический) гримуар/i,['wizard'],1],[/лунный серп/i,['druid','ranger'],1],[/палочка боевого мага/i,null,0]];
 function focusB(kind){ let best=0, why=''; (C.d.attunementsList||[]).forEach(a=>{ if(!a.value||!a.checked) return; const f=FOCI.find(x=>x[0].test(a.value)); if(!f) return; if(f[1]&&!f[1].includes(cls())) return; if(kind==='dc'&&!f[2]) return; const n=+(String(a.value).match(/\+\s*(\d)/)||[0,1])[1]; if(n>best){ best=n; why=a.value; } }); return kind==='why'?why:best; }
 const exhP=()=>2*(C.ui?.exh||0); // истощение 2024: −2 × уровень к каждому к20
-const saveV=a=>mod(a)+(saveP(a)?prof():0)+bsum('save.'+a)+protItems()+luckStone()-exhP();
+const saveV=a=>mod(a)+(saveP(a)?prof():0)+bsum('save.'+a)+protItems()+luckStone()+(typeof mixSave==='function'?mixSave():0)-exhP();
 const skillP=k=>profLv('prof.skill.'+k,C.d.skills?.[k]?.isProf);
 const jack=()=>lvOf('bard')>=2?Math.floor(prof()/2):0; // Мастер на все руки
-const skillV=k=>mod(SKILLS[k][1])+(skillP(k)?skillP(k)*prof():jack())+bsum('skill.'+k)+luckStone()-exhP();
+const skillV=k=>mod(SKILLS[k][1])+(skillP(k)?skillP(k)*prof():jack())+bsum('skill.'+k)+luckStone()+(typeof mixSkill==='function'?mixSkill(k):0)-exhP();
 const init=()=>mod('dex')+bsum('initiative')+luckStone()-exhP(); // Мастер на все руки (2024) — только к проверкам навыков, инициатива без навыка
 const ARMOR={none:['Без доспеха',10,'dex',0],padded:['Стёганый доспех',11,'dex',1,'light'],leather:['Кожаный доспех',11,'dex',0,'light'],studded:['Проклёпанный кожаный доспех',12,'dex',0,'light'],hide:['Шкурный доспех',12,'dex2',0,'medium'],chainshirt:['Кольчужная рубаха',13,'dex2',0,'medium'],scale:['Чешуйчатый доспех',14,'dex2',1,'medium'],breastplate:['Кираса',14,'dex2',0,'medium'],halfplate:['Полулаты',15,'dex2',1,'medium'],ring:['Колечный доспех',14,'',1,'heavy'],chain:['Кольчужный доспех',16,'',1,'heavy',13],splint:['Пластинчатый доспех',17,'',1,'heavy',15],plate:['Латный доспех',18,'',1,'heavy',15]};
 const medMax=()=>typeof luHasFeat==='function'&&luHasFeat('Мастер средних доспехов')?3:2;
@@ -1198,17 +1198,17 @@ function wildBanner(){ const id=C.ui.wild?.form, c=id&&crById(id); if(!c) return
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).finally(start);
 </script>
-<script src="levelup.js?v=23"></script>
-<script src="rules.js?v=23"></script>
-<script src="summons.js?v=23"></script>
-<script src="edit.js?v=23"></script>
-<script src="info.js?v=23"></script>
-<script src="create.js?v=23"></script>
-<script src="ref.js?v=23"></script>
-<script src="prof.js?v=23"></script>
-<script src="abil.js?v=23"></script>
-<script src="icons.js?v=23"></script>
-<script src="dsu.js?v=23"></script>
-<script src="catalog.js?v=23"></script>
+<script src="levelup.js?v=24"></script>
+<script src="rules.js?v=24"></script>
+<script src="summons.js?v=24"></script>
+<script src="edit.js?v=24"></script>
+<script src="info.js?v=24"></script>
+<script src="create.js?v=24"></script>
+<script src="ref.js?v=24"></script>
+<script src="prof.js?v=24"></script>
+<script src="abil.js?v=24"></script>
+<script src="icons.js?v=24"></script>
+<script src="dsu.js?v=24"></script>
+<script src="catalog.js?v=24"></script>
 </body>
 </html>
