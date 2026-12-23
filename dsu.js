@@ -99,7 +99,7 @@ function dsuRetry(){ if(DSUP.url) dsuLoad(DSUP.url); }
 function dsuOpen(url,title){ const p=dsuPane(); document.getElementById('dsuT').textContent=title||'dnd.su'; document.getElementById('dsuExt').href=url;
   if(!DSUP.open){ DSUP.open=true; p.classList.remove('hidden'); document.body.classList.add('dsuon'); try{ history.pushState({dsuPane:1},''); }catch(e){} }
   dsuLoad(url); }
-function dsuHide(){ if(!DSUP.open) return; DSUP.open=false; clearTimeout(DSUP.timer); const p=document.getElementById('dsuPane'); if(p) p.classList.add('hidden'); document.body.classList.remove('dsuon'); if(document.getElementById('dsuF')) dsuSetSrc('about:blank'); }
+function dsuHide(){ if(!DSUP.open) return; DSUP.open=false; window._dsuClosedAt=Date.now(); clearTimeout(DSUP.timer); const p=document.getElementById('dsuPane'); if(p) p.classList.add('hidden'); document.body.classList.remove('dsuon'); if(document.getElementById('dsuF')) dsuSetSrc('about:blank'); }
 function dsuBack(){ if(history.state&&history.state.dsuPane){ history.back(); setTimeout(()=>{ if(DSUP.open) dsuHide(); },400); } else dsuHide(); }
 window.addEventListener('popstate',()=>{ if(DSUP.open) dsuHide(); });
 window.addEventListener('offline',()=>{ if(DSUP.open&&!DSUP.loaded) dsuOffline(); });
@@ -137,9 +137,10 @@ function dsuKindByName(t,lab){ try{ const nm=String(typeof luNameShow==='functio
      (иначе при быстрых открытиях/закрытиях два шага назад уводили со страницы приложения). Жест «назад» закрывает шторку. */
   const shown=()=>$('sheet')?.classList.contains('show'); const st=()=>history.state||{};
   const _o=openSheet; openSheet=function(){ const was=shown(); const r=_o.apply(this,arguments); try{ if(!was&&!st().sheet&&!st().dsuPane) history.pushState({sheet:1},''); }catch(e){} return r; };
+  /* круг 20: у каждого уровня вложенности своя запись {sheet:N}; popstate приводит глубину шторки к N (лёгкий обработчик, без pushState) */
   window.addEventListener('popstate',()=>{
-    if(st().sheet||st().dsuPane) return; /* закрылась панель dnd.su — шторка под ней остаётся */
-    if(shown()){ if(window.SHEET_STACK&&SHEET_STACK.length){ sheetBack(); try{ history.pushState({sheet:1},''); }catch(e){} return; } closeSheet(); } });
+    if(st().dsuPane||!shown()||Date.now()-(window._dsuClosedAt||0)<300) return; const N=+(st().sheet||0); if(!N){ closeSheet(); return; } if(SHEET_STACK.length+1<=N){ if(SHEET_STACK.length) sheetBackRaw(); else closeSheet(); return; } /* устаревшая запись: «назад» всё равно делает один шаг */
+    while(window.SHEET_STACK&&SHEET_STACK.length+1>N&&SHEET_STACK.length) sheetBackRaw(); });
 })();
 /* круг 17: вложенные окна — в шапке «Назад» (на предыдущий экран с его прокруткой и введёнными значениями) и «Готово» (закрыть всё);
    у окон верхнего уровня — только «Готово». Название слева, за значком; кнопки справа и не сжимаются. Жест «назад» iOS = «Назад». */
@@ -148,12 +149,20 @@ function sheetTitle(b){ const h=(b||$('sheetBody'))?.querySelector('h3'); if(!h)
 function sheetSnap(){ const b=$('sheetBody'); return {html:b.innerHTML,top:$('sheet').scrollTop,t:sheetTitle(b),vals:[...b.querySelectorAll('input,select,textarea')].map(x=>x.type==='checkbox'||x.type==='radio'?x.checked:x.value)}; }
 function sheetHead(){ const b=$('sheetBody'), h=b&&b.querySelector('h3'); if(!h) return; h.classList.add('shd');
   [...h.querySelectorAll('button')].forEach(x=>{ const t=x.textContent.trim(); if(/^(Закрыть|Готово)$/.test(t)){ x.textContent='Готово'; x.className='done'; x.setAttribute('onclick','closeSheet()'); x.classList.add('shd-ok'); } else if(/^(←\s*)?Назад$/.test(t)) x.classList.add('shd-back'); });
-  let back=h.querySelector('.shd-back'); if(SHEET_STACK.length){ if(!back){ back=document.createElement('button'); h.appendChild(back); } back.className='done alt shd-back'; back.textContent='Назад'; back.setAttribute('onclick','sheetBack()'); } else if(back&&/openRef\(\)/.test(back.getAttribute('onclick')||'')){ /* верхний уровень: «Назад» в справочник оставляем как переход */ }
+  let back=h.querySelector('.shd-back'); if(SHEET_STACK.length){ if(!back){ back=document.createElement('button'); h.appendChild(back); } back.className='done alt shd-back'; back.textContent='Назад'; back.setAttribute('onclick','sheetBack()'); } else if(back&&!/openRef\(\)/.test(back.getAttribute('onclick')||'')){ back.remove(); } else if(back){ back.className='done alt shd-back'; } /* круг 20: в корне «Назад» только как переход в справочник из его карточки */
   if(!h.querySelector('.shd-ok')){ const ok=document.createElement('button'); ok.className='done shd-ok'; ok.textContent='Готово'; ok.setAttribute('onclick','closeSheet()'); h.appendChild(ok); }
   const bx=h.querySelector('.shd-btns')||document.createElement('span'); bx.className='shd-btns'; [h.querySelector('.shd-back'),h.querySelector('.shd-ok')].filter(Boolean).forEach(x=>bx.appendChild(x)); h.querySelectorAll(':scope>button').forEach(x=>bx.insertBefore(x,bx.firstChild)); h.appendChild(bx);
   if(![...h.childNodes].some(n=>n!==bx&&(n.nodeType===1?n.tagName==='SPAN'&&n.classList.contains('shd-t'):false))){ const t=document.createElement('span'); t.className='shd-t'; [...h.childNodes].filter(n=>n!==bx).forEach(n=>t.appendChild(n)); h.insertBefore(t,bx); } }
-function sheetBack(){ const p=SHEET_STACK.pop(); if(!p){ closeSheet(); return; } const b=$('sheetBody'); b.innerHTML=p.html; const els=[...b.querySelectorAll('input,select,textarea')]; els.forEach((x,i)=>{ if(p.vals[i]===undefined) return; if(x.type==='checkbox'||x.type==='radio') x.checked=p.vals[i]; else x.value=p.vals[i]; }); sheetHead(); $('sheet').scrollTop=p.top; }
-(function(){ const _o=openSheet; openSheet=function(html){ const sh=$('sheet'), was=sh?.classList.contains('show'); let snap=null; if(was){ try{ snap=sheetSnap(); }catch(e){} } const r=_o.apply(this,arguments); try{ if(snap){ const nt=sheetTitle(); if(nt&&nt!==snap.t) SHEET_STACK.push(snap); } else SHEET_STACK.length=0; sheetHead(); }catch(e){} return r; };
+/* круг 20: «Назад» кнопкой — если у уровня есть своя запись истории, уходим по ней (popstate сделает шаг), иначе шаг сразу */
+function sheetBack(){ const p=SHEET_STACK[SHEET_STACK.length-1]; if(!p){ closeSheet(); return; } if(p.h&&+(history.state?.sheet||0)===SHEET_STACK.length+1){ history.back(); return; } sheetBackRaw(); }
+function sheetBackRaw(){ const p=SHEET_STACK.pop(); if(!p){ closeSheet(); return; } const b=$('sheetBody'); b.innerHTML=p.html; const els=[...b.querySelectorAll('input,select,textarea')]; els.forEach((x,i)=>{ if(p.vals[i]===undefined) return; if(x.type==='checkbox'||x.type==='radio') x.checked=p.vals[i]; else x.value=p.vals[i]; }); sheetHead(); $('sheet').scrollTop=p.top; }
+(function(){ const _o=openSheet; openSheet=function(html){ const sh=$('sheet'), was=sh?.classList.contains('show'); let snap=null; if(was){ try{ snap=sheetSnap(); }catch(e){} } const r=_o.apply(this,arguments); try{ const nt=sheetTitle();
+      const tk=t=>String(t||'').replace(/[^\p{L}\p{N}]+/gu,' ').trim(); if(snap){ const i=SHEET_STACK.findIndex(x=>tk(x.t)===tk(nt)); if(i>=0||tk(nt)===tk(snap.t)){ /* круг 20: переход к уже открытому экрану (напр. «Назад» раздела = openRef()) — шаг назад, а не новый уровень */ if(i>=0){ SHEET_STACK.length=i; try{ if(history.state?.sheet) history.replaceState({sheet:i+1},''); }catch(e){} } } /* без history.go: лишние записи позади станут «устаревшими» — «назад» по ним просто шагнёт/закроет */
+        else if(nt){ SHEET_STACK.push(snap); try{ history.pushState({sheet:SHEET_STACK.length+1},''); snap.h=1; }catch(e){} } }
+      else { SHEET_STACK.length=0; try{ if(+(history.state?.sheet||0)>1) history.replaceState({sheet:1},''); }catch(e){} }
+      sheetHead(); }catch(e){} return r; };
   const _c=closeSheet; closeSheet=function(){ SHEET_STACK.length=0; return _c.apply(this,arguments); };
   const st=document.createElement('style'); st.textContent='.sheet h3.shd{display:flex;align-items:center;justify-content:flex-start;gap:8px}.sheet h3.shd>.shd-t{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px;overflow-wrap:anywhere;text-align:left}.sheet h3.shd>.shd-btns{flex:none;display:inline-flex;gap:6px;margin-left:auto;align-items:center}.sheet h3.shd .shd-btns>*{flex:none;white-space:nowrap}'; document.head.appendChild(st); })();
 
+/* круг 20: «Назад» в шапке вложенного окна всегда шаг по стеку — даже если разметка окна задала свой onclick (openRef() и т. п. открывал прошлый раздел и давал цикл) */
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('#sheet h3 .shd-back'); if(!b||!window.SHEET_STACK||!SHEET_STACK.length) return; e.preventDefault(); e.stopPropagation(); sheetBack(); },true);

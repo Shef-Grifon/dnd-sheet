@@ -693,7 +693,17 @@ function cndSpd0(){ return C?CND_SPD0.filter(cndOn):[]; }
 function cndAtk(){ const dis=[], adv=[]; if(!C) return {dis,adv}; ['Ослеплённый','Отравленный','Опутанный','Опрокинутый'].forEach(n=>{ if(fxOn(n)) dis.push(n); }); if(fxOn('Испуганный')) dis.push('Испуганный (пока виден источник)'); if(fxOn('Схваченный')) dis.push('Схваченный (по целям, кроме схватившего)'); if(fxOn('Невидимый')) adv.push('Невидимый'); return {dis,adv}; }
 function cndAtkTag(){ const {dis,adv}=cndAtk(); if(dis.length&&adv.length) return ' <small style="color:var(--muted)" title="Преимущество: '+esc(adv.join(', '))+'; помеха: '+esc(dis.join(', '))+' — взаимно гасятся">обычный бросок</small>'; if(dis.length) return ' <small style="color:var(--dmg)" title="'+esc(dis.join(', '))+'">помеха</small>'; if(adv.length) return ' <small style="color:var(--accent)" title="'+esc(adv.join(', '))+'">преимущество</small>'; return ''; }
 function cndSaveTag(a){ if(!C) return ''; if(a==='str'||a==='dex'){ const f=CND_FAIL_SD.filter(cndOn); if(f.length) return ' <small style="color:var(--dmg)" title="'+esc(f.join(', '))+'">авто-провал</small>'; } if(a==='dex'&&fxOn('Опутанный')) return ' <small style="color:var(--dmg)" title="Опутанный">помеха</small>'; return ''; }
-const BUFFS=[['Концентрация','При уроне — спасбросок Телосложения, Сл 10 или половина урона'],['Магический доспех','КЗ 13 + Ловкость без брони · 8 часов'],['Благословение','Добавляйте 1к4 к броскам атаки и спасброскам'],['Ярость','+урон, сопротивление дробящему, колющему, рубящему'],['Ускорение','+2 к КЗ, скорость удвоена, одно дополнительное действие (Атака одним оружием, Рывок, Отход, Засада или Использование)'],['Щит веры','+2 КЗ · концентрация, до 10 минут'],['Зелье силы холмового великана','Сила 21 на 1 час'],['Зелье силы ледяного великана','Сила 23 на 1 час'],['Зелье силы каменного великана','Сила 23 на 1 час'],['Зелье силы огненного великана','Сила 25 на 1 час'],['Зелье силы облачного великана','Сила 27 на 1 час'],['Зелье силы штормового великана','Сила 29 на 1 час']];
+const BUFFS=[['Концентрация','При уроне — спасбросок Телосложения, Сл 10 или половина урона'],['Магический доспех','КЗ 13 + Ловкость без брони · 8 часов'],['Благословение','Добавляйте 1к4 к броскам атаки и спасброскам'],['Ярость','+урон, сопротивление дробящему, колющему, рубящему'],['Ускорение','+2 к КЗ, скорость удвоена, одно дополнительное действие (Атака одним оружием, Рывок, Отход, Засада или Использование)'],['Щит веры','+2 КЗ · концентрация, до 10 минут'],['Зелье силы холмового великана','Сила 21 на 1 час'],['Зелье силы ледяного великана','Сила 23 на 1 час'],['Зелье силы каменного великана','Сила 23 на 1 час'],['Зелье силы огненного великана','Сила 25 на 1 час'],['Зелье силы облачного великана','Сила 27 на 1 час'],['Зелье силы штормового великана','Сила 29 на 1 час'],
+  /* круг 20: эффекты PHB 2024 с настоящей механикой (считаются в КЗ, скорости, атаках, спасбросках, проверках) */
+  ['Порча','−1к4 к броскам атаки и спасброскам'],['Сглаз','Помеха на проверки выбранной характеристики'],['Проклятие','Вариант на выбор: помеха на проверки и спасброски характеристики, помеха на атаки по заклинателю и др.'],
+  ['Замедление','−2 к КЗ и спасброскам Ловкости, скорость вдвое меньше, без реакций, только действие или бонусное действие'],
+  ['Увеличение','Преимущество на проверки и спасброски Силы, +1к4 к урону оружием · размер больше'],['Уменьшение','Помеха на проверки и спасброски Силы, −1к4 к урону оружием · размер меньше'],
+  ['Героизм','Иммунитет к состоянию «Испуганный», в начале хода временные хиты = модификатор заклинателя'],['Скороход','+10 футов скорости · 1 час'],['Дубовая кора','КЗ не ниже 17 · 1 час'],
+  ['Размытость','Атаки по вам с помехой (если атакующий не видит без зрения)'],['Защита от зла и добра','Аберрации, исчадия, небожители, феи, элементали и нежить атакуют вас с помехой; от них не очаровать, не испугать, не вселиться'],
+  ['Защита от яда','Снимает отравление, преимущество на спасброски от отравления, сопротивление яду · 1 час'],['Невидимость','Состояние «Невидимый»: преимущество на атаки и инициативу; конец при атаке, уроне или заклинании'],
+  ['Полёт','Скорость полёта 60 футов'],['Паук','Скорость лазания = скорости ходьбы, руки свободны'],['Сопротивление','+1к4 к одному спасброску (один раз)'],['Указание','+1к4 к проверкам выбранного навыка'],
+  ['Божественное благоволение','+1к4 урона излучением при попадании оружием'],['Священное оружие','+модификатор Харизмы (не меньше +1) к броскам атаки оружием; оружие светится'],
+  ['Зелье героизма','10 временных хитов и эффект «Благословения» на 1 час'],['Зелье невидимости','Состояние «Невидимый» на 1 час'],['Зелье полёта','Скорость полёта = скорости ходьбы, парение, 1 час'],['Зелье сопротивления','Сопротивление одному виду урона (по зелью), 1 час']];
 const GLOSS={'proficiency-bonus':['Бонус владения','Добавляется к броскам, где у вас есть владение. +2 на 1–4 уровнях, +3 на 5–8 и т. д.'],'long-rest':['Долгий отдых','8 часов. Восстанавливает все хиты, ячейки, все Кости хитов и большинство способностей; уровень Истощения −1.'],'short-rest':['Короткий отдых','1 час. Можно потратить Кости хитов на лечение; восстанавливает часть способностей.'],'d20-test':['Тест к20','Бросок атаки, спасбросок или проверка характеристики.'],'advantage':['Преимущество','Бросьте два к20 и возьмите больший.'],'disadvantage':['Помеха','Бросьте два к20 и возьмите меньший.'],'attack-roll':['Бросок атаки','к20 + модификатор + бонус владения против КЗ цели.'],'incapacitated':['Недееспособный','Не может совершать действия, бонусные действия и реакции.'],'heroic-inspiration':['Героическое вдохновение','Позволяет перебросить один к20.'],'initiative':['Инициатива','Проверка Ловкости в начале боя, задаёт порядок ходов.']};
 const COIN={cp:['мм',1],sp:['см',10],ep:['эм',50],gp:['зм',100],pp:['пм',1000]};
 const COIN_ORDER=['cp','sp','ep','gp','pp'];
@@ -759,7 +769,7 @@ function scoreWhy(a){ const out=[]; const bs=B().filter(b=>b.target==='stat.'+a+
   if(a==='str') (C.ui?.fx||[]).forEach(f=>{ if(/^Зелье силы .*великана/i.test(f[0])){ const p=POT_SET.find(y=>y[0].test(f[0])); if(p) out.push([f[0]+' — эффект','становится '+p[1]]); } }); return out; }
 /* круг 17, F26-6: кости в интерфейсе — «2к6+3», не «2d6+3» */
 /* круг 19: подсказка атаки — слагаемые через запятую, как у навыков; истощение и прочее — отдельно; Благословение — бросается отдельно */
-function atkWhy(total,parts){ parts=parts.slice(); if(exhP()) parts.push(['истощение',-exhP()]); const sum=parts.reduce((x,p)=>x+p[1],0); if(total!==sum) parts.push(['прочие бонусы (стиль, предметы, эффекты)',total-sum]); const f=v=>(v<0?'−':'+')+Math.abs(v); return parts.map(p=>esc(p[0])+' '+f(p[1])).join(', ')+(fxOn('Благословение')?', Благословение +1к4 (бросается отдельно)':''); }
+function atkWhy(total,parts){ parts=parts.slice(); if(exhP()) parts.push(['истощение',-exhP()]); const sum=parts.reduce((x,p)=>x+p[1],0); if(total!==sum) parts.push(['прочие бонусы (стиль, предметы, эффекты'+(typeof fxNumNames==='function'&&fxNumNames()?': '+fxNumNames():'')+')',total-sum]); const f=v=>(v<0?'−':'+')+Math.abs(v); return parts.map(p=>esc(p[0])+' '+f(p[1])).join(', ')+(fxOn('Благословение')?', Благословение +1к4 (бросается отдельно)':''); }
 function diceRu(t){ return String(t??'').replace(/(\d*)[dD](\d)/g,'$1к$2'); }
 const mod=a=>Math.floor((score(a)-10)/2);
 const sg=n=>(n>=0?'+':'')+n;
@@ -795,7 +805,9 @@ const init=()=>ovr('init',mod('dex')+bsum('initiative')+luckStone()-exhP()); // 
 const ARMOR={none:['Без доспеха',10,'dex',0],padded:['Стёганый доспех',11,'dex',1,'light'],leather:['Кожаный доспех',11,'dex',0,'light'],studded:['Проклёпанный кожаный доспех',12,'dex',0,'light'],hide:['Шкурный доспех',12,'dex2',0,'medium'],chainshirt:['Кольчужная рубаха',13,'dex2',0,'medium'],scale:['Чешуйчатый доспех',14,'dex2',1,'medium'],breastplate:['Кираса',14,'dex2',0,'medium'],halfplate:['Полулаты',15,'dex2',1,'medium'],ring:['Колечный доспех',14,'',1,'heavy'],chain:['Кольчужный доспех',16,'',1,'heavy',13],splint:['Пластинчатый доспех',17,'',1,'heavy',15],plate:['Латный доспех',18,'',1,'heavy',15]};
 const medMax=()=>typeof luHasFeat==='function'&&luHasFeat('Мастер средних доспехов')?3:2;
 const acNoShieldUnarm=()=>cls()==='monk'||(typeof luSubKey==='function'&&luSubKey()==='dance'); // у монаха и коллегии танца защита без доспехов не работает со щитом
-const fxOn=n=>(C.ui.fx||[]).some(f=>f[0]===n);
+/* круг 20: эффект-синоним включает другой (Зелье героизма = «Благословение», Невидимость = состояние «Невидимый», Зелье скорости = «Ускорение») */
+const FX_ALIAS={'Зелье героизма':['Благословение'],'Невидимость':['Невидимый'],'Зелье невидимости':['Невидимый'],'Зелье скорости':['Ускорение']};
+const fxOn=n=>(C.ui.fx||[]).some(f=>f[0]===n||(FX_ALIAS[f[0]]&&FX_ALIAS[f[0]].includes(n)));
 const shieldOn=()=>C.ui.armor?!!C.ui.armor.shield:!!C.d.vitality?.shield?.value;
 function acUnarmored(sh){ // КЗ без доспеха: наибольшая из формул (10+Лов, своя формула персонажа — варвар/монах/драконья чешуя/танец, Магический доспех)
   const dx=mod('dex'), raw=C.d.vitality?.ac?.value; let v=10+dx;
@@ -846,7 +858,7 @@ function speedAdj(){ const A=C.ui.armor, id=A?(A.id||'none'):'', a=id?ARMOR[id]:
   if(heavy&&a[5]&&score('str')<a[5]&&spdOn('armor')){ r.d-=10; r.why.push(a[0]+': нужна Сила '+a[5]+' — скорость −10 футов'); }
   if(spdOn('carry')&&typeof carryOver==='function'&&carryOver()) r.why.push('Перегруз: вес больше грузоподъёмности — скорость не выше 5 футов');
   return r; }
-const speed=()=>ovr('speed',(()=>{ if(spdOn('cond')&&typeof cndSpd0==='function'&&cndSpd0().length) return 0; const v=Math.max(0,((bset('speed.walk')??+(C.d.vitality?.speed?.value||30))+speedAdj().d)*(fxOn('Ускорение')&&spdOn('haste')?2:1)-(spdOn('exh')?5*(C.ui?.exh||0):0)); return spdOn('carry')&&typeof carryOver==='function'&&carryOver()?Math.min(v,5):v; })());
+const speed=()=>ovr('speed',(()=>{ if(spdOn('cond')&&typeof cndSpd0==='function'&&cndSpd0().length) return 0; const v=Math.max(0,Math.floor(((bset('speed.walk')??+(C.d.vitality?.speed?.value||30))+speedAdj().d+(typeof fxSpdAdd==='function'&&spdOn('fxspd')?fxSpdAdd():0))*(fxOn('Ускорение')&&spdOn('haste')?2:1)*(typeof fxSpdMul==='function'&&spdOn('fxspd')?fxSpdMul():1)/5)*5-(spdOn('exh')?5*(C.ui?.exh||0):0)); return spdOn('carry')&&typeof carryOver==='function'&&carryOver()?Math.min(v,5):v; })());
 const hpMax=()=>ovr('hpMax',+(C.d.vitality?.['hp-max']?.value||0)+bsum('hp.max'));
 function hp(){ const v=C.d.vitality?.['hp-current']?.value; return v==null||v===''?hpMax():+v; }
 const cls=()=>C.d.info?.charClass?.id||'';
@@ -1042,7 +1054,7 @@ function renderFight(){
 /* F2-2: Благословение (+1к4 к атакам и спасброскам), Отравленный (помеха к атакам и проверкам) — пометки у бросков */
 const fxTag=(t,c)=>'<small class="fxtag" style="display:block;font-size:9px;line-height:1.1;color:var('+(c||'--accent')+')">'+t+'</small>';
 function fxAtk(){ return (fxOn('Благословение')?fxTag('+1к4'):'')+(typeof cndAtkTag==='function'?cndAtkTag():(fxOn('Отравленный')?fxTag('помеха','--dmg'):'')); }
-const fxSave=a=>{ let r=(fxOn('Благословение')?' <small style="color:var(--accent)">+1к4</small>':'')+(a&&typeof cndSaveTag==='function'?cndSaveTag(a):''); const why=[]; if(a==='str'&&fxOn('Ярость')) why.push('Ярость'); if(a==='dex'&&fxOn('Ускорение')) why.push('Ускорение'); if(why.length&&!/авто-провал|помеха/.test(r)) r+=' <small style="color:var(--heal)" title="'+why.join(', ')+'">преим.</small>'; return r; }; /* круг 17, F26-1/F26-3: Ярость — преим. на спасброски Силы, Ускорение — Ловкости */
+const fxSave=a=>{ const c=a&&typeof cndSaveTag==='function'?cndSaveTag(a):''; const m=typeof fxRollMods==='function'?fxRollMods('save',a):{adv:[],dis:[],dice:''}; let r=(fxOn('Благословение')?' <small style="color:var(--accent)">+1к4</small>':'')+m.dice; if(/авто-провал/.test(c)) return r+c; const adv=m.adv.slice(), dis=m.dis.slice(); if(/помеха/.test(c)) dis.push((c.match(/title="([^"]*)"/)||[])[1]||'состояние'); if(a==='str'&&fxOn('Ярость')) adv.push('Ярость'); if(a==='dex'&&fxOn('Ускорение')) adv.push('Ускорение'); if(adv.length&&dis.length) r+=' <small style="color:var(--muted)" title="Преимущество: '+esc(adv.join(', '))+'; помеха: '+esc(dis.join(', '))+'">обычно (преим. и помеха)</small>'; else if(adv.length) r+=' <small style="color:var(--heal)" title="'+esc(adv.join(', '))+'">преим.</small>'; else if(dis.length) r+=' <small style="color:var(--dmg)" title="'+esc(dis.join(', '))+'">помеха</small>'; return r; }; /* круг 17, F26-1/F26-3: Ярость — преим. на спасброски Силы, Ускорение — Ловкости */
 const passV=k=>{ const d=skDis(k); return ovr('pass.'+k,10+skillV(k)+(/обычно/.test(d)?0:/преим/.test(d)?5:d?-5:0)); }; // пассивная проверка: помеха −5, преимущество +5 (круг 17)
 function skDis(k){ const cd=['Отравленный','Испуганный'].filter(fxOn); if(cd.length) return ' <small style="color:var(--dmg)" title="'+cd.join(', ')+(cd.includes('Испуганный')?' (Испуганный — пока виден источник страха)':'')+'">помеха</small>'; const id=wornArmor(), a=id&&ARMOR[id]; if(!a) return ''; const noP=a[4]&&!hasProf('armor-'+a[4]); if((k==='stealth'&&a[3])||(noP&&/str|dex/.test(SKILLS[k][1]))) return ' <small style="color:var(--dmg)" title="'+esc(a[0])+(noP?' без владения':'')+'">помеха</small>'; return ''; }
 function renderSkills(){
@@ -1458,17 +1470,18 @@ const DOM_READY=new Promise(r=>document.readyState==='loading'?document.addEvent
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>DOM_READY.then(()=>x)).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).catch(()=>{}).then(()=>DOM_READY).then(start);
 </script>
-<script src="levelup.js?v=42"></script>
-<script src="rules.js?v=42"></script>
-<script src="summons.js?v=42"></script>
-<script src="edit.js?v=42"></script>
-<script src="info.js?v=42"></script>
-<script src="create.js?v=42"></script>
-<script src="ref.js?v=42"></script>
-<script src="prof.js?v=42"></script>
-<script src="abil.js?v=42"></script>
-<script src="icons.js?v=42"></script>
-<script src="dsu.js?v=42"></script>
-<script src="catalog.js?v=42"></script>
+<script src="levelup.js?v=43"></script>
+<script src="rules.js?v=43"></script>
+<script src="summons.js?v=43"></script>
+<script src="edit.js?v=43"></script>
+<script src="info.js?v=43"></script>
+<script src="create.js?v=43"></script>
+<script src="ref.js?v=43"></script>
+<script src="prof.js?v=43"></script>
+<script src="abil.js?v=43"></script>
+<script src="icons.js?v=43"></script>
+<script src="dsu.js?v=43"></script>
+<script src="catalog.js?v=43"></script>
+<script src="avatar.js?v=43"></script>
 </body>
 </html>
