@@ -338,7 +338,11 @@ const CATX={items:[],gear:[],byName:{},added:{items:0,gear:0},skipped:[],done:fa
     'private sanctum':['Кабинет Морденкайнена',"Mordenkainen's Private Sanctum"],'arcane sword':['Меч Морденкайнена',"Mordenkainen's Sword"],"arcanist's magic aura":['Волшебная аура Нистула',"Nystul's Magic Aura"],
     'freezing sphere':['Ледяной шар Отилюка',"Otiluke's Freezing Sphere"],'resilient sphere':['Упругий шар Отилюка',"Otiluke's Resilient Sphere"],'irresistible dance':['Неудержимая пляска Отто',"Otto's Irresistible Dance"],
     'telepathic bond':['Ментальная связь Рэри',"Rary's Telepathic Bond"],'hideous laughter':['Жуткий смех Таши',"Tasha's Hideous Laughter"],'floating disk':['Парящий диск Тензера',"Tenser's Floating Disk"]};
-  const RUS={'гневная кара':['Wrathful Smite'],'магическая рука':['Волшебная рука']};
+  const RUS={'гневная кара':['Wrathful Smite'],'магическая рука':['Волшебная рука'],
+    /* круг 21 (F31-14): имена эффектов листа и dnd.su → синонимы заклинаний LSS */
+    'наставление':['Указание'],'сопротивляемость':['Сопротивление'],'увеличение/уменьшение':['Увеличение','Уменьшение'],
+    'расплывчатость':['Размытость','Размытый образ'],'паучьи лапы':['Паучье лазание','Паучье лазанье','Паук'],'дубовая кожа':['Дубовая кора'],
+    'защита от зла и от добра':['Защита от зла и добра','Защита от добра и зла'],'милость божества':['Божественное благоволение']};
   const enOf=s=>{ const m=String(s||'').match(/\[([^\]]+)\]/); return (m?m[1]:String(s||'')).toLowerCase().replace(/[’`]/g,"'").trim(); };
   const extra=(n,en)=>{ const k=enOf(en||n); if(NAMED[k]) return NAMED[k]; const r=String(n||'').replace(/\s*\[.*$/,'').toLowerCase().trim(); return RUS[r]||null; };
   window.CAT_NAMED=NAMED;
