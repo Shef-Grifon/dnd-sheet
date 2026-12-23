@@ -824,15 +824,20 @@ function fmtRange(r){ if(!r) return ''; const u=r.units; if(u==='self') return '
 function fmtAct(a){ if(!a) return ''; const t=ACT[a.type]||a.type||''; return (a.type==='minute'||a.type==='hour')?(a.cost||1)+' '+t:t; }
 function fmtDur(d){ if(!d) return ''; const t=DUR[d.units]||d.units||''; return d.value&&!/@/.test(String(d.value))?d.value+' '+t:t; }
 /* круг 15: вид урона выбирается при сотворении (или случаен) — на плитках, в атаке и в карточке не пишем один вид; список — log.md круга 15 */
-const DT_CHOICE=new Set(["Chromatic Orb", "Sorcerous Burst", "Elemental Weapon", "Conjure Minor Elementals", "Prismatic Spray", "Spirit Guardians", "Destructive Wave", "Dragon's Breath", "Glyph of Warding", "Chaos Bolt", "Spirit Shroud", "Absorb Elements", "Elemental Bane", "Summon Draconic Spirit", "Fire Shield", "Protection from Energy"]);
+/* круг 16, F24-5/F24-6: вид урона по частям и кости, которых нет в данных каталога */
+const DT_FIX={'Destructive Wave':'звук + излучение или некротика (на выбор)'};
+const DMG_FIX={"Dragon's Breath":'3d6','Glyph of Warding':'5d8','Fire Shield':'2d8'};
+const SPELL_REN={'Darkvision':['Тёмное зрение','Ночное зрение']};
+const DT_CHOICE=new Set(["Chromatic Orb", "Sorcerous Burst", "Elemental Weapon", "Conjure Minor Elementals", "Prismatic Spray", "Spirit Guardians",  "Dragon's Breath", "Glyph of Warding", "Chaos Bolt", "Spirit Shroud", "Absorb Elements", "Elemental Bane", "Summon Draconic Spirit", "Fire Shield", "Protection from Energy"]);
 function fromLss(o){ const y=o.system||{}, nm=String(o.name||''), m=nm.match(/^(.*?)\s*\[(.*)\]\s*$/);
   const parts=y.damage?.parts||[], heal=y.actionType==='heal'||parts.some(p=>p[1]==='healing');
   const kind=(y.actionType==='rsak'||y.actionType==='msak')?'atk':y.actionType==='save'?'save':heal?'heal':'util';
   const dmg=parts.map(p=>p[0]).filter(Boolean).join(' + ');
-  return {id:o._id,n:m?m[1]:nm,en:m?m[2]:'',l:+y.level||0,sch:SCH[y.school]||'',t:fmtAct(y.activation),r:fmtRange(y.range),d:fmtDur(y.duration),c:y.components?.concentration?1:0,rit:y.components?.ritual?1:0,
+  const SR=SPELL_REN[m?m[2]:'']; /* круг 16, F24-4: «Ночное зрение» (LSS) совпадает не с термином — показываем «Тёмное зрение» (dnd.su), старое имя — синоним */
+  return {id:o._id,n:SR?SR[0]:(m?m[1]:nm),a:SR?SR.slice(1):undefined,en:m?m[2]:'',l:+y.level||0,sch:SCH[y.school]||'',t:fmtAct(y.activation),r:fmtRange(y.range),d:fmtDur(y.duration),c:y.components?.concentration?1:0,rit:y.components?.ritual?1:0,
     comp:[y.components?.vocal?'В':'',y.components?.somatic?'С':'',y.components?.material?'М':''].filter(Boolean).join(', ')+(y.materials?.value?' ('+y.materials.value+')':''),
-    kind,save:y.save?.ability||'',dmg:dmg.replace(/^\s*@mod\s*$/,'+MOD').replace(/\s*\+\s*@mod/g,'+MOD'),dt:DT_CHOICE.has(m?m[2]:'')?'вид на выбор':parts.map(p=>DT[p[1]]||p[1]||'').filter(Boolean).join(', '),scale:y.scaling?.mode==='cantrip'&&!!dmg,up:y.scaling?.mode==='level'?y.scaling.formula:'',
-    html:y.description?.value||'',cls:o.classes||[],src:(y.source?.book||'')+(y.source?.rules?' '+y.source.rules:''),
+    kind,save:y.save?.ability||'',dmg:(dmg||DMG_FIX[m?m[2]:'']||'').replace(/^\s*@mod\s*$/,'+MOD').replace(/\s*\+\s*@mod/g,'+MOD'),dt:DT_FIX[m?m[2]:'']||(DT_CHOICE.has(m?m[2]:'')?'вид на выбор':parts.map(p=>DT[p[1]]||p[1]||'').filter(Boolean).join(', ')),scale:y.scaling?.mode==='cantrip'&&!!dmg,up:y.scaling?.mode==='level'?y.scaling.formula:'',
+    html:SR?String(y.description?.value||'').replace(/Ночн(ое|ым|ого|ому) зрени(е|ем|я|ю)/g,(x,a,b)=>'Тёмн'+a+' зрени'+b):(y.description?.value||''),cls:o.classes||[],src:(y.source?.book||'')+(y.source?.rules?' '+y.source.rules:''),
     eff:kind==='util'?(fmtDur(y.duration)||'—'):''}; }
 function spell(id){ const o=CAT[id]; if(o) return fromLss(o); const k=String(id).slice(-4); const s=SP[k]; if(s) return DT_CHOICE.has(s.en)&&s.dt?{...s,id,dt:'вид на выбор'}:{...s,id}; const cu=(C?.ui?.custom||[]).find(x=>x.id===id); if(cu) return {id,n:cu.n,l:cu.l,kind:'util',eff:'своё',txt:cu.txt||'Своё заклинание.'};
   return {id,n:'Заклинание не найдено',l:'?',unknown:1,kind:'util',eff:'?',txt:'Номер '+id+' не найден в справочнике LSS. Вероятно, это homebrew-заклинание, созданное на LSS вручную: его текст в JSON не сохраняется.'}; }
@@ -1091,7 +1096,7 @@ let PK={q:'',l:'all',all:false};
 function openPicker(){ openSheet('<h3>Справочник'+(isWiz()?' → книга':'')+' <button class="done" onclick="openSpellEdit()">Готово</button></h3><input id="pq" placeholder="название по-русски или по-английски" style="width:100%" value="'+esc(PK.q)+'" oninput="PK.q=this.value;pickList()"><div class="quick" style="margin:8px 0">'+['all',0,1,2,3,4,5,6,7,8,9].map(l=>'<button data-l="'+l+'" onclick="PK.l=\''+l+'\';pickList()">'+(l==='all'?'Все':l===0?'Заг.':l)+'</button>').join('')+'</div><label class="muted" style="font-size:12px"><input type="checkbox" '+(PK.all?'checked':'')+' onchange="PK.all=this.checked;pickList()" style="vertical-align:-2px"> все классы (не только '+(CLASS_RU[cls()]||'мой класс')+')</label><div id="plist" class="pick" style="margin-top:6px"></div>'); pickList(); }
 function pickList(){ const S=C.lss.spells=C.lss.spells||{}; const have=new Set(isWiz()?(S.book||[]):(S.prepared||[])); const q=PK.q.trim().toLowerCase();
   document.querySelectorAll('[data-l]').forEach(b=>b.style.borderColor=b.dataset.l===String(PK.l)?'var(--accent)':'');
-  let L=Object.values(CAT).map(fromLss).filter(s=>(PK.all||!cls()||s.cls.includes(cls()))&&(PK.l==='all'||s.l==+PK.l)&&(!q||(s.n+' '+s.en).toLowerCase().includes(q))).sort((a,b)=>a.l-b.l||a.n.localeCompare(b.n,'ru'));
+  let L=Object.values(CAT).map(fromLss).filter(s=>(PK.all||!cls()||s.cls.includes(cls()))&&(PK.l==='all'||s.l==+PK.l)&&(!q||(s.n+' '+s.en+' '+(s.a||[]).join(' ')).toLowerCase().includes(q))).sort((a,b)=>a.l-b.l||a.n.localeCompare(b.n,'ru'));
   PK.open=PK.open||{};
   let lastL=null; $('plist').innerHTML=L.slice(0,500).map(s=>{ const on=have.has(s.id), op=PK.open[s.id]; const hd=s.l!==lastL?'<div class="lvsep">'+(s.l===0?'Заговоры':s.l+' круг')+'<span>'+L.filter(x=>x.l===s.l).length+'</span></div>':''; lastL=s.l;
     return hd+'<div class="pkrow'+(on?' on':'')+(op?' op':'')+'"><button class="pkbox" onclick="togglePick(\''+s.id+'\')" aria-label="Добавить"><span>'+(on?'✔':'')+'</span></button><button class="pkbody" onclick="pkOpen(\''+s.id+'\')"><b>'+esc(s.n)+(s.c?' <span class="mk c">К</span>':'')+(s.rit?' <span class="mk r">Р</span>':'')+'</b><small>'+(s.l?s.l+' круг':'заговор')+' · '+esc(s.sch)+' · '+esc(s.en)+(s.src.startsWith('PHB')?' · Книга игрока':'')+'</small>'+(op?'<div class="pkdesc">'+spellInfo(s)+'</div>':'')+'</button></div>'; }).join('')+(L.length?'':'<div class="empty">Ничего не найдено</div>'); }
@@ -1384,17 +1389,17 @@ const DOM_READY=new Promise(r=>document.readyState==='loading'?document.addEvent
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>DOM_READY.then(()=>x)).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).catch(()=>{}).then(()=>DOM_READY).then(start);
 </script>
-<script src="levelup.js?v=37"></script>
-<script src="rules.js?v=37"></script>
-<script src="summons.js?v=37"></script>
-<script src="edit.js?v=37"></script>
-<script src="info.js?v=37"></script>
-<script src="create.js?v=37"></script>
-<script src="ref.js?v=37"></script>
-<script src="prof.js?v=37"></script>
-<script src="abil.js?v=37"></script>
-<script src="icons.js?v=37"></script>
-<script src="dsu.js?v=37"></script>
-<script src="catalog.js?v=37"></script>
+<script src="levelup.js?v=38"></script>
+<script src="rules.js?v=38"></script>
+<script src="summons.js?v=38"></script>
+<script src="edit.js?v=38"></script>
+<script src="info.js?v=38"></script>
+<script src="create.js?v=38"></script>
+<script src="ref.js?v=38"></script>
+<script src="prof.js?v=38"></script>
+<script src="abil.js?v=38"></script>
+<script src="icons.js?v=38"></script>
+<script src="dsu.js?v=38"></script>
+<script src="catalog.js?v=38"></script>
 </body>
 </html>
