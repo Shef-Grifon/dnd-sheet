@@ -362,6 +362,11 @@ nav button.on svg{color:var(--accent)}
 .sheet .grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto}
 .sheet h3{position:sticky;top:21px;z-index:2;background:var(--panel);box-shadow:0 -6px 0 var(--panel);padding-bottom:8px;margin-bottom:6px!important}
 .sheet{overscroll-behavior:contain}
+/* iPhone: закрытая шторка не должна выглядывать из-под нижней панели при «пружине» прокрутки; сама страница не пружинит */
+.sheet{visibility:hidden;transition:transform .2s,visibility 0s linear .2s}
+.sheet.show{visibility:visible;transition:transform .2s,visibility 0s}
+html,body{overscroll-behavior-y:none}
+nav{transform:translateZ(0);-webkit-transform:translateZ(0)}
 .sheet h3{margin:0 0 10px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
 .bignum{font-family:"PT Mono",monospace;font-size:38px;text-align:center}
 .num{width:100%;font:700 26px "Open Sans";text-align:center;margin:10px 0}
@@ -1356,17 +1361,17 @@ function wildBanner(){ const id=C.ui.wild?.form, c=id&&crById(id); if(!c) return
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).finally(start);
 </script>
-<script src="levelup.js?v=32"></script>
-<script src="rules.js?v=32"></script>
-<script src="summons.js?v=32"></script>
-<script src="edit.js?v=32"></script>
-<script src="info.js?v=32"></script>
-<script src="create.js?v=32"></script>
-<script src="ref.js?v=32"></script>
-<script src="prof.js?v=32"></script>
-<script src="abil.js?v=32"></script>
-<script src="icons.js?v=32"></script>
-<script src="dsu.js?v=32"></script>
-<script src="catalog.js?v=32"></script>
+<script src="levelup.js?v=33"></script>
+<script src="rules.js?v=33"></script>
+<script src="summons.js?v=33"></script>
+<script src="edit.js?v=33"></script>
+<script src="info.js?v=33"></script>
+<script src="create.js?v=33"></script>
+<script src="ref.js?v=33"></script>
+<script src="prof.js?v=33"></script>
+<script src="abil.js?v=33"></script>
+<script src="icons.js?v=33"></script>
+<script src="dsu.js?v=33"></script>
+<script src="catalog.js?v=33"></script>
 </body>
 </html>
