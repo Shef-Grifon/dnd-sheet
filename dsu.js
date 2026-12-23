@@ -84,11 +84,14 @@ function dsuPane(){ let p=document.getElementById('dsuPane'); if(p) return p;
   p=document.createElement('div'); p.id='dsuPane'; p.className='dsup hidden'; p.setAttribute('role','dialog');
   p.innerHTML='<div class="dsup-bar"><button class="dsup-btn" onclick="dsuBack()">'+(typeof ic==='function'?ic('left','15px'):'←')+' Назад</button><b id="dsuT"></b><a class="dsup-btn" id="dsuExt" href="https://next.dnd.su/" target="_blank" rel="noopener">В браузере</a></div>'+
    '<div class="dsup-body"><iframe id="dsuF" title="dnd.su" referrerpolicy="no-referrer"></iframe><div class="dsup-load" id="dsuL">Загрузка dnd.su…</div><div class="dsup-msg hidden" id="dsuMsg"><b>Нет интернета — текст в справочнике доступен без сети</b><span>Страница dnd.su откроется, когда появится связь.</span><button class="btn" onclick="dsuRetry()">Попробовать снова</button></div></div>';
-  document.body.appendChild(p); const f=p.querySelector('iframe'); f.addEventListener('load',()=>{ if(!DSUP.open||!f.getAttribute('src')||f.getAttribute('src')==='about:blank') return; DSUP.loaded=true; clearTimeout(DSUP.timer); f.classList.remove('ld'); document.getElementById('dsuL')?.classList.add('hidden'); }); return p; }
-function dsuOffline(){ clearTimeout(DSUP.timer); const f=document.getElementById('dsuF'); if(f){ f.setAttribute('src','about:blank'); f.classList.add('hidden'); } document.getElementById('dsuL')?.classList.add('hidden'); document.getElementById('dsuMsg')?.classList.remove('hidden'); }
+  document.body.appendChild(p); p.querySelector('iframe').addEventListener('load',dsuFLoad); return p; }
+function dsuFLoad(e){ const f=e.currentTarget; if(!DSUP.open||!f.getAttribute('src')||f.getAttribute('src')==='about:blank') return; DSUP.loaded=true; clearTimeout(DSUP.timer); f.classList.remove('ld'); document.getElementById('dsuL')?.classList.add('hidden'); }
+/* круг 19, F27-4: адрес iframe меняется заменой элемента — новый iframe не добавляет записей в историю (иначе «назад» листал статьи и после закрытия панели требовался лишний шаг) */
+function dsuSetSrc(url){ const o=document.getElementById('dsuF'); if(!o) return; const n=o.cloneNode(false); n.setAttribute('src',url); n.addEventListener('load',dsuFLoad); o.replaceWith(n); return n; }
+function dsuOffline(){ clearTimeout(DSUP.timer); const f=document.getElementById('dsuF'); if(f){ dsuSetSrc('about:blank')?.classList.add('hidden'); } document.getElementById('dsuL')?.classList.add('hidden'); document.getElementById('dsuMsg')?.classList.remove('hidden'); }
 function dsuLoad(url){ const f=document.getElementById('dsuF'); DSUP.loaded=false; DSUP.url=url; document.getElementById('dsuMsg').classList.add('hidden'); f.classList.remove('hidden');
   if(navigator.onLine===false){ dsuOffline(); return; }
-  document.getElementById('dsuL').classList.remove('hidden'); f.classList.add('ld'); f.setAttribute('src',url);
+  document.getElementById('dsuL').classList.remove('hidden'); f.classList.add('ld'); dsuSetSrc(url);
   clearTimeout(DSUP.timer); DSUP.timer=setTimeout(()=>{ if(DSUP.open&&!DSUP.loaded) dsuOffline(); },15000);
   try{ const ctl=typeof AbortController==='function'?new AbortController():null; const t=setTimeout(()=>ctl&&ctl.abort(),10000);
     fetch('https://next.dnd.su/favicon.ico?'+Date.now(),{mode:'no-cors',cache:'no-store',credentials:'omit',signal:ctl?.signal}).then(()=>clearTimeout(t)).catch(()=>{ clearTimeout(t); if(DSUP.open&&!DSUP.loaded&&DSUP.url===url) dsuOffline(); }); }catch(e){} }
@@ -96,7 +99,7 @@ function dsuRetry(){ if(DSUP.url) dsuLoad(DSUP.url); }
 function dsuOpen(url,title){ const p=dsuPane(); document.getElementById('dsuT').textContent=title||'dnd.su'; document.getElementById('dsuExt').href=url;
   if(!DSUP.open){ DSUP.open=true; p.classList.remove('hidden'); document.body.classList.add('dsuon'); try{ history.pushState({dsuPane:1},''); }catch(e){} }
   dsuLoad(url); }
-function dsuHide(){ if(!DSUP.open) return; DSUP.open=false; clearTimeout(DSUP.timer); const p=document.getElementById('dsuPane'); if(p) p.classList.add('hidden'); document.body.classList.remove('dsuon'); const f=document.getElementById('dsuF'); if(f) f.setAttribute('src','about:blank'); }
+function dsuHide(){ if(!DSUP.open) return; DSUP.open=false; clearTimeout(DSUP.timer); const p=document.getElementById('dsuPane'); if(p) p.classList.add('hidden'); document.body.classList.remove('dsuon'); if(document.getElementById('dsuF')) dsuSetSrc('about:blank'); }
 function dsuBack(){ if(history.state&&history.state.dsuPane){ history.back(); setTimeout(()=>{ if(DSUP.open) dsuHide(); },400); } else dsuHide(); }
 window.addEventListener('popstate',()=>{ if(DSUP.open) dsuHide(); });
 window.addEventListener('offline',()=>{ if(DSUP.open&&!DSUP.loaded) dsuOffline(); });

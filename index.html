@@ -758,6 +758,8 @@ function scoreWhy(a){ const out=[]; const bs=B().filter(b=>b.target==='stat.'+a+
   (C.d.attunementsList||[]).forEach(x=>{ if(!x.value||!x.checked) return; const f=SET_ITEMS.find(y=>y[0].test(x.value)); if(f&&f[1]===a) out.push([x.value+' — предмет','становится '+f[2]]); });
   if(a==='str') (C.ui?.fx||[]).forEach(f=>{ if(/^Зелье силы .*великана/i.test(f[0])){ const p=POT_SET.find(y=>y[0].test(f[0])); if(p) out.push([f[0]+' — эффект','становится '+p[1]]); } }); return out; }
 /* круг 17, F26-6: кости в интерфейсе — «2к6+3», не «2d6+3» */
+/* круг 19: подсказка атаки — слагаемые через запятую, как у навыков; истощение и прочее — отдельно; Благословение — бросается отдельно */
+function atkWhy(total,parts){ parts=parts.slice(); if(exhP()) parts.push(['истощение',-exhP()]); const sum=parts.reduce((x,p)=>x+p[1],0); if(total!==sum) parts.push(['прочие бонусы (стиль, предметы, эффекты)',total-sum]); const f=v=>(v<0?'−':'+')+Math.abs(v); return parts.map(p=>esc(p[0])+' '+f(p[1])).join(', ')+(fxOn('Благословение')?', Благословение +1к4 (бросается отдельно)':''); }
 function diceRu(t){ return String(t??'').replace(/(\d*)[dD](\d)/g,'$1к$2'); }
 const mod=a=>Math.floor((score(a)-10)/2);
 const sg=n=>(n>=0?'+':'')+n;
@@ -949,7 +951,7 @@ function weaponRows(){
   return W.map((w,wi)=>{ const R=wCalc(w), a=R.a, m=mod(a), p=R.p?prof():0, atk=R.atk;
     const dm=dice(R.dmg);
     const am=ammoOf(w); const br=/^Оружие дыхания/i.test(w.name?.value||'');
-    return '<div class="attack" onclick="this.classList.toggle(\'open\')"><button class="name"><b>'+esc(w.name?.value||'Оружие')+'</b><small>'+(R.p||!wCat(w)?'':'<span style="color:var(--dmg)">⚠ нет владения — без бонуса владения. </span>')+esc((w.notes?.value||'').replace(/\.?\s*Осталось:\s*\d+/,''))+'</small>'+(am!=null?'<span class="ammo" onclick="event.stopPropagation()"><span class="muted">'+(/лук|арбалет|праща|боеприпас/i.test((w.name?.value||'')+(w.notes?.value||''))?'Боеприпасы':'Осталось')+'</span><span class="pm s" onclick="ammoStep(\''+w.id+'\',-1)">−</span><b>'+am+'</b><span class="pm s" onclick="ammoStep(\''+w.id+'\',1)">+</span></span>':'')+'</button><div class="val">'+(br?'<small style="display:block;font-size:9px">Сл</small>'+(8+mod('con')+prof()):sg(atk)+fxAtk())+'</div><div class="val dmg">'+esc(diceRu(dm||'—'))+'<small>'+esc((w.dmgType?.value||'').toLowerCase())+'</small></div><div class="why">'+(R.extra&&R.extra.length?'<div class="muted" style="font-size:12px">'+R.extra.map(esc).join(' · ')+'</div>':'')+(exhP()?'<div class="muted" style="font-size:12px">истощение −'+exhP()+' к атаке</div>':'')+(br?'<b>Сл '+(8+mod('con')+prof())+'</b> = 8 + Телосложение '+sg(mod('con'))+' + бонус владения +'+prof()+' · спасбросок, бонуса атаки нет':'<b>Атака: к20 '+(atk<0?'− ':'+ ')+Math.abs(atk)+'</b><br>Откуда '+sg(atk)+': '+AB_RU[a]+' '+sg(m)+(p?' + бонус владения +'+p:' (нет владения)'))+'<br><b>Урон</b> '+esc(lssCodeRu(w.dmg?.value||''))+' → '+esc(diceRu(dm))+'<br><button class="pen" onclick="event.stopPropagation();editWeapon('+wi+')">✎ Изменить оружие</button>'+(typeof infoHas==='function'&&infoHas(w.name?.value||'')?' <button class="pen" onclick="event.stopPropagation();infoCard(C.d.weaponsList['+wi+'].name.value)">ⓘ Что даёт</button>':'')+'</div></div>'; }).join('')+poleRow(W)+add;
+    return '<div class="attack" onclick="this.classList.toggle(\'open\')"><button class="name"><b>'+esc(w.name?.value||'Оружие')+'</b><small>'+(R.p||!wCat(w)?'':'<span style="color:var(--dmg)">⚠ нет владения — без бонуса владения. </span>')+esc((w.notes?.value||'').replace(/\.?\s*Осталось:\s*\d+/,''))+'</small>'+(am!=null?'<span class="ammo" onclick="event.stopPropagation()"><span class="muted">'+(/лук|арбалет|праща|боеприпас/i.test((w.name?.value||'')+(w.notes?.value||''))?'Боеприпасы':'Осталось')+'</span><span class="pm s" onclick="ammoStep(\''+w.id+'\',-1)">−</span><b>'+am+'</b><span class="pm s" onclick="ammoStep(\''+w.id+'\',1)">+</span></span>':'')+'</button><div class="val">'+(br?'<small style="display:block;font-size:9px">Сл</small>'+(8+mod('con')+prof()):sg(atk)+fxAtk())+'</div><div class="val dmg">'+esc(diceRu(dm||'—'))+'<small>'+esc((w.dmgType?.value||'').toLowerCase())+'</small></div><div class="why">'+(R.extra&&R.extra.length?'<div class="muted" style="font-size:12px">'+R.extra.map(esc).join(' · ')+'</div>':'')+(exhP()?'<div class="muted" style="font-size:12px">истощение −'+exhP()+' к атаке</div>':'')+(br?'<b>Сл '+(8+mod('con')+prof())+'</b> = 8 + Телосложение '+sg(mod('con'))+' + бонус владения +'+prof()+' · спасбросок, бонуса атаки нет':'<b>Атака: к20 '+(atk<0?'− ':'+ ')+Math.abs(atk)+'</b><br>Откуда '+sg(atk)+': '+atkWhy(atk,[[AB_RU[a],m]].concat(p?[['бонус владения',p]]:[]))+(p?'':' (нет владения)'))+'<br><b>Урон</b> '+esc(lssCodeRu(w.dmg?.value||''))+' → '+esc(diceRu(dm))+'<br><button class="pen" onclick="event.stopPropagation();editWeapon('+wi+')">✎ Изменить оружие</button>'+(typeof infoHas==='function'&&infoHas(w.name?.value||'')?' <button class="pen" onclick="event.stopPropagation();infoCard(C.d.weaponsList['+wi+'].name.value)">ⓘ Что даёт</button>':'')+'</div></div>'; }).join('')+poleRow(W)+add;
 }
 /* F1-5: Мастер древкового оружия — удар противоположным концом (бонусное действие после Атаки боевым посохом, копьём или тяжёлым оружием с досягаемостью) */
 function poleRow(W){ if(typeof luHasFeat!=='function'||!luHasFeat('Мастер древкового оружия')) return ''; const w=W.find(x=>{ const c=wCat(x); return c&&(['Боевой посох','Копьё'].includes(c[0])||/тяжёл/i.test(c[3])&&/досягаем/i.test(c[3])); }); if(!w) return '';
@@ -976,7 +978,7 @@ function spellRow(s,opts={}){
   const pin=opts.pin?'<span class="pin'+(opts.pinned?' on':'')+'" data-pin="'+s.id+'" title="Закрепить вне лимита">📌</span>':'';
   const prep=opts.prep!=null?'<span class="prep'+(opts.prep?' on':'')+'" data-prep="'+s.id+'" title="Подготовлено"></span>':'';
   const sub=opts.sub||[s.r,s.t,s.d].filter(Boolean).join(' · ');
-  const why=(s.kind==='atk'?'<b>Атака: к20 '+(at<0?'− ':'+ ')+Math.abs(at)+'</b><br>Откуда '+sg(at)+': '+AB_RU[ab]+' '+sg(mod(ab))+' + бонус владения +'+prof()+(focusB('atk')&&C.ui.spellOv?.atk==null?' + '+esc(focusB('why'))+' +'+focusB('atk'):'')+'<br>':'')+(s.kind==='save'?'<b>Сл '+dc+'</b> = 8 + '+AB_RU[ab]+' '+sg(mod(ab))+' + бонус владения +'+prof()+(focusB('dc')&&C.ui.spellOv?.dc==null?' + фокусировка +'+focusB('dc'):'')+' · спасбросок '+AB_RU[s.save]+'<br>':'')+'<span class="muted">'+[s.l===0?'Заговор':s.l?s.l+' круг':'',s.sch,s.t,s.r,s.d,s.comp?'Компоненты: '+s.comp:''].filter(Boolean).map(esc).join(' · ')+'</span><br>'+(s.html?'<div class="desc">'+s.html+'</div>':esc(s.txt||''))+(s.up&&!/^0\s*[dк]/i.test(String(s.up))?'<br>+'+esc(s.up)+' за каждый круг ячейки выше '+s.l+'-го':'')+(s.rit?'<br><b>Ритуал</b>':'')+(s.en?'<br><span class="muted">'+esc(s.en)+(s.src?' · '+esc(s.src):'')+'</span>':'')+(typeof spellCreatureBtn==="function"?spellCreatureBtn(s):"")+(typeof spellFreeBtn==='function'?spellFreeBtn(s):'');
+  const why=(s.kind==='atk'?'<b>Атака: к20 '+(at<0?'− ':'+ ')+Math.abs(at)+'</b><br>Откуда '+sg(at)+': '+atkWhy(at,[[AB_RU[ab],mod(ab)],['бонус владения',prof()]].concat(focusB('atk')&&own?[[focusB('why'),focusB('atk')]]:[]))+'<br>':'')+(s.kind==='save'?'<b>Сл '+dc+'</b> = 8 + '+AB_RU[ab]+' '+sg(mod(ab))+' + бонус владения +'+prof()+(focusB('dc')&&C.ui.spellOv?.dc==null?' + фокусировка +'+focusB('dc'):'')+' · спасбросок '+AB_RU[s.save]+'<br>':'')+'<span class="muted">'+[s.l===0?'Заговор':s.l?s.l+' круг':'',s.sch,s.t,s.r,s.d,s.comp?'Компоненты: '+s.comp:''].filter(Boolean).map(esc).join(' · ')+'</span><br>'+(s.html?'<div class="desc">'+s.html+'</div>':esc(s.txt||''))+(s.up&&!/^0\s*[dк]/i.test(String(s.up))?'<br>+'+esc(s.up)+' за каждый круг ячейки выше '+s.l+'-го':'')+(s.rit?'<br><b>Ритуал</b>':'')+(s.en?'<br><span class="muted">'+esc(s.en)+(s.src?' · '+esc(s.src):'')+'</span>':'')+(typeof spellCreatureBtn==="function"?spellCreatureBtn(s):"")+(typeof spellFreeBtn==='function'?spellFreeBtn(s):'');
   return '<div class="attack'+(s.unknown?' unknown':'')+(opts.pinned?' pinned':'')+'" onclick="this.classList.toggle(\'open\')"><button class="name"><b>'+prep+esc(s.n)+marks+pin+'</b><small>'+esc(sub)+'</small></button><div class="'+cl1+'">'+v1+'</div><div class="'+cl2+'">'+v2+'</div><div class="why">'+why+'</div></div>';
 }
 function spellState(){
@@ -1355,7 +1357,7 @@ function doSearch(q0){ const q=srN(q0); if(q.length<2){ $('qres').innerHTML=''; 
     if(hit(t,syn)){ const tab=el.closest('main').id.replace('tab-',''); push(t,tab,el); } });
   SR_STATS.forEach(([t,syn,fn])=>{ if(hit(t,syn)) res.push({t,tabs:['показатель'],fn,kind:'stat'}); });
   const sheetN=new Set(res.map(r=>srN(r.t)));
-  let ref=[]; if(typeof refSearch==='function'){ try{ ref=refSearch(q0,12)||[]; if(q.length>=3&&/[a-z]/.test(q)){ SR_EN.en.filter(([e])=>e.includes(q)).slice(0,6).forEach(([,ru])=>{ const e=(refSearch(ru,3)||[]).find(x=>srN(x.t)===srN(ru)); if(e&&!ref.includes(e)) ref.unshift(e); }); } }catch(e){} }
+  let ref=[]; if(typeof refSearch==='function'){ try{ ref=(refSearch(q0,30)||[]).filter(e=>ws(e.t)||(e.a||[]).some(ws)); /* круг 19, F27-3: в группе «Справочник» — тоже с начала слова */ if(q.length>=3&&/[a-z]/.test(q)){ const rk=e=>e===q?0:e.startsWith(q)?1:2; const mp=[]; SR_EN.en.filter(([e])=>ws(e)).sort((x,y)=>rk(x[0])-rk(y[0])||x[0].length-y[0].length).slice(0,6).forEach(([,ru])=>{ const e=(refSearch(ru,3)||[]).find(x=>srN(x.t)===srN(ru)); if(e&&!mp.includes(e)) mp.push(e); }); ref=mp.concat(ref.filter(e=>!mp.includes(e))); } /* F27-2: точное английское совпадение — первым */ }catch(e){} }
   const seen=new Set(); ref=ref.filter(e=>{ const k=srN(e.t)+'|'+(e.s||''); if(sheetN.has(srN(e.t))||seen.has(k)) return false; seen.add(k); return true; }).slice(0,15);
   window._res=res; window._resRef=ref;
   const row=(r,i)=>'<button onclick="goRes('+i+')"><b>'+esc(r.t)+'</b><small>'+(r.kind==='stat'?'Показатель листа':r.tabs.map(x=>SRCH_TAB[x]||x).join(' · '))+'</small></button>';
@@ -1456,17 +1458,17 @@ const DOM_READY=new Promise(r=>document.readyState==='loading'?document.addEvent
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>DOM_READY.then(()=>x)).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).catch(()=>{}).then(()=>DOM_READY).then(start);
 </script>
-<script src="levelup.js?v=41"></script>
-<script src="rules.js?v=41"></script>
-<script src="summons.js?v=41"></script>
-<script src="edit.js?v=41"></script>
-<script src="info.js?v=41"></script>
-<script src="create.js?v=41"></script>
-<script src="ref.js?v=41"></script>
-<script src="prof.js?v=41"></script>
-<script src="abil.js?v=41"></script>
-<script src="icons.js?v=41"></script>
-<script src="dsu.js?v=41"></script>
-<script src="catalog.js?v=41"></script>
+<script src="levelup.js?v=42"></script>
+<script src="rules.js?v=42"></script>
+<script src="summons.js?v=42"></script>
+<script src="edit.js?v=42"></script>
+<script src="info.js?v=42"></script>
+<script src="create.js?v=42"></script>
+<script src="ref.js?v=42"></script>
+<script src="prof.js?v=42"></script>
+<script src="abil.js?v=42"></script>
+<script src="icons.js?v=42"></script>
+<script src="dsu.js?v=42"></script>
+<script src="catalog.js?v=42"></script>
 </body>
 </html>

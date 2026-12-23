@@ -460,3 +460,41 @@ const CATX={items:[],gear:[],byName:{},added:{items:0,gear:0},skipped:[],done:fa
   const sb=document.getElementById('sheetBody'); if(sb) new MutationObserver(()=>{ try{ watch(); }catch(e){} }).observe(sb,{childList:true});
   window.catSheetWatch=watch;
 })();
+
+/* ===== Круг 19 (F27-2/F27-3): поиск справочника — точное совпадение первым, совпадение с начала слова, подстрока только если нет совпадений с начала слова ===== */
+(function(){
+  if(typeof refScore!=='function'||typeof refSearch!=='function'||typeof refNorm!=='function') return;
+  const _prev=refScore; /* предыдущая обёртка добавляет синонимы заклинаний (e.a) */
+  const END=/(ого|его|ому|ему|ыми|ими|ыми|ая|яя|ое|ее|ые|ие|ый|ий|ой|ую|юю|ов|ев|ам|ям|ах|ях|ом|ем|ами|ями|а|я|ы|и|у|ю|е|о|ь|s)$/;
+  const stem=w=>{ const m=w.match(END); if(m&&w.length-m[0].length>=3) return w.slice(0,w.length-m[0].length); return w; };
+  let QC={q:null};
+  const prep=q=>{ if(QC.q===q) return QC; const ws=q.split(' ').filter(Boolean); QC={q,ws,st:ws.map(stem)}; return QC; };
+  const words=e=>{ if(e._tw&&e._twa===(e.a||[]).length) return e._tw; const al=(e.a||[]).map(refNorm); const tw=(e.nt||'').split(' ').concat(...al.map(a=>a.split(' '))).filter(Boolean); e._al=al; e._tw=tw; e._twa=(e.a||[]).length; return tw; };
+  const pre=(tw,P)=>P.st.every((s,i)=>tw.some(w=>w.startsWith(s)||w.startsWith(P.ws[i])));
+  refScore=function(e,q,qs){ /* синонимы заклинаний — через старую обёртку */
+    try{ if(e&&e.k==='spell'&&!e._nm){ _prev.call(this,e,q,qs); } }catch(x){}
+    const t=e.nt||''; const tw=words(e); const al=e._al||[]; const P=prep(q);
+    let sc=0;
+    if(t===q) sc=100; else if(al.includes(q)) sc=99;
+    else if(t.startsWith(q)) sc=80; else if(al.some(a=>a.startsWith(q))) sc=78;
+    else if(pre(tw,P)) sc=60+((t.split(' ')[0]||'').startsWith(P.st[0])?5:0);
+    else if(q.length>=4&&(t.includes(q)||al.some(a=>a.includes(q)))) sc=30; /* часть длинного слова — ниже, и только если нет совпадений с начала слова */
+    else if(q.length>=3&&e.sh){ const sw=(e._shw||(e._shw=refNorm(e.sh).split(' '))); if(pre(sw,P)) sc=20; }
+    e._sc=sc; return sc; };
+  /* refSearch заново (логика ref.js), но записи заклинаний и существ строятся один раз и кешируются:
+     объекты одни и те же между вызовами (поиск по листу сравнивает объекты), а вызов ~в 5 раз быстрее */
+  let SPC=null, SPK=null, CRC=null, CRK=null;
+  const spells=()=>{ if(typeof CAT==='undefined'||!CAT) return []; const n=Object.keys(CAT).length; if(SPC&&SPK===CAT&&SPC.n===n) return SPC.L;
+    const L=Object.values(CAT).map(o=>{ const s=fromLss(o); return {t:s.n,nt:refNorm(s.n),a:s.en?[s.en]:[],s:'Заклинание'+(s.l===0?' (заговор)':s.l?' ('+s.l+' круг)':''),sh:s.txt||'',go:()=>{ openSheet('<h3>'+esc(s.n)+' <button class="done" onclick="openRef()">Назад</button></h3>'+spellInfo(s)+'<a class="btn" style="display:block;text-align:center;margin-top:10px" href="https://next.dnd.su/spells/?search='+encodeURIComponent(s.en||s.n)+'" target="_blank" rel="noopener">Подробнее на dnd.su →</a>'); },k:'spell',x:s}; });
+    SPC={n,L}; SPK=CAT; return L; };
+  const creatures=()=>{ const C=(typeof CR!=='undefined'&&CR)||[]; if(CRC&&CRK===C&&CRC.n===C.length) return CRC.L;
+    const L=C.map(c=>({t:c.n,nt:refNorm(c.n),a:c.en?[c.en]:[],s:'Бестиарий',sh:(c.type||'')+(c.cr!=null?' · ПО '+CRS(c.cr):''),go:()=>{ crShow(c.id); refSearchBackBtn(); },k:'creature',x:c}));
+    CRC={n:C.length,L}; CRK=C; return L; };
+  refSearch=function(q0,lim){ if(!REF_IDX) refIdxBuild(); const q=refNorm(q0); if(q.length<2) return []; const qs=q.split(' ').map(refStem); const out=[];
+    REF_IDX.forEach(e=>{ const sc=refScore(e,q,qs); if(sc) out.push([sc,e]); });
+    creatures().forEach(e=>{ const sc=refScore(e,q,qs); if(sc) out.push([sc-1,e]); });
+    if(q.length>=3) spells().forEach(e=>{ const sc=refScore(e,q,qs); if(sc) out.push([sc-2,e]); });
+    const strong=out.some(x=>x[0]>=58); const R=strong?out.filter(x=>x[1]._sc!==30):out; /* подстрока — только если нет совпадений с начала слова */
+    R.sort((a,b)=>b[0]-a[0]||a[1].t.length-b[1].t.length); return R.slice(0,lim||50).map(x=>x[1]); };
+  window.catRefScore=refScore;
+})();
