@@ -498,3 +498,11 @@ const CATX={items:[],gear:[],byName:{},added:{items:0,gear:0},skipped:[],done:fa
     R.sort((a,b)=>b[0]-a[0]||a[1].t.length-b[1].t.length); return R.slice(0,lim||50).map(x=>x[1]); };
   window.catRefScore=refScore;
 })();
+
+/* ===== Круг 20 (F30-10): «Кинжал +1», «Длинный меч +2»… — те же свойства, что у базового оружия.
+   wCat ищет по имени через WEAPON_ALIAS: добавляем «<оружие> +N» → «<оружие>» (N = 1–3), в т. ч. для старых имён. ===== */
+(function(){ try{ if(typeof WEAPONS==='undefined'||typeof WEAPON_ALIAS==='undefined') return;
+  const add=(k,v)=>{ for(const N of [1,2,3]) for(const sp of [' +',' + ','+']){ const kk=k+sp+N; if(!(kk in WEAPON_ALIAS)) WEAPON_ALIAS[kk]=v; } };
+  WEAPONS.forEach(x=>{ if(x&&x[0]&&x[0]!=='Безоружный удар') add(x[0],x[0]); });
+  Object.keys(WEAPON_ALIAS).filter(k=>!/\+\d$/.test(k)).forEach(k=>add(k,WEAPON_ALIAS[k]));
+}catch(e){ console.warn('catalog k20',e); } })();
