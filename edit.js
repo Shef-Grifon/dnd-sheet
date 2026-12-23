@@ -314,7 +314,7 @@ const FV_CACHE=new Map();
 function fvDice(f){ return String(f).replace(/&lt;|&gt;|<|>/g,'').replace(/cs=?\d*/g,'').replace(/#.*$/,'').replace(/\b(\d*)d(\d+)/g,(m,a,b)=>(a||'')+'к'+b).replace(/\*/g,'×').replace(/@item\.level/g,'круг ячейки').trim(); }
 function fvArgs(s){ const o={}; String(s).replace(/(\w+)=(\S+)/g,(m,k,v)=>{ o[k]=v; }); return o; }
 function fvClean(h){ h=String(h||''); if(!/Reference\[|\[\[|@UUID\[|@Compendium\[|@item\.|@attributes\./.test(h)) return h; if(FV_CACHE.has(h)) return FV_CACHE.get(h); const src=h;
-  const term=(key,label)=>{ const k=String(key||'').split(/\s+/)[0].toLowerCase(); const t=REF_TERM[k]||label.replace(/<[^>]+>/g,'').trim(); return '<span class="cref" data-t="'+esc(t)+'" onclick="event.stopPropagation();termPop(this)">'+label.replace(/<[^>]+>/g,'')+'</span>'; };
+  const term=(key,label)=>{ const k=String(key||'').split(/\s+/)[0].toLowerCase(); const t=REF_TERM[k]||label.replace(/<[^>]+>/g,'').trim(); return '<span class="cref" data-t="'+esc(t)+'" onclick="event.stopPropagation();termPop(this)">'+label.replace(/<[^>]+>/g,'').replace(/^(?:[Нн]очно|Тёмно)(е|го|му|м) зрени/,(m0,e)=>'тёмно'+e+' зрени')+'</span>'; }; /* LSS «Ночное зрение» → термин «тёмное зрение» */
   h=h.replace(/&(?:amp;)?Reference\[([^\]]*)\]\{([\s\S]*?)\}/g,(m,k,l)=>term(k,l));
   h=h.replace(/&(?:amp;)?Reference\[([^\]]*)\]/g,(m,k)=>{ const t=REF_TERM[k.split(/\s+/)[0].toLowerCase()]||k; return term(k,t); });
   h=h.replace(/@(?:UUID|Compendium)\[[^\]]*\]\{([\s\S]*?)\}/g,(m,l)=>'<i>'+l.replace(/<[^>]+>/g,'')+'</i>').replace(/@(?:UUID|Compendium)\[([^\]]*)\]/g,(m,k)=>'<i>'+esc(k.split('.').pop())+'</i>');

@@ -341,7 +341,7 @@ const CATX={items:[],gear:[],byName:{},added:{items:0,gear:0},skipped:[],done:fa
   const extra=(n,en)=>{ const k=enOf(en||n); if(NAMED[k]) return NAMED[k]; const r=String(n||'').replace(/\s*\[.*$/,'').toLowerCase().trim(); return RUS[r]||null; };
   window.CAT_NAMED=NAMED;
   /* общий поиск справочника */
-  if(typeof refScore==='function'){ const _rs=refScore; refScore=function(e,q,qs){ try{ if(e&&e.k==='spell'&&!e._nm){ e._nm=1; const x=extra(e.t,e.x&&e.x.en); if(x){ e.a=(e.a||[]).concat(x); } } }catch(er){} return _rs.apply(this,arguments); }; }
+  if(typeof refScore==='function'){ const _rs=refScore; refScore=function(e,q,qs){ try{ if(e&&e.k==='spell'&&!e._nm){ e._nm=1; const x=extra(e.t,e.x&&e.x.en); if(x){ e.a=(e.a||[]).concat(x); } if(e.x&&Array.isArray(e.x.a)) e.a=(e.a||[]).concat(e.x.a.filter(z=>!(e.a||[]).includes(z))); } }catch(er){} return _rs.apply(this,arguments); }; }
   /* списки справочника (фильтр по названию) */
   if(typeof refView==='function'){ const _rv=refView; refView=function(cfg){ try{ if(cfg&&Array.isArray(cfg.items)) cfg.items.forEach(it=>{ if(it&&!it._nm){ const x=extra(it.n,it.en); if(x){ it._nm=1; it.en=(it.en||'')+' '+x.join(' '); } } }); }catch(er){} return _rv.apply(this,arguments); }; }
 })();
