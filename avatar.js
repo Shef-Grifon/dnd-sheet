@@ -34,7 +34,7 @@ const CLS={
 };
 const SPEC_RX=[['aasimar',/аасимар|aasimar/i],['dragonborn',/драконорожд|dragonborn/i],['dwarf',/дварф|дворф|dwarf/i],['elf',/эльф|дроу|elf|drow/i],['gnome',/гном|gnome/i],['goliath',/голиаф|goliath/i],['halfling',/полурослик|halfling/i],['orc',/орк|\borc/i],['tiefling',/тифлинг|tiefling/i],['human',/человек|human/i]];
 function avaSpec(c){ const r=c?.d?.info?.race||{}; const s=(r.id||'')+' '+(r.value||''); for(const [k,rx] of SPEC_RX) if(rx.test(s)) return k; return 'human'; }
-function avaCls(c){ const k=c?.d?.info?.charClass?.id||''; if(AVA_COL[k]) return k; const v=c?.d?.info?.charClass?.value||''; const M={'волшеб':'wizard','паладин':'paladin','варвар':'barbarian','плут':'rogue','следопыт':'ranger','жрец':'cleric','колдун':'warlock','воин':'fighter','бард':'bard','друид':'druid','монах':'monk','чародей':'sorcerer'}; for(const t in M) if(v.toLowerCase().includes(t)) return M[t]; return ''; }
+function avaCls(c){ const k=c?.d?.info?.charClass?.id||''; if(AVA_COL[k]) return k; const v=c?.d?.info?.charClass?.value||''; const M={'волшеб':'wizard','паладин':'paladin','варвар':'barbarian','плут':'rogue','следопыт':'ranger','жрец':'cleric','колдун':'warlock','воин':'fighter','бард':'bard','друид':'druid','монах':'monk','чародей':'sorcerer'}; const lv=v.toLowerCase(); let best='', at=1e9; for(const t in M){ const i=lv.indexOf(t); if(i>=0&&i<at){ at=i; best=M[t]; } } return best; } /* мультикласс текстом — первый класс */
 let AVA_N=0;
 window.avaSvg=function(sp,cl){ const c=AVA_COL[cl]||'#9aa0ad', id='av'+(++AVA_N);
   const art=BODY+(HEAD[sp]||HEAD.human)+(CLS[cl]||'');

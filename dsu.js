@@ -132,15 +132,25 @@ function dsuKindByName(t,lab){ try{ const nm=String(typeof luNameShow==='functio
 
 /* круг 17, F25-7: жест/кнопка «назад» (iOS, Android, браузер) закрывает поиск и любую шторку.
    Одна запись истории на открытую шторку (замена содержимого её не добавляет); закрытие кнопкой убирает запись; панель dnd.su — своя запись поверх. */
+/* круг 21, F28-6: история шторки. Запись {sheet:N} на каждый уровень (N = глубина стека + 1). sheetHist() приводит историю к нужной глубине:
+   не хватает — pushState; лишние (закрытие «Готово», «Назад» кнопкой, возврат к уже открытому экрану) — history.go(-k) ровно на нужную запись.
+   Пока переход идёт (pending), новые pushState откладываются до popstate — быстрые open/close не уводят со страницы. */
+const SHH={pending:null,t:0,late:[]};
+function sheetHistCur(){ return +(history.state&&history.state.sheet||0); }
+function sheetHistWant(){ return $('sheet')?.classList.contains('show')?(window.SHEET_STACK?SHEET_STACK.length:0)+1:0; }
+function sheetHist(){ try{ if(SHH.pending!=null||history.state?.dsuPane) return; const cur=sheetHistCur(), want=sheetHistWant();
+  if(want>cur){ for(let k=cur+1;k<=want;k++){ history.pushState({sheet:k},''); if(sheetHistCur()!==k) break; /* браузер ограничил частоту — не долбим */ } }
+  else if(want<cur){ SHH.pending=want; clearTimeout(SHH.t); SHH.t=setTimeout(()=>{ if(SHH.pending!=null){ const p=SHH.pending; SHH.late.push([p,Date.now()]); SHH.pending=null; try{ if(sheetHistCur()!==p) history.replaceState(p?{sheet:p}:null,''); }catch(e){} sheetHist(); } },1500); /* переход не случился (за пределами истории / ограничение браузера) — выравниваем текущую запись */ history.go(want-cur); } }catch(e){} }
 (function(){ try{ history.scrollRestoration='manual'; }catch(e){} /* иначе «назад» по записи шторки возвращает старую прокрутку листа */
-  /* Запись истории на шторку ставится один раз и переиспользуется; закрытие кнопкой НЕ вызывает history.back()
-     (иначе при быстрых открытиях/закрытиях два шага назад уводили со страницы приложения). Жест «назад» закрывает шторку. */
-  const shown=()=>$('sheet')?.classList.contains('show'); const st=()=>history.state||{};
-  const _o=openSheet; openSheet=function(){ const was=shown(); const r=_o.apply(this,arguments); try{ if(!was&&!st().sheet&&!st().dsuPane) history.pushState({sheet:1},''); }catch(e){} return r; };
-  /* круг 20: у каждого уровня вложенности своя запись {sheet:N}; popstate приводит глубину шторки к N (лёгкий обработчик, без pushState) */
-  window.addEventListener('popstate',()=>{
-    if(st().dsuPane||!shown()||Date.now()-(window._dsuClosedAt||0)<300) return; const N=+(st().sheet||0); if(!N){ closeSheet(); return; } if(SHEET_STACK.length+1<=N){ if(SHEET_STACK.length) sheetBackRaw(); else closeSheet(); return; } /* устаревшая запись: «назад» всё равно делает один шаг */
-    while(window.SHEET_STACK&&SHEET_STACK.length+1>N&&SHEET_STACK.length) sheetBackRaw(); });
+  try{ if(history.state&&(history.state.sheet||history.state.dsuPane)) history.replaceState(null,''); }catch(e){} /* после перезагрузки — текущая запись становится базовой */
+  const shown=()=>$('sheet')?.classList.contains('show');
+  window.addEventListener('popstate',()=>{ const S=history.state||{}; if(S.dsuPane) return;
+    if(SHH.pending!=null){ const p=SHH.pending; SHH.pending=null; clearTimeout(SHH.t); if(sheetHistCur()===p){ sheetHist(); return; } }
+    SHH.late=SHH.late.filter(x=>Date.now()-x[1]<10000); { const i=SHH.late.findIndex(x=>x[0]===sheetHistCur()); if(i>=0){ SHH.late.splice(i,1); sheetHist(); return; } } /* запоздавший наш переход — не жест пользователя */
+    if(sheetHistCur()>=sheetHistWant()){ sheetHist(); return; } /* «вперёд» или устаревшая запись — интерфейс не трогаем */
+    if(Date.now()-(window._dsuClosedAt||0)<300){ sheetHist(); return; } /* закрылась панель dnd.su — шторка под ней остаётся */
+    const N=sheetHistCur(); if(!shown()){ sheetHist(); return; }
+    if(!N){ closeSheet(); return; } while(SHEET_STACK.length&&SHEET_STACK.length+1>N) sheetBackRaw(); sheetHist(); });
 })();
 /* круг 17: вложенные окна — в шапке «Назад» (на предыдущий экран с его прокруткой и введёнными значениями) и «Готово» (закрыть всё);
    у окон верхнего уровня — только «Готово». Название слева, за значком; кнопки справа и не сжимаются. Жест «назад» iOS = «Назад». */
@@ -154,15 +164,20 @@ function sheetHead(){ const b=$('sheetBody'), h=b&&b.querySelector('h3'); if(!h)
   const bx=h.querySelector('.shd-btns')||document.createElement('span'); bx.className='shd-btns'; [h.querySelector('.shd-back'),h.querySelector('.shd-ok')].filter(Boolean).forEach(x=>bx.appendChild(x)); h.querySelectorAll(':scope>button').forEach(x=>bx.insertBefore(x,bx.firstChild)); h.appendChild(bx);
   if(![...h.childNodes].some(n=>n!==bx&&(n.nodeType===1?n.tagName==='SPAN'&&n.classList.contains('shd-t'):false))){ const t=document.createElement('span'); t.className='shd-t'; [...h.childNodes].filter(n=>n!==bx).forEach(n=>t.appendChild(n)); h.insertBefore(t,bx); } }
 /* круг 20: «Назад» кнопкой — если у уровня есть своя запись истории, уходим по ней (popstate сделает шаг), иначе шаг сразу */
-function sheetBack(){ const p=SHEET_STACK[SHEET_STACK.length-1]; if(!p){ closeSheet(); return; } if(p.h&&+(history.state?.sheet||0)===SHEET_STACK.length+1){ history.back(); return; } sheetBackRaw(); }
+function sheetBack(){ if(!SHEET_STACK.length){ closeSheet(); return; } sheetBackRaw(); sheetHist(); }
 function sheetBackRaw(){ const p=SHEET_STACK.pop(); if(!p){ closeSheet(); return; } const b=$('sheetBody'); b.innerHTML=p.html; const els=[...b.querySelectorAll('input,select,textarea')]; els.forEach((x,i)=>{ if(p.vals[i]===undefined) return; if(x.type==='checkbox'||x.type==='radio') x.checked=p.vals[i]; else x.value=p.vals[i]; }); sheetHead(); $('sheet').scrollTop=p.top; }
 (function(){ const _o=openSheet; openSheet=function(html){ const sh=$('sheet'), was=sh?.classList.contains('show'); let snap=null; if(was){ try{ snap=sheetSnap(); }catch(e){} } const r=_o.apply(this,arguments); try{ const nt=sheetTitle();
-      const tk=t=>String(t||'').replace(/[^\p{L}\p{N}]+/gu,' ').trim(); if(snap){ const i=SHEET_STACK.findIndex(x=>tk(x.t)===tk(nt)); if(i>=0||tk(nt)===tk(snap.t)){ /* круг 20: переход к уже открытому экрану (напр. «Назад» раздела = openRef()) — шаг назад, а не новый уровень */ if(i>=0){ SHEET_STACK.length=i; try{ if(history.state?.sheet) history.replaceState({sheet:i+1},''); }catch(e){} } } /* без history.go: лишние записи позади станут «устаревшими» — «назад» по ним просто шагнёт/закроет */
-        else if(nt){ SHEET_STACK.push(snap); try{ history.pushState({sheet:SHEET_STACK.length+1},''); snap.h=1; }catch(e){} } }
-      else { SHEET_STACK.length=0; try{ if(+(history.state?.sheet||0)>1) history.replaceState({sheet:1},''); }catch(e){} }
-      sheetHead(); }catch(e){} return r; };
-  const _c=closeSheet; closeSheet=function(){ SHEET_STACK.length=0; return _c.apply(this,arguments); };
+      const tk=t=>String(t||'').replace(/[^\p{L}\p{N}]+/gu,' ').trim(); if(snap){ const i=SHEET_STACK.findIndex(x=>tk(x.t)===tk(nt)); if(i>=0||tk(nt)===tk(snap.t)){ /* круг 20: переход к уже открытому экрану (напр. «Назад» раздела = openRef()) — шаг назад, а не новый уровень */ if(i>=0) SHEET_STACK.length=i; } /* без history.go: лишние записи позади станут «устаревшими» — «назад» по ним просто шагнёт/закроет */
+        else if(nt) SHEET_STACK.push(snap); }
+      else { SHEET_STACK.length=0; if(sh) sh.scrollTop=0; } /* F28-9: окно верхнего уровня — с начала */
+      sheetHead(); }catch(e){} sheetHist(); return r; };
+  const _c=closeSheet; closeSheet=function(){ SHEET_STACK.length=0; const r=_c.apply(this,arguments); sheetHist(); return r; };
   const st=document.createElement('style'); st.textContent='.sheet h3.shd{display:flex;align-items:center;justify-content:flex-start;gap:8px}.sheet h3.shd>.shd-t{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px;overflow-wrap:anywhere;text-align:left}.sheet h3.shd>.shd-btns{flex:none;display:inline-flex;gap:6px;margin-left:auto;align-items:center}.sheet h3.shd .shd-btns>*{flex:none;white-space:nowrap}'; document.head.appendChild(st); })();
 
 /* круг 20: «Назад» в шапке вложенного окна всегда шаг по стеку — даже если разметка окна задала свой onclick (openRef() и т. п. открывал прошлый раздел и давал цикл) */
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('#sheet h3 .shd-back'); if(!b||!window.SHEET_STACK||!SHEET_STACK.length) return; e.preventDefault(); e.stopPropagation(); sheetBack(); },true);
+/* круг 21: числовые поля в шторках — «Далее» на клавиатуре переводит в следующее поле, не закрывая её */
+document.addEventListener('keydown',e=>{ const el=e.target; if(e.key!=='Enter'||!el||el.tagName!=='INPUT'||!el.closest('#sheet')||!/number|tel/.test(el.type)&&el.inputMode!=='numeric') return;
+  const L=[...$('sheetBody').querySelectorAll('input[type=number],input[inputmode=numeric]')].filter(x=>!x.disabled&&x.offsetParent); const i=L.indexOf(el); if(i>=0&&i<L.length-1){ e.preventDefault(); L[i+1].focus({preventScroll:true}); } },true);
+(function(){ const _o=openSheet; openSheet=function(){ const r=_o.apply(this,arguments); try{ const L=[...$('sheetBody').querySelectorAll('input[type=number]')]; L.forEach((x,i)=>{ if(!x.hasAttribute('enterkeyhint')) x.setAttribute('enterkeyhint',i<L.length-1?'next':'done'); }); }catch(e){} return r; }; })();
+

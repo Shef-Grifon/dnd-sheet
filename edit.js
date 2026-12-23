@@ -410,7 +410,7 @@ function cndFromLss(c){ const arr=c.d&&c.d.conditions; if(!Array.isArray(arr)||!
 (function(){ const _imp=importLss; importLss=function(obj){ const c=_imp.apply(this,arguments); try{ if(c&&c.d){ cndFromLss(c); if(c.appUi&&c.ui.fx) c.appUi.fx=c.ui.fx; } }catch(e){} return c; }; })();
 (function(){ const _ld=lssData; lssData=function(){ const d=_ld.apply(this,arguments); try{ const u=C.ui||{}, orig=C.d||{};
     if(!('exhaustion' in orig)&&!u.exh) delete d.exhaustion;
-    const on=new Set((u.fx||[]).filter(f=>f[2]==='cond'||CONDS.some(y=>y[0]===f[0])).map(f=>f[0]));
+    const on=new Set((u.fx||[]).filter(f=>f[2]==='cond'||CONDS.some(y=>y[0]===f[0])).map(f=>f[0]).concat((u.fx||[]).flatMap(f=>(typeof FX_ALIAS!=='undefined'&&FX_ALIAS[f[0]]||[]).filter(n=>CONDS.some(y=>y[0]===n))))); /* круг 21, F28-4: Невидимость/Зелье невидимости → invisible */
     const src=Array.isArray(orig.conditions)?orig.conditions:null; const out=[];
     (src||[]).forEach(k=>{ const n=CND_LSS[k]; if(!n||on.has(n)) out.push(k); });
     Object.keys(CND_LSS).forEach(k=>{ if(on.has(CND_LSS[k])&&!out.includes(k)) out.push(k); });
