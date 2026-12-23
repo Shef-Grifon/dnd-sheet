@@ -526,3 +526,18 @@ const CATX={items:[],gear:[],byName:{},added:{items:0,gear:0},skipped:[],done:fa
   const fix=()=>{ let n=0; Object.values(CAT).forEach(o=>{ const m=String(o&&o.name||'').match(/\[(.*)\]\s*$/); const f=m&&P[m[1]]; if(f&&!o._k26){ o.system=o.system||{}; f(o.system); o._k26=1; n++; } }); return n; };
   const t0=Date.now(); (function w(){ if(Object.keys(CAT).length){ const n=fix(); window._K26n=n; if(n&&typeof C!=='undefined'&&C&&typeof render==='function') try{ render(); }catch(e){} return; } if(Date.now()-t0<15000) setTimeout(w,150); })();
 }catch(e){ console.warn('catalog k26',e); } })();
+/* ===== Круг 28 (ПВ2-8): заклинания с несколькими дротиками и лучами — плитка показывает число снарядов ===== */
+(function(){ try{
+  const G=(0,eval), has=n=>{ try{ return G('typeof '+n+'!=="undefined"'); }catch(e){ return false; } };
+  const lv=()=>{ try{ return G('lvl')(); }catch(e){ return 1; } };
+  if(has('SPELL_TILE')){ const T=G('SPELL_TILE'); if(!T['Magic Missile']) T['Magic Missile']=['3 × (1к4 + 1)','силовое поле, попадают всегда; +1 дротик за круг выше 1-го',0]; }
+  if(has('DT_FIX')){ const D=G('DT_FIX');
+    if(!Object.getOwnPropertyDescriptor(D,'Eldritch Blast')) Object.defineProperty(D,'Eldritch Blast',{enumerable:true,configurable:true,get(){ const L=lv(), n=L>=17?4:L>=11?3:L>=5?2:1; return 'силовое поле · '+(n===1?'1 луч':n+' луча')+', каждый — отдельная атака'; }});
+    if(!D['Scorching Ray']) D['Scorching Ray']='огонь · 3 луча, каждый — отдельная атака; +1 луч за круг выше 2-го';
+  }
+  /* «Потусторонний разряд» растёт числом лучей, а не костями: плитка не должна писать «2к10» на 5 уровне */
+  const fix=()=>{ let n=0; Object.values(G('CAT')).forEach(o=>{ const m=String(o&&o.name||'').match(/\[(.*)\]\s*$/); if(!m) return; const y=o.system||{};
+      if(m[1]==='Eldritch Blast'&&y.scaling&&y.scaling.mode==='cantrip'){ y.scaling={mode:'',formula:''}; n++; }
+      if(m[1]==='Scorching Ray'&&y.scaling&&y.scaling.mode==='level'&&!y.scaling.formula){ y.scaling={mode:'',formula:''}; n++; } }); return n; };
+  const t0=Date.now(); (function w(){ let ok=false; try{ ok=Object.keys(G('CAT')).length>0; }catch(e){} if(ok){ window._K28n=fix(); return; } if(Date.now()-t0<15000) setTimeout(w,150); })();
+}catch(e){ console.warn('catalog k28',e); } })();

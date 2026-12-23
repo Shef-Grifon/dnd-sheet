@@ -10,8 +10,6 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Лист персонажа D&D</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&family=PT+Mono&family=PT+Serif:wght@700&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#20222C; --panel:#272E43; --panel2:#283351; --line:#606B85;
@@ -43,13 +41,13 @@ body[data-theme="graphite"]{
 body[data-theme="midnight"] .card, body[data-theme="graphite"] .card,
 body[data-theme="midnight"] .tile, body[data-theme="graphite"] .tile{border-color:transparent}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--text);font-family:"Open Sans",system-ui,sans-serif;font-size:14px}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;font-size:14px}
 body{max-width:520px;margin:0 auto;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 html{min-height:100%;min-height:100dvh}body{min-height:100vh;min-height:100dvh;box-sizing:border-box}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0;text-align:inherit}
 input,textarea,select{font:inherit;font-size:16px!important;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:8px}
 textarea{width:100%;min-height:90px;resize:vertical;line-height:1.45}
-.mono{font-family:"PT Mono",monospace}
+.mono{font-family:ui-monospace,"SF Mono",Consolas,monospace}
 .up{text-transform:uppercase;letter-spacing:.02em}
 .muted{color:var(--muted)}
 .hidden{display:none!important}
@@ -62,7 +60,7 @@ header{position:sticky;top:0;z-index:10;background:var(--panel);box-shadow:0 2px
 .done.alt{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
 .top{display:flex;align-items:center;gap:10px}
 .avatar.big{width:120px;height:120px;font-size:40px;border-radius:14px}
-.avatar{overflow:hidden;background-size:cover;background-position:center;width:40px;height:40px;border:1px solid var(--line);border-radius:var(--r);background-color:var(--panel2);display:grid;place-items:center;font-family:"PT Serif",serif;font-weight:700;color:var(--accent);flex:none}
+.avatar{overflow:hidden;background-size:cover;background-position:center;width:40px;height:40px;border:1px solid var(--line);border-radius:var(--r);background-color:var(--panel2);display:grid;place-items:center;font-family:Georgia,"Times New Roman",serif;font-weight:700;color:var(--accent);flex:none}
 .who{flex:1;min-width:0}
 .who b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who span{font-size:12px;color:var(--muted)}
@@ -81,7 +79,7 @@ header{position:sticky;top:0;z-index:10;background:var(--panel);box-shadow:0 2px
 .stat b{font-size:18px}
 .stat small{font-size:8px;font-weight:700;color:var(--muted)}
 .hpbox{border:2px solid var(--hp);border-radius:var(--r);color:var(--hp);display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--bg)}
-.hpbox b{font-family:"PT Mono",monospace;font-size:20px;font-weight:400}
+.hpbox b{font-family:ui-monospace,"SF Mono",Consolas,monospace;font-size:20px;font-weight:400}
 .hpbox small{font-size:8px;font-weight:700}
 .hpbox .temp{color:var(--temp);font-size:10px}
 .hpbox.zero{border-color:var(--dmg);color:var(--dmg)}
@@ -140,7 +138,7 @@ h2 .act{order:3;font-weight:600;color:var(--accent);text-transform:none;font-siz
 
 /* ячейки */
 .slots{display:flex;align-items:center;gap:8px;padding:8px 10px;margin-bottom:6px;flex-wrap:wrap}
-.slots .lv{font-family:"PT Serif",serif;font-weight:700;font-size:18px;width:46px;font-size:12px;color:var(--muted)}
+.slots .lv{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:18px;width:46px;font-size:12px;color:var(--muted)}
 .slots .lv b{font-size:18px;color:var(--text)}
 .slots{gap:12px}
 .slots .dotrow{display:flex;gap:14px;flex-wrap:wrap}
@@ -208,7 +206,7 @@ h2 .act{order:3;font-weight:600;color:var(--accent);text-transform:none;font-siz
 .pkbody b{font-size:13px}.pkbody small{display:block;color:var(--muted);font-size:12px}
 .pkdesc{margin-top:8px;font-size:12.5px;line-height:1.5;color:var(--dim)}
 .pkdesc>div{margin-bottom:4px}.pkdesc .desc p{margin:4px 0}
-.sb p{margin:6px 0}.sbh{font-family:'PT Serif',serif;font-weight:700;border-bottom:2px solid var(--accent);margin:10px 0 4px}.sbab{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:8px 0;text-align:center}.sbab span{border:1px solid var(--line);border-radius:8px;padding:3px 0}.sbab small{display:block;font-size:10px;color:var(--muted)}.sbab em{display:block;font-style:normal;font-size:11px;color:var(--muted)}.wildb{border-left:4px solid var(--accent)}
+.sb p{margin:6px 0}.sbh{font-family:Georgia,"Times New Roman",serif;font-weight:700;border-bottom:2px solid var(--accent);margin:10px 0 4px}.sbab{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:8px 0;text-align:center}.sbab span{border:1px solid var(--line);border-radius:8px;padding:3px 0}.sbab small{display:block;font-size:10px;color:var(--muted)}.sbab em{display:block;font-style:normal;font-size:11px;color:var(--muted)}.wildb{border-left:4px solid var(--accent)}
 .xhint{margin-top:8px;font-size:14px;min-height:20px}.card .pkbox.att{width:40px;flex:none;display:grid;place-items:center;border:0;background:none}.pkbox.att.on span{background:var(--accent);border-color:var(--accent)}
 .lusteps{display:flex;gap:4px;margin:0 0 12px}.lusteps span{flex:1;height:4px;border-radius:2px;background:var(--line)}.lusteps .ok{background:var(--accent);opacity:.5}.lusteps .on{background:var(--accent)}.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.seg3 button{border:1px solid var(--line);border-radius:var(--r);padding:9px 4px;font-size:13px;background:var(--bg)}.seg3 button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}.pick button.on{background:var(--accent-soft)}.lul{margin:6px 0 0;padding-left:18px}.lul li{margin:3px 0}
 details.rule{border-bottom:1px solid color-mix(in srgb,var(--line) 50%,transparent);padding:9px 4px}details.rule summary{font-weight:700;cursor:pointer}details.rule div{margin-top:6px;font-size:14px}
@@ -234,7 +232,7 @@ details.rule{border-bottom:1px solid color-mix(in srgb,var(--line) 50%,transpare
 .topr .shield{grid-row:1/3;grid-column:1}.topr .shield svg{width:54px;height:62px;margin:0}.topr .shield b{font-size:22px;top:14px}.topr .shield small{bottom:4px!important}
 .topr .stat{flex-direction:row;gap:4px;padding:0 4px;border-radius:8px}.topr .stat b{font-size:14px}.topr .stat small{font-size:8px}
 .topr .hpbox{grid-column:2/4;flex-direction:row;gap:8px;justify-content:center;padding:0 6px;white-space:nowrap}
-.topr .hpbox b{font-size:19px;letter-spacing:-.02em}.topr .hpbox small{font-size:9px}.topr .hpbox .temp{font-size:14px;font-weight:700;font-family:"PT Mono",monospace}.topr .hpbox .temp:not(:empty)::after{content:' врем';font-size:9px;font-family:"Open Sans";font-weight:700}
+.topr .hpbox b{font-size:19px;letter-spacing:-.02em}.topr .hpbox small{font-size:9px}.topr .hpbox .temp{font-size:14px;font-weight:700;font-family:ui-monospace,"SF Mono",Consolas,monospace}.topr .hpbox .temp:not(:empty)::after{content:' врем';font-size:9px;font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;font-weight:700}
 .topr .hpbox:has(.temp:not(:empty)) small{display:none}.topr .stat{gap:3px;padding:0 2px}.topr .stat small{font-size:7.5px;letter-spacing:-.02em}
 .top{gap:6px!important}.topr .row1{height:32px}.topr{gap:4px!important}
 .topr .stats{grid-template-columns:52px 1fr 1fr;grid-template-rows:29px 1fr;gap:3px;height:66px}
@@ -293,9 +291,9 @@ h2 .act{padding:6px 10px;border:1px solid var(--line);border-radius:8px;backgrou
 .chips{display:flex;gap:6px;margin:10px 0 2px}.chips span{flex:1;text-align:center;padding:8px 0;border:1px solid var(--accent);border-radius:var(--r);font-weight:700;font-size:17px}
 .chips span.used{opacity:.35;text-decoration:line-through}
 .abrow .t small{line-height:1.35}.absel{min-width:70px;font-size:16px}
-.lvsep{display:flex;align-items:center;gap:8px;margin:14px 2px 6px;font-family:"PT Serif",serif;font-weight:700;font-size:15px;color:var(--text)}
+.lvsep{display:flex;align-items:center;gap:8px;margin:14px 2px 6px;font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:15px;color:var(--text)}
 .lvsep::after{content:"";flex:1;height:2px;background:var(--accent);opacity:.55;border-radius:1px}
-.lvsep span{order:2;font-family:"Open Sans";font-size:11px;font-weight:600;color:var(--muted)}
+.lvsep span{order:2;font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;font-size:11px;font-weight:600;color:var(--muted)}
 .lvbtn::after{display:none}.lvbtn span{order:0!important;font-size:14px!important;color:var(--text)!important}.lvbtn span+span{font-size:12px!important;color:var(--muted)!important}
 /* навыки списком */
 .seg{display:grid;grid-template-columns:1fr 1fr;margin-top:12px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
@@ -368,8 +366,8 @@ nav button.on svg{color:var(--accent)}
 html,body{overscroll-behavior-y:none}
 nav{transform:translateZ(0);-webkit-transform:translateZ(0)}
 .sheet h3{margin:0 0 10px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
-.bignum{font-family:"PT Mono",monospace;font-size:38px;text-align:center}
-.num{width:100%;font:700 26px "Open Sans";text-align:center;margin:10px 0}
+.bignum{font-family:ui-monospace,"SF Mono",Consolas,monospace;font-size:38px;text-align:center}
+.num{width:100%;font:700 26px -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;text-align:center;margin:10px 0}
 .quick{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
 .icon-btn.insp{color:var(--muted)}.icon-btn.insp.on{color:var(--accent);border-color:var(--accent)}.icon-btn.insp.on svg{fill:currentColor}
 .dsv{margin-top:12px;padding:10px 12px;border-color:var(--dmg)}.dsr{display:flex;align-items:center;gap:10px;min-height:40px}.dsr span{width:76px;font-size:13px;font-weight:700}
@@ -393,7 +391,7 @@ nav{transform:translateZ(0);-webkit-transform:translateZ(0)}
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:92%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:13px;z-index:50;box-shadow:0 6px 20px rgba(0,0,0,.45);display:none;line-height:1.45}
 .toast b{display:block;margin-bottom:2px}
 .welcome{text-align:center;padding:40px 16px}
-.welcome h1{font-family:"PT Serif",serif;font-size:24px;margin:0 0 8px}
+.welcome h1{font-family:Georgia,"Times New Roman",serif;font-size:24px;margin:0 0 8px}
 .welcome p{color:var(--muted);line-height:1.5}
 .welcome .btn{display:block;width:100%;margin-top:10px;padding:12px}
 .report{font-size:12px;line-height:1.5}
@@ -485,13 +483,13 @@ main .chk{border-color:transparent;background:var(--panel)}
 main .chk b,.count,.coin b{color:var(--hi)}
 main .chk b{font-size:18px}.count{font-size:17px}.coin b{font-size:19px}
 /* заголовки разделов: значок в цветном квадратике, без рамки */
-main h2{background:none;border:0;padding:6px 2px;min-height:46px;margin:14px 0 6px;font:700 16px "PT Serif",serif;text-transform:none;letter-spacing:0;color:var(--hi);gap:10px}
+main h2{background:none;border:0;padding:6px 2px;min-height:46px;margin:14px 0 6px;font:700 16px Georgia,"Times New Roman",serif;text-transform:none;letter-spacing:0;color:var(--hi);gap:10px}
 main h2 .shic{order:0;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--sc) 20%,transparent);color:color-mix(in srgb,var(--sc) 72%,#fff)}
 main h2 .shic svg{width:17px;height:17px}
 main h2 .chev{order:5;margin-left:auto;width:30px;height:30px;border:0;background:none;color:var(--muted)}
 main h2:has(.act) .chev{margin-left:4px}
-main h2 .act{order:4;margin-left:auto;font-family:"Open Sans",sans-serif}
-main h2 .cnt{font:400 12px "Open Sans",sans-serif;color:var(--muted)}
+main h2 .act{order:4;margin-left:auto;font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif,sans-serif}
+main h2 .cnt{font:400 12px -apple-system,system-ui,"Segoe UI",Roboto,sans-serif,sans-serif;color:var(--muted)}
 /* цветная полоса слева у карточек раздела */
 main .sec>.card:not(.fx):not(.dsv),main .sec .blk,main .sec .card.res,main .sec .card.slots{border-left:3px solid var(--sc)}
 main .attack{background:var(--panel);border-radius:calc(var(--r) + 3px);padding:6px;gap:6px;border-left:3px solid var(--sc);grid-template-columns:minmax(0,1fr) 62px 96px}
@@ -511,7 +509,7 @@ main .attack>.val.heal{color:var(--heal)}
 main .attack>.val.sv{font-size:15px}
 /* плитки Сл / атака / характеристика — ниже, по центру, числа крупнее */
 .spellhead .tile,.bigt .tile2{padding:6px 4px;min-height:0;gap:1px}
-.spellhead .tile b,.bigt .tile2 b{font:700 22px "PT Serif",serif;color:var(--hi);line-height:1.1}
+.spellhead .tile b,.bigt .tile2 b{font:700 22px Georgia,"Times New Roman",serif;color:var(--hi);line-height:1.1}
 .spellhead .tile small,.bigt .tile2 small{min-height:0;font-size:9px;line-height:1.15}
 .spellhead .tile:first-child b{font-size:17px;overflow-wrap:anywhere}
 .spellhead .tile em{font-size:10.5px;color:color-mix(in srgb,var(--c-violet) 60%,#fff)}
@@ -546,7 +544,7 @@ nav button.on svg{background:var(--accent-soft);border-radius:8px;padding:3px;bo
 /* «Списком» — классический лист LSS 2024 */
 .sheetlist{grid-template-columns:80px minmax(0,1fr)}
 .abt{background:var(--panel);padding:6px 2px}
-.abt b{font:700 24px "PT Serif",serif;color:var(--hi);line-height:1.15}
+.abt b{font:700 24px Georgia,"Times New Roman",serif;color:var(--hi);line-height:1.15}
 .abt i{width:36px;height:36px;border-radius:50%;padding:0;display:grid;place-items:center;font-size:15px;margin:2px auto 0;border:1.5px solid var(--line)}
 .r13top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
 .lists .lbox{border:1px solid color-mix(in srgb,var(--line) 70%,transparent);padding:2px 10px 6px}
@@ -561,9 +559,9 @@ nav button.on svg{background:var(--accent-soft);border-radius:8px;padding:3px;bo
 main .sec>.ab14w .ab14{position:relative;padding:8px 8px 6px;border-left:3px solid var(--sc);min-width:0}
 .ab14g{margin-left:auto;width:42px;height:42px;display:grid;place-items:center;color:var(--accent);border:1px solid var(--line);border-radius:10px;background:var(--panel2);flex:none}
 .inspav{display:none!important} /* круг 14: вдохновение только на «Навыках» (элемент остаётся для состояния) */
-.ab14h{font:700 13px "PT Serif",serif;text-transform:uppercase;letter-spacing:.03em;color:var(--hi);min-height:20px;line-height:20px}
+.ab14h{font:700 13px Georgia,"Times New Roman",serif;text-transform:uppercase;letter-spacing:.03em;color:var(--hi);min-height:20px;line-height:20px}
 .ab14n{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px}
-.ab14m{width:54px;height:54px;border-radius:50%;border:2px solid var(--accent);display:grid;place-items:center;background:var(--bg)}.ab14m b{font:700 22px "PT Serif",serif;color:var(--hi)}
+.ab14m{width:54px;height:54px;border-radius:50%;border:2px solid var(--accent);display:grid;place-items:center;background:var(--bg)}.ab14m b{font:700 22px Georgia,"Times New Roman",serif;color:var(--hi)}
 .ab14s{width:40px;height:40px;border:1.5px solid var(--line);border-radius:8px;display:grid;place-items:center;background:var(--bg)}.ab14s b{font-size:16px;color:var(--hi)}
 .ab14l{display:flex;justify-content:center;gap:8px;font-size:8.5px;color:var(--muted);margin:2px 0 4px}.ab14l span:first-child{width:54px;text-align:center}.ab14l span:last-child{width:40px;text-align:center}
 /* круг 17: подписи «модификатор/значение» не вылезают при широком шрифте */
@@ -581,7 +579,7 @@ main .sec>.ab14w .ab14{position:relative;padding:8px 8px 6px;border-left:3px sol
 .dsup.hidden{display:none!important}
 .dsup-bar{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;background:var(--panel);border-bottom:2px solid var(--accent);min-width:0}
 @supports (-webkit-touch-callout:none){ .dsup-bar{padding-top:calc(env(safe-area-inset-top) + 38px)} }
-.dsup-bar b{flex:1;min-width:0;font:700 15px "PT Serif",serif;color:var(--hi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dsup-bar b{flex:1;min-width:0;font:700 15px Georgia,"Times New Roman",serif;color:var(--hi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dsup-btn{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:36px;border:1px solid var(--line);border-radius:8px;padding:4px 10px;color:var(--accent);font-size:13px;font-weight:600;text-decoration:none;background:var(--panel2)}
 .dsup-body{flex:1;position:relative;min-height:0}
 .dsup-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
@@ -630,6 +628,9 @@ main .sec>.note{text-align:left;font-size:12px}
 .card.ch .t{min-width:0;flex:1 1 auto;overflow-wrap:anywhere}.card.ch .x,.card.ch .avatar{flex:0 0 auto}
 .sheet h3 .shd-t{min-width:0;overflow-wrap:anywhere}.sheet h3 .shd-btns{flex:0 0 auto}
 .toast{overflow-wrap:anywhere}
+/* Р3, F32-17: системные шрифты — длинные слова в плитках не рвутся */
+.spellhead .tile>b{overflow-wrap:normal;word-break:normal;hyphens:none;font-size:min(17px,4.4vw);white-space:nowrap}
+.attack .name{min-width:0}.attack .name b{hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}.attack .ammo{flex-wrap:wrap;row-gap:2px}
 </style>
 </head>
 <body>
@@ -717,7 +718,7 @@ const SP={
  '8d42':{n:'Магический доспех',en:'Mage Armor',l:1,t:'Действие',r:'касание',d:'8 часов',kind:'util',eff:'КЗ 13 + модификатор Ловкости',txt:'Базовый КЗ цели без брони становится 13 + модификатор Ловкости.'},
  '8d5e':{n:'Масло',en:'Grease',l:1,t:'Действие',r:'60 футов',d:'1 минута',kind:'save',save:'dex',eff:'ничком',txt:'Квадрат 10 футов — труднопроходимая местность; провал спасброска Ловкости — Опрокинут.'},
  '91cc':{n:'Сон',en:'Sleep',l:1,t:'Действие',r:'60 футов',d:'до 1 минуты',c:1,kind:'save',save:'wis',eff:'усыпление',txt:'Провал — Недееспособен, второй провал — Без сознания. Существа без потребности во сне не подвержены.'},
- '92dd':{n:'Хроматический шар',en:'Chromatic Orb',l:1,t:'Действие',r:'90 футов',d:'мгновенно',kind:'atk',dmg:'3d8',dt:'на выбор',up:'1d8',txt:'Гром, кислота, молния, огонь, холод или яд. Дубль на костях — шар перескакивает на другую цель.'},
+ '92dd':{n:'Хроматический шар',en:'Chromatic Orb',l:1,t:'Действие',r:'90 футов',d:'мгновенно',kind:'atk',dmg:'3d8',dt:'на выбор',up:'1d8',txt:'Звук, кислота, электричество, огонь, холод или яд. Дубль на костях — шар перескакивает на другую цель.'},
  '8e1b':{n:'Обнаружение магии',en:'Detect Magic',l:1,t:'Действие',r:'на себя',d:'до 10 минут',c:1,rit:1,kind:'util',eff:'поиск',txt:'Чувствуете магию в 30 футов; действием Магия видите ауру и школу.'},
  '900c':{n:'Призыв фамильяра',en:'Find Familiar',l:1,t:'1 час',r:'10 футов',d:'мгновенно',rit:1,kind:'util',eff:'фамильяр',txt:'Дух в облике животного; телепатия в 100 футов; может передать заклинание «касание».'},
  '9116':{n:'Сигнал тревоги',en:'Alarm',l:1,t:'1 минута',r:'30 футов',d:'8 часов',rit:1,kind:'util',eff:'охрана',txt:'Звуковой или мысленный сигнал, когда кто-то входит в охраняемую область.'},
@@ -885,6 +886,7 @@ function armBon(A,id){ return A.bonusBy?+(A.bonusBy[id]||0):(+A.bonus||0); }
 function ac(){ const a=armorAc(); let v;
   if(a!=null) v=a; else { const raw=C.d.vitality?.ac?.value, sh=!!C.d.vitality?.shield?.value;
     v=(raw===''||raw==null||/\[/.test(String(raw)))?acUnarmored(sh):evalX(String(raw)); // число из LSS — КЗ в доспехе
+    /* Ф-11: число из LSS совпало с доспехом из снаряжения — дальше КЗ следует за Ловкостью */ try{ if(!(raw===''||raw==null||/\[/.test(String(raw)))){ const inv=invArmor(); if(inv){ if(+raw===armorAcOf(inv)) AC_INV.set(C.d,inv); else if(AC_INV.get(C.d)===inv) v=armorAcOf(inv); } } }catch(e){}
     if(sh&&hasProf('shield')) v+=2; }
   if(fxOn('Ускорение')) v+=2; if(fxOn('Щит веры')) v+=2;
   return v+protItems()+bracers()+bsum('ac'); }
@@ -928,7 +930,7 @@ const spellAb=()=>C.d.spellsInfo?.base?.code||({wizard:'int',cleric:'wis',druid:
 function slots(){ const r={}; for(let i=1;i<=9;i++){ const v=bset('spellSlot.'+i); if(v) r[i]=v; } return r; }
 let CAT={}; // полный каталог заклинаний: id -> объект в формате LSS
 const SCH={abj:'Ограждение',con:'Вызов',div:'Прорицание',enc:'Очарование',evo:'Воплощение',ill:'Иллюзия',nec:'Некромантия',trs:'Преобразование'};
-const DT={fire:'огонь',cold:'холод',acid:'кислота',lightning:'молния',thunder:'звук',poison:'яд',necrotic:'некротика',radiant:'излучение',force:'силовое поле',psychic:'психика',bludgeoning:'дробящий',piercing:'колющий',slashing:'рубящий',healing:'лечение',temphp:'врем. хиты'};
+const DT={fire:'огонь',cold:'холод',acid:'кислота',lightning:'электричество',thunder:'звук',poison:'яд',necrotic:'некротика',radiant:'излучение',force:'силовое поле',psychic:'психика',bludgeoning:'дробящий',piercing:'колющий',slashing:'рубящий',healing:'лечение',temphp:'врем. хиты'};
 const ACT={action:'Действие',bonus:'Бонусное действие',reaction:'Реакция',minute:'мин.',hour:'ч.',special:'особое'};
 const DUR={inst:'мгновенно',round:'раунд',minute:'мин.',hour:'ч.',day:'дн.',perm:'пока не рассеется',spec:'особая',disp:'пока не рассеется',dstr:'пока не рассеется или не сработает',dtrig:'пока не рассеется или не сработает',month:'мес.',year:'г.'};
 function fmtRange(r){ if(!r) return ''; const u=r.units; if(u==='self') return 'на себя'; if(u==='touch') return 'касание'; if(u==='any') return 'любая'; if(u==='sight') return 'в пределах видимости'; if(u==='unl') return 'неограниченная'; if(u==='spec') return 'особая'; if(u==='mi') return r.value+' миль'; return r.value?ftN(r.value):''; }
@@ -997,7 +999,8 @@ function wCat(w){ if(typeof WEAPONS==='undefined') return null; const n0=String(
 function wProfOk(w){ if(w.pact&&typeof luHasFeat==='function'&&luHasFeat('Договор клинка')) return true; const c=wCat(w); if(!c) return !!w.isProf; if(c[0]==='Безоружный удар') return true; if(hasProf('weapon-'+c[5])) return true; const t=(c[3]||'').toLowerCase(), k=cls();
   if(k==='rogue'&&/фехтовальн|лёгк/.test(t)) return true; if(k==='monk'&&/лёгк/.test(t)) return true; return !!w.isProf; }
 /* F1-3: доспех, который сейчас надет (выбор в окне КЗ или доспех из вещей, совпавший с КЗ из LSS) */
-function wornArmor(){ const A=C.ui.armor; if(A) return A.id&&A.id!=='none'?A.id:''; const inv=typeof invArmor==='function'?invArmor():null; return inv&&+C.d.vitality?.ac?.value===armorAcOf(inv)?inv:''; }
+function wornArmor(){ const A=C.ui.armor; if(A) return A.id&&A.id!=='none'?A.id:''; const inv=typeof invArmor==='function'?invArmor():null; return inv&&(+C.d.vitality?.ac?.value===armorAcOf(inv)||AC_INV.get(C.d)===inv)?inv:''; }
+const AC_INV=new WeakMap();
 const rageHeavy=()=>{ const k=wornArmor(); return !!k&&ARMOR[k]?.[4]==='heavy'; };
 /* F12-2: формула LSS по-русски: [STR] → Сил, [PROF] → БМ, [LVL] → ур., 1d8 → 1к8 */
 function lssCodeRu(x){ const M={STR:'модификатор Силы',DEX:'модификатор Ловкости',CON:'модификатор Телосложения',INT:'модификатор Интеллекта',WIS:'модификатор Мудрости',CHA:'модификатор Харизмы',PROF:'бонус владения',LVL:'уровень'}; return String(x).replace(/\s*([+\-])\s*\[([A-Z]+)\]/g,(m,o,k)=>' '+(o==='-'?'−':'+')+' '+(M[k]||k)).replace(/\[([A-Z]+)\]/g,(m,k)=>M[k]||k).replace(/(\d*)d(\d+)/g,'$1к$2'); }
@@ -1022,7 +1025,8 @@ function wCalc(w){ const c=wCat(w), L=clsLvl(); let a=wAbil(w), dmg=String(w.dmg
   if(thr&&hasStyle('Сражение метательным оружием')) extra.push('Сражение метательным оружием: +2 к урону при броске');
   if(w.pact&&typeof luHasFeat==='function'&&luHasFeat('Договор клинка')) extra.push('Пактовое оружие (Договор клинка)');
   if(fxOn('Благословение')) extra.push('Благословение: +1к4 к броску атаки'); if(fxOn('Отравленный')) extra.push('Отравленный: помеха к броску атаки');
-  return {a,dmg,p,mag,arch,extra,atk:mod(a)+(p?prof():0)+bsum('attack.weapon')+mag+arch-exhP()}; }
+  /* F32-14: «+N» в названии оружия (если бонус не задан вручную) — в атаку и урон */ const nmN=(w.name?.value||'').match(/(?:^|[\s(,])\+([1-3])(?=$|[\s),])/), magN=!mag&&nmN?+nmN[1]:0; if(magN){ if(!/\+\s*\d+\s*$/.test(dmg)) dmg+='+'+magN; extra.push('магическое оружие +'+magN+' (из названия)'); }
+  return {a,dmg,p,mag:mag+magN,arch,extra,atk:mod(a)+(p?prof():0)+bsum('attack.weapon')+mag+magN+arch-exhP()}; }
 function weaponRows(){
   const W=C.d.weaponsList||[]; const add='<button class="addbtn big" onclick="editWeapon(-1)">+ добавить оружие</button>'; if(!W.length) return '<div class="empty">Оружия нет</div>'+add;
   return W.map((w,wi)=>{ const R=wCalc(w), a=R.a, m=mod(a), p=R.p?prof():0, atk=R.atk;
@@ -1385,7 +1389,7 @@ function coinX(){ const n=numIn($('xamt').value,'монет'), f=$('xfrom').valu
   const back=rest/COIN[f][1]; co[f]={value:have-n+back}; co[t]={value:(+co[t]?.value||0)+got}; save(); renderItems(); applyCollapse(); openCoins(t); toast('Обменяно: '+(n-back)+' '+COIN[f][0]+' → '+got+' '+COIN[t][0]); }
 
 function openFx(){ const has=n=>(C.ui.fx||[]).some(f=>f[0]===n);
-  const it=(arr,kind)=>arr.map(c=>'<button onclick="addFx(\''+esc(c[0])+'\',\''+esc(c[1])+'\',\''+kind+'\')" style="'+(has(c[0])?'opacity:.4':'')+'"><b>'+c[0]+'</b><small>'+c[1]+'</small></button>').join('');
+  const it=(arr,kind)=>arr.map(c=>'<button onclick="window._fxPick=1;addFx(\''+esc(c[0])+'\',\''+esc(c[1])+'\',\''+kind+'\')" style="'+(has(c[0])?'opacity:.55':'')+'"><b>'+c[0]+(has(c[0])?' · ✔ действует':'')+'</b><small>'+c[1]+'</small></button>').join('');
   openSheet('<h3>Состояния и эффекты <button class="done" onclick="closeSheet()">Готово</button></h3><div class="pick"><h4>Эффекты на вас</h4>'+it(BUFFS,'buff')+'<h4>Состояния</h4>'+it(CONDS,'cond')+'<h4>Истощение</h4><button onclick="exh(1);closeSheet()"><b>Истощение +1</b><small>−2 к к20 и −5 футов скорости за уровень, на 6 — смерть</small></button></div>'); }
 function addFx(n,t,k){ C.ui.fx=C.ui.fx||[]; if(!C.ui.fx.some(f=>f[0]===n)) C.ui.fx.push([n,t,k]); save(); fxRender(); openFx(); }
 /* круг 17: эффект может менять характеристику (зелье силы великана и т. п.) — перерисовываем весь лист, а не только «Бой» */
@@ -1543,18 +1547,18 @@ const DOM_READY=new Promise(r=>document.readyState==='loading'?document.addEvent
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>DOM_READY.then(()=>x)).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).catch(()=>{}).then(()=>DOM_READY).then(start);
 </script>
-<script src="levelup.js?v=49"></script>
-<script src="rules.js?v=49"></script>
-<script src="summons.js?v=49"></script>
-<script src="edit.js?v=49"></script>
-<script src="info.js?v=49"></script>
-<script src="create.js?v=49"></script>
-<script src="ref.js?v=49"></script>
-<script src="prof.js?v=49"></script>
-<script src="abil.js?v=49"></script>
-<script src="icons.js?v=49"></script>
-<script src="dsu.js?v=49"></script>
-<script src="catalog.js?v=49"></script>
-<script src="avatar.js?v=49"></script>
+<script src="levelup.js?v=50"></script>
+<script src="rules.js?v=50"></script>
+<script src="summons.js?v=50"></script>
+<script src="edit.js?v=50"></script>
+<script src="info.js?v=50"></script>
+<script src="create.js?v=50"></script>
+<script src="ref.js?v=50"></script>
+<script src="prof.js?v=50"></script>
+<script src="abil.js?v=50"></script>
+<script src="icons.js?v=50"></script>
+<script src="dsu.js?v=50"></script>
+<script src="catalog.js?v=50"></script>
+<script src="avatar.js?v=50"></script>
 </body>
 </html>

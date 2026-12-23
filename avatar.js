@@ -71,3 +71,13 @@ if(typeof C!=='undefined'&&C&&document.getElementById('avatar')) try{ avaSet(doc
 })();
 /* Р3: то же для частичной отрисовки вкладок (renderMagic, renderFight, renderItems…) */
 (function(){ const T={renderMagic:'tab-magic',renderFight:'tab-fight',renderItems:'tab-items',renderSkills:'tab-skills',renderChar:'tab-char',renderFeats:'tab-feats',renderNotes:'tab-notes'}; Object.keys(T).forEach(n=>{ try{ const f=window[n]; if(typeof f!=='function') return; window[n]=function(){ const x=f.apply(this,arguments); try{ r3Sweep(document.getElementById(T[n])); }catch(e){} return x; }; }catch(e){} }); })();
+/* Р3, ПВ2-12: повторное добавление из окна «Состояния и эффекты» не снимает эффект — тост «уже действует» с кнопкой «Снять» (повторное нажатие в коде/списке по-прежнему снимает, F31-2) */
+(function(){ if(typeof addFx!=='function') return; const _a=addFx; addFx=function(n){ const pick=window._fxPick; window._fxPick=0;
+  try{ if(pick&&C){ const F=C.ui.fx||[]; const on=F.some(f=>f[0]===n)||((typeof FX_CHOOSE!=='undefined'&&FX_CHOOSE.includes(n))&&F.some(f=>String(f[0]).startsWith(n+' ('))); if(on){ toast('«'+esc(n)+'» уже действует<br><button class="btn" style="margin-top:6px" onclick="addFx(\''+String(n).replace(/[\\']/g,'\\$&').replace(/"/g,'&quot;')+'\')">Снять</button>',6000); return; } } }catch(e){}
+  return _a.apply(this,arguments); }; })();
+/* Р3, ПВ2-11: один счётчик боеприпасов — «−» на «Бою» меняет количество стрел/болтов в «Вещах» (снаряжение или сокровища) */
+(function(){ if(typeof ammoStep!=='function') return; const ammoItem=w=>{ const nm=(w.name?.value||'').toLowerCase().replace(/ё/g,'е'), want=/(^|[^а-я])лук/.test(nm)?/^стрел/:/арбалет/.test(nm)?/^болт/:/праща/.test(nm)?/^(пул|снаряд)/:/трубк/.test(nm)?/^игл/:null; if(!want) return null;
+    const L=(C.ui.gear||[]).flatMap(g=>g.items||[]).concat(C.ui.loot||[]); return L.find(x=>x&&x.qty!=null&&x.qty!==''&&want.test(String(x.n||'').toLowerCase().replace(/ё/g,'е')))||null; };
+  window.ammoItem=ammoItem;
+  const _o=ammoOf; ammoOf=function(w){ try{ C.ui.ammo=C.ui.ammo||{}; if(C.ui.ammo[w.id]==null){ const it=ammoItem(w); if(it) return +it.qty||0; } }catch(e){} return _o.apply(this,arguments); };
+  const _s=ammoStep; ammoStep=function(id,d){ try{ const w=(C.d.weaponsList||[]).find(x=>x.id===id); C.ui.ammo=C.ui.ammo||{}; const it=w&&C.ui.ammo[id]==null&&ammoItem(w); if(it){ it.qty=Math.max(0,(+it.qty||0)+d); save(); renderFight(); if(typeof renderItems==='function') renderItems(); applyCollapse(); return; } }catch(e){} return _s.apply(this,arguments); }; })();
