@@ -889,3 +889,5 @@ function phbText(n,fb){ const it=phbItem(n); if(!it||!Array.isArray(it.f)||!it.f
 /* круг 14: совместимость со старыми именами — справочник черт (cat/phb.json), напоминания и выборы уже созданных персонажей */
 (function(){ const _p=phbItem; phbItem=function(n){ const r=_p(n); if(r) return r; const b=String(n||'').replace(/ \(происхождение\)$/,'').trim(); for(const o of (NAME_REV[b]||[])){ const x=_p(o); if(x) return x; } return null; }; })();
 Object.keys(R14_REN).forEach(o=>{ const n=R14_REN[o]; if(FEAT_PICK_K['fsp:'+n]&&!FEAT_PICK_K['fsp:'+o]) FEAT_PICK_K['fsp:'+o]=FEAT_PICK_K['fsp:'+n]; if(LU_MULTI[n]&&!LU_MULTI[o]) LU_MULTI[o]=LU_MULTI[n]; });
+/* круг 18: имя предыстории персонажа не переименовывается в одноимённую черту («Ремесленник» — предыстория, «Мастеровой» — черта) */
+(function(){ const _n=luNameShow; luNameShow=function(t){ try{ const bg=String((typeof C!=='undefined'&&C&&C.d?.info?.background?.value)||'').trim(); if(bg&&String(t||'').trim()===bg) return String(t); }catch(e){} return _n.apply(this,arguments); }; })();

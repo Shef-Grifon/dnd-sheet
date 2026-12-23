@@ -54,9 +54,11 @@ function dsuFix(d){ if(!d.open||d.dataset.dsu) return; const body=d.querySelecto
   if(u) body.insertAdjacentHTML('beforeend','<p><a data-exact="1" href="'+u+'" target="_blank" rel="noopener">Подробнее на dnd.su →</a></p>'); }
 document.addEventListener('toggle',e=>{ const d=e.target; if(d instanceof HTMLDetailsElement&&d.closest('#sheet')) dsuFix(d); },true);
 new MutationObserver(()=>{ if(DSU) document.querySelectorAll('#sheet details[open]:not([data-dsu])').forEach(dsuFix); }).observe(document.getElementById('sheet')||document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
+/* круг 18 (К 18б): название окна без типа — из .shd-t (после sheetHead), без .muted/.icw/кнопок */
+function dsuH3Title(h){ const c=(h.querySelector('.shd-t')||h).cloneNode(true); c.querySelectorAll('.muted,.icw,button,small,.shd-btns,svg').forEach(x=>x.remove()); return c.textContent.replace(/\s+/g,' ').trim(); }
 function dsuCtx(a){ const out=[]; const d=a.closest('details'); if(d){ const b=d.querySelector('summary b')||d.querySelector('summary'); if(b) out.push(b.textContent.replace(/\s+/g,' ').trim()); }
   const card=a.closest('.card,.blk'); if(card&&!d){ const b=card.querySelector('b'); if(b) out.push(b.textContent.trim()); }
-  const h=a.closest('#sheet')?.querySelector('h3'); if(h){ const sp=h.querySelector('span'); const t=(sp?sp.firstChild?.textContent:h.firstChild?.textContent)||''; if(t.trim()) out.push(t.trim()); }
+  const h=a.closest('#sheet')?.querySelector('h3'); if(h){ const t=dsuH3Title(h); if(t) out.push(t); }
   // английские названия из индекса справочника
   const more=[]; out.forEach(t=>{ const e=(typeof REF_IDX!=='undefined'&&REF_IDX||[]).find(x=>x.t===t); (e?.a||[]).forEach(x=>more.push(x)); const s=typeof CAT!=='undefined'&&typeof fromLss==='function'&&Object.values(CAT).map(fromLss).find(o=>o.n===t); if(s&&s.en) more.unshift(s.en); });
   return more.filter(x=>/^[A-Za-z]/.test(x)).concat(out,more); }
@@ -76,7 +78,7 @@ function dsuTitle(a){ const cl=t=>String(t||'').replace(/Подробнее на
   const d=a.closest('details'); if(d){ const b=d.querySelector(':scope>summary b')||d.querySelector(':scope>summary'); if(b&&cl(b.textContent)) return cl(b.textContent); }
   const blk=a.closest('.blk,.spoiler'); if(blk){ const b=blk.querySelector('.ttl b,.head b,b'); if(b&&cl(b.textContent)) return cl(b.textContent); }
   const card=a.closest('.card,.attack,.why'); if(card){ const b=(card.closest('.attack')||card).querySelector('b'); if(b&&cl(b.textContent)) return cl(b.textContent); }
-  const h=a.closest('#sheet')?.querySelector('h3'); if(h){ const t=cl((h.querySelector('span')?.firstChild||h.firstChild)?.textContent); if(t) return t; }
+  const h=a.closest('#sheet')?.querySelector('h3'); if(h){ const t=cl(dsuH3Title(h)); if(t) return t; }
   return cl(a.textContent)||'dnd.su'; }
 function dsuPane(){ let p=document.getElementById('dsuPane'); if(p) return p;
   p=document.createElement('div'); p.id='dsuPane'; p.className='dsup hidden'; p.setAttribute('role','dialog');
