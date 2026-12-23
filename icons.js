@@ -107,5 +107,8 @@ function unitSweep(root){ if(!root||root.nodeType!==1||root.closest('textarea,sc
 /* F21-3: ручные значения (C.ui.ovr) помечены точкой прямо на листе: спасброски «Боя», ячейки, пассивные чувства (шапка, навыки, Сл/атака — в своих функциях) */
 function ovrSheetMarks(){ try{ if(typeof C==='undefined'||!C||typeof ovrHas!=='function') return; const mk=(el,on)=>{ if(!el) return; el.classList.toggle('ovmk',!!on); if(on) el.title='задано вручную'; };
   const sv=[...document.querySelectorAll('#tab-fight h2[data-k="Спасброски"]+.sec .chk')]; sv.forEach((c,i)=>mk(c.querySelector('b'),AB[i]&&ovrHas('save.'+AB[i])));
-  document.querySelectorAll('main .card.slots').forEach(r=>{ const k=r.querySelector('.lv b')?.textContent.trim(); const cnt=r.querySelector(':scope>.muted'); if(k&&cnt) mk(cnt,ovrHas('slot.'+k)); });
+  document.querySelectorAll('main .card.slots').forEach(r=>{ const k=r.querySelector('.lv b')?.textContent.trim(); const cnt=r.querySelector(':scope>.muted'); if(k&&cnt) mk(cnt,ovrHas('slot.'+k)&&!/договор/.test(r.querySelector('.slab')?.textContent||'')); /* F22-5: ручное число — только у обычных ячеек */ });
   const ps=['perception','investigation','insight']; document.querySelectorAll('#tab-skills h2[data-k="Пассивные чувства"]+.sec .grid3 .chk').forEach((c,i)=>mk(c.querySelector('b'),ps[i]&&ovrHas('pass.'+ps[i]))); }catch(e){} }
+
+/* F22-1: подпись «договор ☀ / обычные ☾» у ячеек — по нажатию пояснение */
+document.addEventListener('click',e=>{ const s=e.target.closest&&e.target.closest('.slab'); if(s&&s.title&&typeof toast==='function'){ e.stopPropagation(); toast(s.title); } },true);

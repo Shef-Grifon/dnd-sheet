@@ -1,8 +1,8 @@
 /* ===== Круг 13: значки вместо эмодзи и вывод многострочных текстов справочника ===== */
 function catIC(n){ return typeof ic==='function'?ic(n):''; }
-function catPhb(n){ const M=window.CATPHB||{}; n=String(n||'').trim(); if(M[n]) return M[n]; const b=n.replace(/\s*\(происхождение\)$/,''); if(M[b]) return M[b]; if(M[b+' (происхождение)']) return M[b+' (происхождение)']; const l=b.toLowerCase(); const k=Object.keys(M).find(k=>k.toLowerCase()===l||k.toLowerCase().replace(/\s*\(происхождение\)$/,'')===l||(M[k].a||[]).some(a=>a.toLowerCase()===l)||String(M[k].dsu||'').toLowerCase()===l); return k?M[k]:null; }
+function catPhb(n){ const M=window.CATPHB||{}; n=String(n||'').trim(); if(M[n]) return M[n]; const nl=n.toLowerCase(), ka=Object.keys(M).find(k=>(M[k].a||[]).some(a=>a.toLowerCase()===nl)); if(ka) return M[ka]; const b=n.replace(/\s*\(происхождение\)$/,''); if(M[b]) return M[b]; if(M[b+' (происхождение)']) return M[b+' (происхождение)']; const l=b.toLowerCase(); const k=Object.keys(M).find(k=>k.toLowerCase()===l||k.toLowerCase().replace(/\s*\(происхождение\)$/,'')===l||(M[k].a||[]).some(a=>a.toLowerCase()===l)||String(M[k].dsu||'').toLowerCase()===l); return k?M[k]:null; }
 /* предыстория PHB: строки + что даёт её черта */
-function catPhbBg(n,feat){ const x=catPhb(n); if(!x) return null; const nm=(x.f.find(f=>f[0]==='Черта')||[])[1]||feat||''; const fk=catPhb(String(nm).replace(/[«».]/g,'').replace(/\s*\((?:жрец|волшебник|друид)\)$/i,m=>m)); let t=x.d; if(fk&&fk!==x) t+='\nЧто даёт черта '+String(nm).replace(/\.$/,'')+': '+fk.f.map(f=>f[0]+(/[.!?]$/.test(f[0])?'':'.')+' '+f[1]).join(' '); return t+'\nИсточник текста: '+x.src+'.'; }
+function catPhbBg(n,feat){ const x=catPhb(n); if(!x) return null; const nm=(x.f.find(f=>f[0]==='Черта')||[])[1]||feat||''; const nm2=String(nm).replace(/[«».]/g,'').trim(); const fk=(/\(/.test(nm2)?null:catPhb(nm2+' (происхождение)'))||catPhb(nm2); let t=x.d; if(fk&&fk!==x) t+='\nЧто даёт черта '+(fk._k?'«'+fk._k.replace(/\s*\(происхождение\)$/,'')+'»':String(nm).replace(/\.$/,''))+': '+fk.f.map(f=>f[0]+(/[.!?]$/.test(f[0])?'':'.')+' '+f[1]).join(' '); return t+'\nИсточник текста: '+x.src+'.'; }
 /* «Название. Текст» по строкам → абзацы с жирным названием (тексты cat/r4.json, построчно) */
 function catFmt(d){ const e=typeof esc==='function'?esc:(x=>String(x)); const L=String(d||'').split('\n').filter(x=>x.trim());
   return L.map((l,i)=>{ const m=l.match(/^([^.!?:]{1,70}?[.!?])\s(.*)$/); return '<p style="margin:0 0 6px">'+(m&&i>0?'<b>'+e(m[1])+'</b> '+e(m[2]):i===0&&L.length>1?'<span class="muted">'+e(l)+'</span>':e(l))+'</p>'; }).join(''); }
@@ -178,13 +178,14 @@ const CATX={items:[],gear:[],byName:{},added:{items:0,gear:0},skipped:[],done:fa
   const RX={d:null,p:null,done:false}; window.CATR=RX;
   const U=p=>'https://next.dnd.su'+String(p||'').replace(/\/$/,'')+(String(p).includes('#')?'':'/');
   const low=s=>String(s||'').toLowerCase().replace(/ё/g,'е').trim();
-  function loadR(){ if(RX.p) return RX.p; RX.p=Promise.all([fetch('cat/r4.json').then(r=>r.json()).catch(()=>null),fetch('cat/phb.json').then(r=>r.json()).catch(()=>null)]).then(([d,ph])=>{ RX.phb=(ph&&ph.items)||{}; window.CATPHB=RX.phb; RX.d=d||{feats:[],bgs:[],species:[],gloss:[]}; RX.done=true; if(typeof REF_IDX!=='undefined') REF_IDX=null; }); return RX.p; }
+  function loadR(){ if(RX.p) return RX.p; RX.p=Promise.all([fetch('cat/r4.json').then(r=>r.json()).catch(()=>null),fetch('cat/phb.json').then(r=>r.json()).catch(()=>null)]).then(([d,ph])=>{ RX.phb=(ph&&ph.items)||{}; Object.keys(RX.phb).forEach(k=>{ try{ Object.defineProperty(RX.phb[k],'_k',{value:k,enumerable:false}); }catch(e){} }); window.CATPHB=RX.phb; RX.d=d||{feats:[],bgs:[],species:[],gloss:[]}; RX.done=true; if(typeof REF_IDX!=='undefined') REF_IDX=null; }); return RX.p; }
   window.catrLoad=loadR;
   const KIND={feats:'Черта',bgs:'Предыстория',species:'Вид',gloss:'Глоссарий',gl2:'Глоссарий'};
   const subOf=(k,x)=>k==='feats'?(x.cat||'Черта'):KIND[k];
   const srcTxt=x=>x.src?(x.wow?'World of Warcraft (не официальная D&D)':x.src):'';
   /* поиск */
   if(typeof refIdxBuild==='function'){ const _ib=refIdxBuild; refIdxBuild=function(){ const L=_ib.apply(this,arguments); try{ if(RX.d){ const have=new Set((L||[]).map(e=>low(e.t)));
+    try{ const addO=(n,sb,t)=>{ if(!n||have.has(low(n))) return; have.add(low(n)); refIdxAdd(L,n,sb,t,()=>refCard(n,sb,t,null),{k:'feat',a:[]}); }; if(typeof BG!=='undefined') Object.values(BG).forEach(b=>{ const x=catPhb(b[0]); addO(x&&x._k||b[0],'Предыстория',catPhbBg(b[0],b[2])||''); }); if(typeof STYLES!=='undefined') STYLES.forEach(st=>{ const x=catPhb(st[0]); addO(x&&x._k||st[0],'Боевой стиль',x?x.d+'\nИсточник текста: '+x.src+'.':st[1]); }); }catch(e2){ console.warn('catalog bg idx',e2); }
     (RX.d.subs||[]).forEach(x=>refIdxAdd(L,x.n,'Подкласс: '+x.c+' · '+subSrc(x),x.d+' Умения: '+x.f.map(f=>f[0]+' — '+f[1]).join('; '),()=>openSubclassRef(x.c+'|'+x.n),{k:'feat',a:[x.s]}));
     ['feats','bgs','species','gloss','gl2'].forEach(k=>(RX.d[k]||[]).forEach(x=>{ if(have.has(low(x.n))&&k!=='species'){ if(k==='gl2'&&x.al) L.forEach(e=>{ if(low(e.t).replace(/\s*\(.*$/,'')===low(x.n)) e.a=(e.a||[]).concat(x.al.split(' ')); }); return; } if(k==='gl2') have.add(low(x.n)); const s=subOf(k,x);
       refIdxAdd(L,x.n,s+(x.wow?' · Warcraft':''),x.d,()=>refCard(x.n,s+(srcTxt(x)?' · '+srcTxt(x):''),x.d,U(x.p)),{k:(k==='gloss'||k==='gl2')?'gloss':'feat',a:(x.en?[x.en]:[]).concat(x.al?x.al.split(' '):[])}); })); } }catch(e){ console.warn('catalog r4',e); } return L; }; }
@@ -196,13 +197,14 @@ const CATX={items:[],gear:[],byName:{},added:{items:0,gear:0},skipped:[],done:fa
       for(const x of c){ const u=dsuFind([x]); if(u&&new URL(u).pathname.startsWith(pre)) return u; } return 'https://next.dnd.su'+pre; };
     /* круг 13: полные тексты PHB (cat/phb.json): SRD — перевод LSS/OmnisGM, остальное — пересказ */
     const PHT=n=>{ const x=catPhb(n); if(!x) return null; return x.d+(x.dsu?'\nНа dnd.su называется «'+x.dsu+'».':'')+'\nИсточник текста: '+x.src+'.'; };
+    const NM=n=>{ const x=catPhb(n); return x&&x._k?x._k.replace(/\s*\(происхождение\)$/,''):String(n).replace(/\s*\(происхождение\)$/,''); };
     const PHA=(n,en)=>{ const x=catPhb(n); return [en||'',x&&x.en||'',x&&x.dsu||''].concat(x&&x.a||[]).filter(Boolean).join(' '); };
     const push=(n,kind,cat,src,d,url,en)=>items.push({n,en:en||'',sub:cat+(src?' · '+src:''),t:{k:[kind],c:kind==='Черта'?[cat]:[],s:[src||'Player’s Handbook 2024']},h:(/\n/.test(d)?catFmt(d):'<p>'+esc(d)+'</p>')+(url?'<p><a href="'+url+'"'+(/dnd\.su\/[a-z]+\/[^/?#]/.test(url)?' data-exact="1"':'')+' target="_blank" rel="noopener">Подробнее на dnd.su '+catIC('right')+'</a></p>':'')});
-    if(typeof FEATS!=='undefined') FEATS.forEach(f=>{ const n=f[0].replace(' (происхождение)',''); push(n,'Черта',/происхождение/.test(f[0])?'Черта происхождения':'Универсальная черта','',PHT(f[0])||f[2],P(n,'Черта'),PHA(f[0])); });
-    if(typeof BOONS!=='undefined') BOONS.forEach(b=>push(b[0],'Черта','Эпический дар','',PHT(b[0])||b[1],P(b[0],'Черта'),PHA(b[0])));
-    if(typeof STYLES!=='undefined') STYLES.forEach(s=>push(s[0],'Черта','Боевой стиль','',PHT(s[0])||s[1],P(s[0],'Черта'),PHA(s[0])));
-    if(typeof BG!=='undefined') Object.values(BG).forEach(b=>push(b[0],'Предыстория','Предыстория','',catPhbBg(b[0],b[2])||('Черта: '+b[2]+'. Инструмент: '+b[4]+'. Снаряжение: '+b[5]+'.'),P(b[0],'Предыстория'),PHA(b[0])));
-    if(typeof SPEC!=='undefined') Object.values(SPEC).forEach(s=>push(s.n,'Вид','Вид','',PHT(s.n)||'Размер: '+(s.size||'')+'; скорость '+(s.spd||30)+' фт'+(s.dv?'; тёмное зрение '+s.dv+' фт':'')+'. '+(s.tr||[]).map(t=>t[0]).join(', ')+'.',P(s.n,'Вид'),PHA(s.n)));
+    if(typeof FEATS!=='undefined') FEATS.forEach(f=>{ const n=f[0].replace(' (происхождение)',''); push(NM(f[0]),'Черта',/происхождение/.test(f[0])?'Черта происхождения':'Универсальная черта','',PHT(f[0])||f[2],P(n,'Черта'),PHA(f[0])); });
+    if(typeof BOONS!=='undefined') BOONS.forEach(b=>push(NM(b[0]),'Черта','Эпический дар','',PHT(b[0])||b[1],P(b[0],'Черта'),PHA(b[0])));
+    if(typeof STYLES!=='undefined') STYLES.forEach(s=>push(NM(s[0]),'Черта','Боевой стиль','',PHT(s[0])||s[1],P(s[0],'Черта'),PHA(s[0])));
+    if(typeof BG!=='undefined') Object.values(BG).forEach(b=>push(NM(b[0]),'Предыстория','Предыстория','',catPhbBg(b[0],b[2])||('Черта: '+b[2]+'. Инструмент: '+b[4]+'. Снаряжение: '+b[5]+'.'),P(b[0],'Предыстория'),PHA(b[0])));
+    if(typeof SPEC!=='undefined') Object.values(SPEC).forEach(s=>push(NM(s.n),'Вид','Вид','',PHT(s.n)||'Размер: '+(s.size||'')+'; скорость '+(s.spd||30)+' футов'+(s.dv?'; тёмное зрение '+s.dv+' футов':'')+'. '+(s.tr||[]).map(t=>t[0]).join(', ')+'.',P(s.n,'Вид'),PHA(s.n)));
     ['feats','bgs','species'].forEach(k=>(RX.d[k]||[]).forEach(x=>push(x.n,KIND[k],subOf(k,x),x.wow?'World of Warcraft':x.src,x.d,U(x.p),x.en)));
     const vals=f=>[...new Set(items.flatMap(i=>i.t[f]))];
     refView({title:catIC('dna')+' Черты, предыстории, виды',filters:[{key:'k',label:'Раздел',values:vals('k')},{key:'c',label:'Категория черты',values:vals('c')},{key:'s',label:'Источник',values:vals('s')}],
@@ -411,7 +413,7 @@ const CATX={items:[],gear:[],byName:{},added:{items:0,gear:0},skipped:[],done:fa
 (function(){
   const SYN={'Парирующий дуэлянт':['Защитный дуэлянт','Defensive Duelist']};
   if(typeof refIdxBuild==='function'){ const _ib=refIdxBuild; refIdxBuild=function(){ const L=_ib.apply(this,arguments); try{
-    const C=window.CATPHB, P=Array.isArray(C)?C:(C&&Array.isArray(C.items)?C.items:(C&&typeof C==='object'?Object.values(C):[])); P.forEach(r=>{ if(r&&r.h&&r.dsu){ (SYN[r.h]=SYN[r.h]||[]).push(r.dsu); } });
+    const C=window.CATPHB, P=Array.isArray(C)?C:(C&&Array.isArray(C.items)?C.items:(C&&typeof C==='object'?Object.values(C):[])); if(C&&typeof C==='object'&&!Array.isArray(C)) Object.keys(C).forEach(k=>{ const r=C[k]; if(!r) return; const al=[].concat(r.dsu||[],r.a||[]); if(!al.length) return; [k,k.replace(/\s*\(происхождение\)$/,'')].concat(r.a||[]).forEach(nm=>{ const S=SYN[nm]=SYN[nm]||[]; al.concat(k.replace(/\s*\(происхождение\)$/,'')).forEach(z=>{ if(z!==nm&&!S.includes(z)) S.push(z); }); }); });
     (L||[]).forEach(e=>{ const a=SYN[e.t]; if(a){ e.a=(e.a||[]).concat(a.filter(z=>!(e.a||[]).includes(z))); } });
   }catch(er){ console.warn('catalog syn',er); } return L; }; }
 })();

@@ -82,11 +82,11 @@ function dsuPane(){ let p=document.getElementById('dsuPane'); if(p) return p;
   p=document.createElement('div'); p.id='dsuPane'; p.className='dsup hidden'; p.setAttribute('role','dialog');
   p.innerHTML='<div class="dsup-bar"><button class="dsup-btn" onclick="dsuBack()">'+(typeof ic==='function'?ic('left','15px'):'←')+' Назад</button><b id="dsuT"></b><a class="dsup-btn" id="dsuExt" href="https://next.dnd.su/" target="_blank" rel="noopener">В браузере</a></div>'+
    '<div class="dsup-body"><iframe id="dsuF" title="dnd.su" referrerpolicy="no-referrer"></iframe><div class="dsup-load" id="dsuL">Загрузка dnd.su…</div><div class="dsup-msg hidden" id="dsuMsg"><b>Нет интернета — текст в справочнике доступен без сети</b><span>Страница dnd.su откроется, когда появится связь.</span><button class="btn" onclick="dsuRetry()">Попробовать снова</button></div></div>';
-  document.body.appendChild(p); const f=p.querySelector('iframe'); f.addEventListener('load',()=>{ if(!DSUP.open||!f.getAttribute('src')||f.getAttribute('src')==='about:blank') return; DSUP.loaded=true; clearTimeout(DSUP.timer); document.getElementById('dsuL')?.classList.add('hidden'); }); return p; }
+  document.body.appendChild(p); const f=p.querySelector('iframe'); f.addEventListener('load',()=>{ if(!DSUP.open||!f.getAttribute('src')||f.getAttribute('src')==='about:blank') return; DSUP.loaded=true; clearTimeout(DSUP.timer); f.classList.remove('ld'); document.getElementById('dsuL')?.classList.add('hidden'); }); return p; }
 function dsuOffline(){ clearTimeout(DSUP.timer); const f=document.getElementById('dsuF'); if(f){ f.setAttribute('src','about:blank'); f.classList.add('hidden'); } document.getElementById('dsuL')?.classList.add('hidden'); document.getElementById('dsuMsg')?.classList.remove('hidden'); }
 function dsuLoad(url){ const f=document.getElementById('dsuF'); DSUP.loaded=false; DSUP.url=url; document.getElementById('dsuMsg').classList.add('hidden'); f.classList.remove('hidden');
   if(navigator.onLine===false){ dsuOffline(); return; }
-  document.getElementById('dsuL').classList.remove('hidden'); f.setAttribute('src',url);
+  document.getElementById('dsuL').classList.remove('hidden'); f.classList.add('ld'); f.setAttribute('src',url);
   clearTimeout(DSUP.timer); DSUP.timer=setTimeout(()=>{ if(DSUP.open&&!DSUP.loaded) dsuOffline(); },15000);
   try{ const ctl=typeof AbortController==='function'?new AbortController():null; const t=setTimeout(()=>ctl&&ctl.abort(),10000);
     fetch('https://next.dnd.su/favicon.ico?'+Date.now(),{mode:'no-cors',cache:'no-store',credentials:'omit',signal:ctl?.signal}).then(()=>clearTimeout(t)).catch(()=>{ clearTimeout(t); if(DSUP.open&&!DSUP.loaded&&DSUP.url===url) dsuOffline(); }); }catch(e){} }
@@ -105,4 +105,14 @@ document.addEventListener('click',e=>{ if(e.defaultPrevented||e.button||e.metaKe
 /* F21-2: кнопка «Подробнее на dnd.su →» у блоков листа (вкладки рисуют блоки через blk → blkExtra); открывается в панели внутри приложения */
 if(typeof blkExtra==='function'){ const _be=blkExtra; blkExtra=function(t){ let h=_be.apply(this,arguments); try{ const u=dsuFeatUrl(t); if(u) h+='<p class="dsurow"><a class="btn dsulink" data-exact="1" href="'+esc(u)+'" target="_blank" rel="noopener">Подробнее на dnd.su '+(typeof ic==='function'?ic('right','14px'):'→')+'</a></p>'; }catch(e){} return h; }; }
 /* после загрузки dsu.json — перерисовать блоки, чтобы появились кнопки dnd.su */
-(function(){ let n=0; const t=setInterval(()=>{ n++; if(DSU){ clearInterval(t); try{ if(typeof C!=='undefined'&&C){ renderFeats(); renderItems(); applyCollapse(); } }catch(e){} } else if(n>60) clearInterval(t); },300); })();
+(function(){ let n=0; const t=setInterval(()=>{ n++; if(DSU){ clearInterval(t); try{ if(typeof C!=='undefined'&&C) render(); }catch(e){} } else if(n>60) clearInterval(t); },300); })();
+
+/* ===== круг 14 (F22-4): кнопка dnd.su у заклинаний («Магия», «Бой») и у умений класса, вида и предыстории («Умения») ===== */
+function dsuBtn(u){ return '<p class="dsurow"><a class="btn dsulink" data-exact="1" href="'+esc(u)+'" target="_blank" rel="noopener" onclick="dsuGo(event,this)">Подробнее на dnd.su '+(typeof ic==='function'?ic('right','14px'):'→')+'</a></p>'; }
+function dsuGo(e,a){ if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey) return; e.preventDefault(); e.stopPropagation(); dsuOpen(a.href,dsuTitle(a)); }
+if(typeof spellRow==='function'){ const _sr=spellRow; spellRow=function(s){ const h=_sr.apply(this,arguments); try{ if(DSU&&s&&h.endsWith('</div></div>')&&!/dsulink/.test(h)){ const u=dsuFind([s.en,s.n].filter(Boolean),'spells'); if(u) return h.slice(0,-12)+dsuBtn(u)+'</div></div>'; } }catch(e){} return h; }; }
+if(typeof blk==='function'){ const _bk=blk; blk=function(n){ const h=_bk.apply(this,arguments); try{ if(!DSU||/dsulink/.test(h)||typeof C==='undefined'||!C) return h; const tg=typeof tagOf==='function'?tagOf(n&&n.attrs||{}):''; const lab=String(n&&n.attrs&&n.attrs.sourceLabel||'').replace(/\s*\d+.*$/,'').trim(); let u=null;
+    if(tg==='class') u=(lab&&dsuFind([lab],'class'))||dsuFind([C.d.info?.charClass?.value].filter(Boolean),'class');
+    else if(tg==='species') u=dsuFind([C.d.info?.race?.value,lab].filter(Boolean),'species');
+    else if(tg==='bg') u=dsuFind([C.d.info?.background?.value,lab].filter(Boolean),'backgrounds');
+    if(!u) return h; const i=h.lastIndexOf('<button class="pen"'); return i>0?h.slice(0,i)+dsuBtn(u)+h.slice(i):h.slice(0,-12)+dsuBtn(u)+'</div></div>'; }catch(e){ return h; } }; }
