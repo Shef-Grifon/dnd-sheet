@@ -1383,17 +1383,17 @@ function wildBanner(){ const id=C.ui.wild?.form, c=id&&crById(id); if(!c) return
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).finally(start);
 </script>
-<script src="levelup.js?v=35"></script>
-<script src="rules.js?v=35"></script>
-<script src="summons.js?v=35"></script>
-<script src="edit.js?v=35"></script>
-<script src="info.js?v=35"></script>
-<script src="create.js?v=35"></script>
-<script src="ref.js?v=35"></script>
-<script src="prof.js?v=35"></script>
-<script src="abil.js?v=35"></script>
-<script src="icons.js?v=35"></script>
-<script src="dsu.js?v=35"></script>
-<script src="catalog.js?v=35"></script>
+<script src="levelup.js?v=36"></script>
+<script src="rules.js?v=36"></script>
+<script src="summons.js?v=36"></script>
+<script src="edit.js?v=36"></script>
+<script src="info.js?v=36"></script>
+<script src="create.js?v=36"></script>
+<script src="ref.js?v=36"></script>
+<script src="prof.js?v=36"></script>
+<script src="abil.js?v=36"></script>
+<script src="icons.js?v=36"></script>
+<script src="dsu.js?v=36"></script>
+<script src="catalog.js?v=36"></script>
 </body>
 </html>
