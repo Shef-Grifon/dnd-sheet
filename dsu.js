@@ -125,3 +125,30 @@ function dsuKindByName(t,lab){ try{ const nm=String(typeof luNameShow==='functio
   const rid=C.d.info?.race?.id||''; const sp=typeof SPEC!=='undefined'&&SPEC[rid]; if(sp&&hit((sp.tr||[]).map(x=>x[0]))) return 'species';
   const L=String(lab||''); if(typeof CLASS_RU!=='undefined'&&Object.values(CLASS_RU).some(c=>c&&L.includes(c))) return 'class'; if(sp&&L.includes(sp.n)) return 'species'; }catch(e){} return ''; }
 
+/* круг 17, F25-7: жест/кнопка «назад» (iOS, Android, браузер) закрывает поиск и любую шторку.
+   Одна запись истории на открытую шторку (замена содержимого её не добавляет); закрытие кнопкой убирает запись; панель dnd.su — своя запись поверх. */
+(function(){ try{ history.scrollRestoration='manual'; }catch(e){} /* иначе «назад» по записи шторки возвращает старую прокрутку листа */
+  /* Запись истории на шторку ставится один раз и переиспользуется; закрытие кнопкой НЕ вызывает history.back()
+     (иначе при быстрых открытиях/закрытиях два шага назад уводили со страницы приложения). Жест «назад» закрывает шторку. */
+  const shown=()=>$('sheet')?.classList.contains('show'); const st=()=>history.state||{};
+  const _o=openSheet; openSheet=function(){ const was=shown(); const r=_o.apply(this,arguments); try{ if(!was&&!st().sheet&&!st().dsuPane) history.pushState({sheet:1},''); }catch(e){} return r; };
+  window.addEventListener('popstate',()=>{
+    if(st().sheet||st().dsuPane) return; /* закрылась панель dnd.su — шторка под ней остаётся */
+    if(shown()){ if(window.SHEET_STACK&&SHEET_STACK.length){ sheetBack(); try{ history.pushState({sheet:1},''); }catch(e){} return; } closeSheet(); } });
+})();
+/* круг 17: вложенные окна — в шапке «Назад» (на предыдущий экран с его прокруткой и введёнными значениями) и «Готово» (закрыть всё);
+   у окон верхнего уровня — только «Готово». Название слева, за значком; кнопки справа и не сжимаются. Жест «назад» iOS = «Назад». */
+window.SHEET_STACK=[];
+function sheetTitle(b){ const h=(b||$('sheetBody'))?.querySelector('h3'); if(!h) return ''; const c=h.cloneNode(true); c.querySelectorAll('button,.muted,small').forEach(x=>x.remove()); return c.textContent.replace(/\s+/g,' ').trim(); }
+function sheetSnap(){ const b=$('sheetBody'); return {html:b.innerHTML,top:$('sheet').scrollTop,t:sheetTitle(b),vals:[...b.querySelectorAll('input,select,textarea')].map(x=>x.type==='checkbox'||x.type==='radio'?x.checked:x.value)}; }
+function sheetHead(){ const b=$('sheetBody'), h=b&&b.querySelector('h3'); if(!h) return; h.classList.add('shd');
+  [...h.querySelectorAll('button')].forEach(x=>{ const t=x.textContent.trim(); if(/^(Закрыть|Готово)$/.test(t)){ x.textContent='Готово'; x.className='done'; x.setAttribute('onclick','closeSheet()'); x.classList.add('shd-ok'); } else if(/^(←\s*)?Назад$/.test(t)) x.classList.add('shd-back'); });
+  let back=h.querySelector('.shd-back'); if(SHEET_STACK.length){ if(!back){ back=document.createElement('button'); h.appendChild(back); } back.className='done alt shd-back'; back.textContent='Назад'; back.setAttribute('onclick','sheetBack()'); } else if(back&&/openRef\(\)/.test(back.getAttribute('onclick')||'')){ /* верхний уровень: «Назад» в справочник оставляем как переход */ }
+  if(!h.querySelector('.shd-ok')){ const ok=document.createElement('button'); ok.className='done shd-ok'; ok.textContent='Готово'; ok.setAttribute('onclick','closeSheet()'); h.appendChild(ok); }
+  const bx=h.querySelector('.shd-btns')||document.createElement('span'); bx.className='shd-btns'; [h.querySelector('.shd-back'),h.querySelector('.shd-ok')].filter(Boolean).forEach(x=>bx.appendChild(x)); h.querySelectorAll(':scope>button').forEach(x=>bx.insertBefore(x,bx.firstChild)); h.appendChild(bx);
+  if(![...h.childNodes].some(n=>n!==bx&&(n.nodeType===1?n.tagName==='SPAN'&&n.classList.contains('shd-t'):false))){ const t=document.createElement('span'); t.className='shd-t'; [...h.childNodes].filter(n=>n!==bx).forEach(n=>t.appendChild(n)); h.insertBefore(t,bx); } }
+function sheetBack(){ const p=SHEET_STACK.pop(); if(!p){ closeSheet(); return; } const b=$('sheetBody'); b.innerHTML=p.html; const els=[...b.querySelectorAll('input,select,textarea')]; els.forEach((x,i)=>{ if(p.vals[i]===undefined) return; if(x.type==='checkbox'||x.type==='radio') x.checked=p.vals[i]; else x.value=p.vals[i]; }); sheetHead(); $('sheet').scrollTop=p.top; }
+(function(){ const _o=openSheet; openSheet=function(html){ const sh=$('sheet'), was=sh?.classList.contains('show'); let snap=null; if(was){ try{ snap=sheetSnap(); }catch(e){} } const r=_o.apply(this,arguments); try{ if(snap){ const nt=sheetTitle(); if(nt&&nt!==snap.t) SHEET_STACK.push(snap); } else SHEET_STACK.length=0; sheetHead(); }catch(e){} return r; };
+  const _c=closeSheet; closeSheet=function(){ SHEET_STACK.length=0; return _c.apply(this,arguments); };
+  const st=document.createElement('style'); st.textContent='.sheet h3.shd{display:flex;align-items:center;justify-content:flex-start;gap:8px}.sheet h3.shd>.shd-t{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px;overflow-wrap:anywhere;text-align:left}.sheet h3.shd>.shd-btns{flex:none;display:inline-flex;gap:6px;margin-left:auto;align-items:center}.sheet h3.shd .shd-btns>*{flex:none;white-space:nowrap}'; document.head.appendChild(st); })();
+

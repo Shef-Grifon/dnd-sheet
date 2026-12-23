@@ -432,6 +432,32 @@ main{padding-bottom:72px}
 /* F14-6 (круг 7): у кнопок во всю ширину текст не уходит под плавающую кнопку заметок (52 px + отступ 14 px) */
 main .btn[style*="width:100%"]{padding-left:58px;padding-right:58px}
 main .addbtn.big{padding-left:58px;padding-right:58px}main .blk>.head{padding-right:58px}
+/* круг 17, п.1: плашки — отдельной строкой под заголовком и кнопками, переносятся, не заходят под «−/+» (широкий шрифт iOS) */
+.blk .head{flex-wrap:wrap;row-gap:4px}
+.blk .head .ttl:has(>.achips){display:contents}
+.blk .head .ttl:has(>.achips)>b{flex:1 1 0;min-width:auto;align-self:center}
+.blk .head .ttl>.achips{order:9;flex:0 0 100%;margin:0;padding-left:30px;box-sizing:border-box}
+.blk .ttl b{overflow-wrap:break-word}
+/* круг 17, F25-L2/L3: название не сжимается в столбик и не уходит под «−/+», значок отдыха и книгу — тесно, значит, кнопки переходят ниже; бейдж «Класс, N ур.» и плашки — отдельными строками с отступом */
+.blk .head .ttl{flex:1 1 0;min-width:auto}
+.blk .head:has(>.tag,>.ttl>.achips)::after{content:"";order:8;flex:0 0 100%;height:0;margin-top:-4px}
+.blk .head>.tag{order:9;margin-left:30px;align-self:flex-start}
+/* круг 17, п.3: счётчик в заголовке раздела не переносится — переносится заголовок */
+h2 .cnt{white-space:nowrap;flex:none}
+.grid3>.chk{min-width:0;overflow-wrap:anywhere}
+/* круг 17: подписи «модификатор/значение» и стрелка блока не вылезают при широком шрифте */
+.blk .arrow{flex:none}
+.blk .arrow .icw{display:block;width:22px;height:22px;margin:0;letter-spacing:0!important}
+.blk .arrow svg.ic{display:block;width:22px;height:22px}
+/* круг 17: кнопка-разделитель круга в наборе заклинаний не шире окна; длинное название заклинания переносится */
+.lvsep.lvbtn{width:calc(100% - 4px)}
+.res .t b{overflow-wrap:break-word;hyphens:auto}
+.pkbox .icw{margin:0;width:auto;height:auto;border:0;background:none!important}
+/* круг 17, F25: подсветка найденного */
+.srflash{outline:2px solid var(--accent);outline-offset:2px;transition:outline-color 1.2s}
+/* круг 17, п.2: текст в плитках (атака, Сл, урон, лечение, длительность, эффект) не выходит за плитку */
+main .attack>.val,.bigt .tile2,.spellhead .tile,.val{min-width:0;overflow-wrap:anywhere;hyphens:auto}
+.achips i{display:inline-block;flex:0 0 auto;white-space:normal!important;max-width:100%;overflow-wrap:anywhere;box-sizing:border-box} /* не сжимать плашку: переносится только та, что шире строки */
 /* круг 11, п.2: плитки Сл/атака/характеристика — содержимое по центру, числа на одной линии */
 .bigt .tile2,.spellhead .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0}
 .bigt .tile2 b,.spellhead .tile b{line-height:1.2}
@@ -540,6 +566,9 @@ main .sec>.ab14w .ab14{position:relative;padding:8px 8px 6px;border-left:3px sol
 .ab14m{width:54px;height:54px;border-radius:50%;border:2px solid var(--accent);display:grid;place-items:center;background:var(--bg)}.ab14m b{font:700 22px "PT Serif",serif;color:var(--hi)}
 .ab14s{width:40px;height:40px;border:1.5px solid var(--line);border-radius:8px;display:grid;place-items:center;background:var(--bg)}.ab14s b{font-size:16px;color:var(--hi)}
 .ab14l{display:flex;justify-content:center;gap:8px;font-size:8.5px;color:var(--muted);margin:2px 0 4px}.ab14l span:first-child{width:54px;text-align:center}.ab14l span:last-child{width:40px;text-align:center}
+/* круг 17: подписи «модификатор/значение» не вылезают при широком шрифте */
+.ab14l span:first-child{width:auto;min-width:54px}
+.ab14l span:last-child{width:auto;min-width:40px}
 .sk14{display:flex;align-items:center;gap:5px;width:100%;padding:5px 0;font-size:12px;line-height:1.2;text-align:left;border-top:1px solid color-mix(in srgb,var(--line) 35%,transparent)}
 .sk14 b{min-width:24px;text-align:right;font-size:13px;color:var(--hi)}.sk14>span:last-child{min-width:0;overflow-wrap:anywhere}
 .sk14.sv{font-weight:700}.sk14.sv>span:last-child{font-weight:700}
@@ -724,6 +753,12 @@ const SET_ITEMS=[[/пояс силы холмового великана/i,'str'
 const POT_SET=[[/холмового/i,21],[/(ледяного|морозного|каменного)/i,23],[/огненного/i,25],[/облачного/i,27],[/штормового/i,29]];
 function itemSet(a){ let v=0; (C.d.attunementsList||[]).forEach(x=>{ if(!x.value||!x.checked) return; const f=SET_ITEMS.find(y=>y[0].test(x.value)); if(f&&f[1]===a) v=Math.max(v,f[2]); });
   if(a==='str') (C.ui?.fx||[]).forEach(f=>{ if(/^Зелье силы .*великана/i.test(f[0])){ const p=POT_SET.find(y=>y[0].test(f[0])); if(p) v=Math.max(v,p[1]); } }); return v; } // «становится N» (пояса, перчатки) не понижает и не складывается
+/* круг 17: откуда итоговое значение характеристики — окно характеристики и подсказка на карточке */
+function scoreWhy(a){ const out=[]; const bs=B().filter(b=>b.target==='stat.'+a+'.score'); bs.forEach(b=>{ const v=b.mode==='add'?+(b.value??evalX(b.expr)):+b.value||0; const src=b.source||{}; const KR={background:'предыстория',species:'вид',race:'вид',class:'класс',subclass:'подкласс',feat:'черта',item:'предмет'}; const l0=src.label||b.label||'бонус'; const l=(typeof luNameShow==='function'?luNameShow(l0):l0)+(KR[src.kind]?' — '+KR[src.kind]:''); out.push(b.mode==='set'?[l,'становится '+v]:[l,sg(v)]); });
+  (C.d.attunementsList||[]).forEach(x=>{ if(!x.value||!x.checked) return; const f=SET_ITEMS.find(y=>y[0].test(x.value)); if(f&&f[1]===a) out.push([x.value+' — предмет','становится '+f[2]]); });
+  if(a==='str') (C.ui?.fx||[]).forEach(f=>{ if(/^Зелье силы .*великана/i.test(f[0])){ const p=POT_SET.find(y=>y[0].test(f[0])); if(p) out.push([f[0]+' — эффект','становится '+p[1]]); } }); return out; }
+/* круг 17, F26-6: кости в интерфейсе — «2к6+3», не «2d6+3» */
+function diceRu(t){ return String(t??'').replace(/(\d*)[dD](\d)/g,'$1к$2'); }
 const mod=a=>Math.floor((score(a)-10)/2);
 const sg=n=>(n>=0?'+':'')+n;
 function evalX(x){ if(x==null||x==='') return 0; if(typeof x==='number') return x;
@@ -827,6 +862,8 @@ function fmtDur(d){ if(!d) return ''; const t=DUR[d.units]||d.units||''; return 
 /* круг 16, F24-5/F24-6: вид урона по частям и кости, которых нет в данных каталога */
 const DT_FIX={'Destructive Wave':'звук + излучение или некротика (на выбор)'};
 const DMG_FIX={"Dragon's Breath":'3d6','Glyph of Warding':'5d8','Fire Shield':'2d8'};
+/* круг 17, F25-9: плитка заклинаний, где кость из данных вводит в заблуждение */
+const SPELL_TILE={'Aid':['+5 хитов','максимум и текущие',1],'Revivify':['1 хит','возвращает к жизни',1]};
 const SPELL_REN={'Darkvision':['Тёмное зрение','Ночное зрение']};
 const DT_CHOICE=new Set(["Chromatic Orb", "Sorcerous Burst", "Elemental Weapon", "Conjure Minor Elementals", "Prismatic Spray", "Spirit Guardians",  "Dragon's Breath", "Glyph of Warding", "Chaos Bolt", "Spirit Shroud", "Absorb Elements", "Elemental Bane", "Summon Draconic Spirit", "Fire Shield", "Protection from Energy"]);
 function fromLss(o){ const y=o.system||{}, nm=String(o.name||''), m=nm.match(/^(.*?)\s*\[(.*)\]\s*$/);
@@ -912,7 +949,7 @@ function weaponRows(){
   return W.map((w,wi)=>{ const R=wCalc(w), a=R.a, m=mod(a), p=R.p?prof():0, atk=R.atk;
     const dm=dice(R.dmg);
     const am=ammoOf(w); const br=/^Оружие дыхания/i.test(w.name?.value||'');
-    return '<div class="attack" onclick="this.classList.toggle(\'open\')"><button class="name"><b>'+esc(w.name?.value||'Оружие')+'</b><small>'+(R.p||!wCat(w)?'':'<span style="color:var(--dmg)">⚠ нет владения — без бонуса владения. </span>')+esc((w.notes?.value||'').replace(/\.?\s*Осталось:\s*\d+/,''))+'</small>'+(am!=null?'<span class="ammo" onclick="event.stopPropagation()"><span class="muted">'+(/лук|арбалет|праща|боеприпас/i.test((w.name?.value||'')+(w.notes?.value||''))?'Боеприпасы':'Осталось')+'</span><span class="pm s" onclick="ammoStep(\''+w.id+'\',-1)">−</span><b>'+am+'</b><span class="pm s" onclick="ammoStep(\''+w.id+'\',1)">+</span></span>':'')+'</button><div class="val">'+(br?'<small style="display:block;font-size:9px">Сл</small>'+(8+mod('con')+prof()):sg(atk)+fxAtk())+'</div><div class="val dmg">'+esc(dm||'—')+'<small>'+esc((w.dmgType?.value||'').toLowerCase())+'</small></div><div class="why">'+(R.extra&&R.extra.length?'<div class="muted" style="font-size:12px">'+R.extra.map(esc).join(' · ')+'</div>':'')+(exhP()?'<div class="muted" style="font-size:12px">истощение −'+exhP()+' к атаке</div>':'')+(br?'<b>Сл '+(8+mod('con')+prof())+'</b> = 8 + Телосложение '+sg(mod('con'))+' + бонус владения +'+prof()+' · спасбросок, бонуса атаки нет':'<b>Атака '+sg(atk)+'</b> = '+AB_RU[a]+' '+sg(m)+(p?' + бонус владения +'+p:' (нет владения)'))+'<br><b>Урон</b> '+esc(lssCodeRu(w.dmg?.value||''))+' → '+esc(dm)+'<br><button class="pen" onclick="event.stopPropagation();editWeapon('+wi+')">✎ Изменить оружие</button>'+(typeof infoHas==='function'&&infoHas(w.name?.value||'')?' <button class="pen" onclick="event.stopPropagation();infoCard(C.d.weaponsList['+wi+'].name.value)">ⓘ Что даёт</button>':'')+'</div></div>'; }).join('')+poleRow(W)+add;
+    return '<div class="attack" onclick="this.classList.toggle(\'open\')"><button class="name"><b>'+esc(w.name?.value||'Оружие')+'</b><small>'+(R.p||!wCat(w)?'':'<span style="color:var(--dmg)">⚠ нет владения — без бонуса владения. </span>')+esc((w.notes?.value||'').replace(/\.?\s*Осталось:\s*\d+/,''))+'</small>'+(am!=null?'<span class="ammo" onclick="event.stopPropagation()"><span class="muted">'+(/лук|арбалет|праща|боеприпас/i.test((w.name?.value||'')+(w.notes?.value||''))?'Боеприпасы':'Осталось')+'</span><span class="pm s" onclick="ammoStep(\''+w.id+'\',-1)">−</span><b>'+am+'</b><span class="pm s" onclick="ammoStep(\''+w.id+'\',1)">+</span></span>':'')+'</button><div class="val">'+(br?'<small style="display:block;font-size:9px">Сл</small>'+(8+mod('con')+prof()):sg(atk)+fxAtk())+'</div><div class="val dmg">'+esc(diceRu(dm||'—'))+'<small>'+esc((w.dmgType?.value||'').toLowerCase())+'</small></div><div class="why">'+(R.extra&&R.extra.length?'<div class="muted" style="font-size:12px">'+R.extra.map(esc).join(' · ')+'</div>':'')+(exhP()?'<div class="muted" style="font-size:12px">истощение −'+exhP()+' к атаке</div>':'')+(br?'<b>Сл '+(8+mod('con')+prof())+'</b> = 8 + Телосложение '+sg(mod('con'))+' + бонус владения +'+prof()+' · спасбросок, бонуса атаки нет':'<b>Атака: к20 '+(atk<0?'− ':'+ ')+Math.abs(atk)+'</b><br>Откуда '+sg(atk)+': '+AB_RU[a]+' '+sg(m)+(p?' + бонус владения +'+p:' (нет владения)'))+'<br><b>Урон</b> '+esc(lssCodeRu(w.dmg?.value||''))+' → '+esc(diceRu(dm))+'<br><button class="pen" onclick="event.stopPropagation();editWeapon('+wi+')">✎ Изменить оружие</button>'+(typeof infoHas==='function'&&infoHas(w.name?.value||'')?' <button class="pen" onclick="event.stopPropagation();infoCard(C.d.weaponsList['+wi+'].name.value)">ⓘ Что даёт</button>':'')+'</div></div>'; }).join('')+poleRow(W)+add;
 }
 /* F1-5: Мастер древкового оружия — удар противоположным концом (бонусное действие после Атаки боевым посохом, копьём или тяжёлым оружием с досягаемостью) */
 function poleRow(W){ if(typeof luHasFeat!=='function'||!luHasFeat('Мастер древкового оружия')) return ''; const w=W.find(x=>{ const c=wCat(x); return c&&(['Боевой посох','Копьё'].includes(c[0])||/тяжёл/i.test(c[3])&&/досягаем/i.test(c[3])); }); if(!w) return '';
@@ -933,12 +970,13 @@ function spellRow(s,opts={}){
   let dm=s.dmg; if(dm&&s.scale){ const L=lvl(), n=L>=17?4:L>=11?3:L>=5?2:1; dm=dm.replace(/^1/,n); }
   if(dm&&agonOn(s)&&!/\+MOD/.test(dm)) dm+=sg(mod('cha')); // Мучительный взрыв: + Хар к урону выбранного заговора
   if(dm&&s.l===0&&s.kind!=='heal'&&potentOn()&&(!s.cls?.length||s.cls.includes(cls()))&&!/\+MOD/.test(dm)) dm+=sg(mod('wis')); // F1-15: Могущественные заклинания (жрец/друид 7) — + Мдр к урону заговоров класса
-  if(dm){ dm=dm.replace(/\+MOD/g,(ab?sg(mod(ab)):'')); v2=esc(dm)+'<small>'+esc(s.dt||'')+'</small>'; cl2='val dmg'+(s.kind==='heal'?' heal':''); }
-  if(s.kind==='heal'&&v1==='—'){ v1='лечение'; } else if(s.eff){ v2=esc(s.eff)+'<small>'+(s.html?'длительность':'без урона')+'</small>'; }
+  if(dm){ dm=dm.replace(/\+MOD/g,(ab?sg(mod(ab)):'')); v2=esc(diceRu(dm))+'<small>'+esc(s.dt||'')+'</small>'; cl2='val dmg'+(s.kind==='heal'?' heal':''); }
+  if(s.kind==='heal'&&v1==='—'){ v1='—'; } else if(s.eff){ v2=esc(s.eff)+'<small>'+(s.html?'длительность':'без урона')+'</small>'; cl2='val dmg util'; } /* круг 17, п.2: слова в плитке — мелким кеглем/подписью, не вылезают */
+  const TF=SPELL_TILE[s.en]; if(TF){ v1='—'; cl1='val util'; v2=esc(TF[0])+'<small>'+esc(TF[1])+'</small>'; cl2='val dmg'+(TF[2]?' heal':''); } /* круг 17, F25-9 */
   const pin=opts.pin?'<span class="pin'+(opts.pinned?' on':'')+'" data-pin="'+s.id+'" title="Закрепить вне лимита">📌</span>':'';
   const prep=opts.prep!=null?'<span class="prep'+(opts.prep?' on':'')+'" data-prep="'+s.id+'" title="Подготовлено"></span>':'';
   const sub=opts.sub||[s.r,s.t,s.d].filter(Boolean).join(' · ');
-  const why=(s.kind==='atk'?'<b>Атака '+sg(at)+'</b> = '+AB_RU[ab]+' '+sg(mod(ab))+' + бонус владения +'+prof()+(focusB('atk')&&C.ui.spellOv?.atk==null?' + '+esc(focusB('why'))+' +'+focusB('atk'):'')+'<br>':'')+(s.kind==='save'?'<b>Сл '+dc+'</b> = 8 + '+AB_RU[ab]+' '+sg(mod(ab))+' + бонус владения +'+prof()+(focusB('dc')&&C.ui.spellOv?.dc==null?' + фокусировка +'+focusB('dc'):'')+' · спасбросок '+AB_RU[s.save]+'<br>':'')+'<span class="muted">'+[s.l===0?'Заговор':s.l?s.l+' круг':'',s.sch,s.t,s.r,s.d,s.comp?'Компоненты: '+s.comp:''].filter(Boolean).map(esc).join(' · ')+'</span><br>'+(s.html?'<div class="desc">'+s.html+'</div>':esc(s.txt||''))+(s.up&&!/^0\s*[dк]/i.test(String(s.up))?'<br>+'+esc(s.up)+' за каждый круг ячейки выше '+s.l+'-го':'')+(s.rit?'<br><b>Ритуал</b>':'')+(s.en?'<br><span class="muted">'+esc(s.en)+(s.src?' · '+esc(s.src):'')+'</span>':'')+(typeof spellCreatureBtn==="function"?spellCreatureBtn(s):"")+(typeof spellFreeBtn==='function'?spellFreeBtn(s):'');
+  const why=(s.kind==='atk'?'<b>Атака: к20 '+(at<0?'− ':'+ ')+Math.abs(at)+'</b><br>Откуда '+sg(at)+': '+AB_RU[ab]+' '+sg(mod(ab))+' + бонус владения +'+prof()+(focusB('atk')&&C.ui.spellOv?.atk==null?' + '+esc(focusB('why'))+' +'+focusB('atk'):'')+'<br>':'')+(s.kind==='save'?'<b>Сл '+dc+'</b> = 8 + '+AB_RU[ab]+' '+sg(mod(ab))+' + бонус владения +'+prof()+(focusB('dc')&&C.ui.spellOv?.dc==null?' + фокусировка +'+focusB('dc'):'')+' · спасбросок '+AB_RU[s.save]+'<br>':'')+'<span class="muted">'+[s.l===0?'Заговор':s.l?s.l+' круг':'',s.sch,s.t,s.r,s.d,s.comp?'Компоненты: '+s.comp:''].filter(Boolean).map(esc).join(' · ')+'</span><br>'+(s.html?'<div class="desc">'+s.html+'</div>':esc(s.txt||''))+(s.up&&!/^0\s*[dк]/i.test(String(s.up))?'<br>+'+esc(s.up)+' за каждый круг ячейки выше '+s.l+'-го':'')+(s.rit?'<br><b>Ритуал</b>':'')+(s.en?'<br><span class="muted">'+esc(s.en)+(s.src?' · '+esc(s.src):'')+'</span>':'')+(typeof spellCreatureBtn==="function"?spellCreatureBtn(s):"")+(typeof spellFreeBtn==='function'?spellFreeBtn(s):'');
   return '<div class="attack'+(s.unknown?' unknown':'')+(opts.pinned?' pinned':'')+'" onclick="this.classList.toggle(\'open\')"><button class="name"><b>'+prep+esc(s.n)+marks+pin+'</b><small>'+esc(sub)+'</small></button><div class="'+cl1+'">'+v1+'</div><div class="'+cl2+'">'+v2+'</div><div class="why">'+why+'</div></div>';
 }
 function spellState(){
@@ -974,7 +1012,7 @@ function resStep(id,d){ const r=C.d.resources[id]; const was=+(r.current??rmax(r
   if(d<0&&r.current<was&&cls()==='barbarian'&&(/:rage$/.test(id)||/^Ярость/.test(r.name||''))&&!fxOn('Ярость')){ const b=BUFFS.find(x=>x[0]==='Ярость'); C.ui.fx=C.ui.fx||[]; C.ui.fx.push(['Ярость',b[1],'buff']); renderHeader(); toast('<b>Ярость</b> включена в «Состояниях»'+(rageHeavy()?' — но в тяжёлом доспехе она не действует':'')); } // F1-3: трата Ярости включает эффект
   save(); const y=scrollY; renderFight(); renderFeats(); try{ renderChar(); }catch(e){} applyCollapse(); if(scrollY!==y) scrollTo(0,y); } /* круг 15: и заметки «Персонажа» */
 function fxRows(){
-  let h=(C.ui.fx||[]).map((f,i)=>'<div class="card fx '+f[2]+'"><div class="t"><b>'+esc(f[0])+'</b><small>'+esc(f[1])+(f[0]==='Ярость'&&rageHeavy()?' <span style="color:var(--dmg)">⚠ в тяжёлом доспехе Ярость не действует</span>':'')+'</small></div>'+(typeof infoBtn==='function'?infoBtn(f[0],'infoCard(C.ui.fx['+i+'][0])',true):'')+'<button class="x" onclick="C.ui.fx.splice('+i+',1);save();renderHeader();renderFight();applyCollapse()">✕</button></div>').join('');
+  let h=(C.ui.fx||[]).map((f,i)=>'<div class="card fx '+f[2]+'"><div class="t"><b>'+esc(f[0])+'</b><small>'+esc(f[1])+(f[0]==='Ярость'&&rageHeavy()?' <span style="color:var(--dmg)">⚠ в тяжёлом доспехе Ярость не действует</span>':'')+'</small></div>'+(typeof infoBtn==='function'?infoBtn(f[0],'infoCard(C.ui.fx['+i+'][0])',true):'')+'<button class="x" onclick="C.ui.fx.splice('+i+',1);save();fxRender()">✕</button></div>').join('');
   return h+'<button class="addbtn" onclick="openFx()">+ добавить состояние или эффект</button>';
 }
 function exh(d){ C.ui.exh=Math.max(0,Math.min(6,(C.ui.exh||0)+d)); save(); renderFight(); applyCollapse(); }
@@ -1002,8 +1040,8 @@ function renderFight(){
 /* F2-2: Благословение (+1к4 к атакам и спасброскам), Отравленный (помеха к атакам и проверкам) — пометки у бросков */
 const fxTag=(t,c)=>'<small class="fxtag" style="display:block;font-size:9px;line-height:1.1;color:var('+(c||'--accent')+')">'+t+'</small>';
 function fxAtk(){ return (fxOn('Благословение')?fxTag('+1к4'):'')+(typeof cndAtkTag==='function'?cndAtkTag():(fxOn('Отравленный')?fxTag('помеха','--dmg'):'')); }
-const fxSave=a=>(fxOn('Благословение')?' <small style="color:var(--accent)">+1к4</small>':'')+(a&&typeof cndSaveTag==='function'?cndSaveTag(a):'');
-const passV=k=>ovr('pass.'+k,10+skillV(k)-(skDis(k)?5:0)); // пассивная проверка: помеха −5
+const fxSave=a=>{ let r=(fxOn('Благословение')?' <small style="color:var(--accent)">+1к4</small>':'')+(a&&typeof cndSaveTag==='function'?cndSaveTag(a):''); const why=[]; if(a==='str'&&fxOn('Ярость')) why.push('Ярость'); if(a==='dex'&&fxOn('Ускорение')) why.push('Ускорение'); if(why.length&&!/авто-провал|помеха/.test(r)) r+=' <small style="color:var(--heal)" title="'+why.join(', ')+'">преим.</small>'; return r; }; /* круг 17, F26-1/F26-3: Ярость — преим. на спасброски Силы, Ускорение — Ловкости */
+const passV=k=>{ const d=skDis(k); return ovr('pass.'+k,10+skillV(k)+(/обычно/.test(d)?0:/преим/.test(d)?5:d?-5:0)); }; // пассивная проверка: помеха −5, преимущество +5 (круг 17)
 function skDis(k){ const cd=['Отравленный','Испуганный'].filter(fxOn); if(cd.length) return ' <small style="color:var(--dmg)" title="'+cd.join(', ')+(cd.includes('Испуганный')?' (Испуганный — пока виден источник страха)':'')+'">помеха</small>'; const id=wornArmor(), a=id&&ARMOR[id]; if(!a) return ''; const noP=a[4]&&!hasProf('armor-'+a[4]); if((k==='stealth'&&a[3])||(noP&&/str|dex/.test(SKILLS[k][1]))) return ' <small style="color:var(--dmg)" title="'+esc(a[0])+(noP?' без владения':'')+'">помеха</small>'; return ''; }
 function renderSkills(){
   const view=localStorage.getItem('dnd.skillView')||'groups';
@@ -1027,15 +1065,15 @@ function renderSkills(){
     return; }
   /* классический лист LSS 2014: карточки характеристик в две колонки */
   const card=a=>{ const sk=Object.keys(SKILLS).filter(k=>SKILLS[k][1]===a);
-    return '<div class="card ab14 ability"><div class="ab14h">'+AB_RU[a]+'</div>'+
-      '<div class="ab14n"><div class="ab14m"><b>'+sg(mod(a))+'</b></div><div class="ab14s"><b>'+score(a)+'</b></div></div><div class="ab14l"><span>модификатор</span><span>значение</span></div>'+
+    return '<div class="card ab14 ability"><div class="ab14h">'+AB_RU[a]+'<button class="ab14g2" title="Настроить: '+AB_RU[a]+'" aria-label="Настроить" onclick="abilWin(\''+a+'\')">'+(typeof ic==='function'?ic('gear'):'⚙')+'</button></div>'+
+      '<div class="ab14n"><div class="ab14m"><b>'+sg(mod(a))+'</b></div><div class="ab14s"><b'+(score(a)!==+(C.d.stats?.[a]?.score||10)?' style="color:var(--accent)" title="'+esc(scoreWhy(a).map(x=>x.join(' ')).join('; '))+'"':'')+'>'+score(a)+'</b></div></div><div class="ab14l"><span>модификатор</span><span>значение</span></div>'+
       '<button class="sk14 sv p'+(saveP(a)?1:0)+'" onclick="svTip(\''+a+'\')"><span class="pd p'+(saveP(a)?1:0)+'"></span><b class="'+om('save.'+a)+'">'+sg(saveV(a))+'</b><span>Спасбросок'+fxSave(a)+'</span></button>'+
       sk.map(k=>{ const p=skillP(k); return '<button class="sk14 p'+p+'" onclick="skTip(\''+k+'\')"><span class="pd p'+p+'"></span><b class="'+om('skill.'+k)+'">'+sg(skillV(k))+'</b><span>'+SKILLS[k][0]+skDis(k)+'</span></button>'; }).join('')+'</div>'; };
   const cols='<div class="ab14w"><div class="ab14c">'+['str','dex','int'].map(card).join('')+'</div><div class="ab14c">'+['con','wis','cha'].map(card).join('')+'</div></div>';
   const top='<div class="card r13pbw"><span class="circ'+om('prof')+'">'+sg(prof())+'</span><b>Бонус владения</b></div>';
   const bottom='<div class="r13bot">'+exhRow+'<button class="card r13insp" onclick="inspTog()">'+sq(insp)+'<span>Героическое вдохновение</span></button></div>';
   const legend='<div class="legend"><span class="pd p0"></span>нет &nbsp; <span class="pd p1"></span>владение &nbsp; <span class="pd p2"></span>экспертиза</div>';
-  $('tab-skills').innerHTML=sw+sec('Характеристики и навыки',top+cols+legend+bottom+edb)+tail; /* круг 15: одна точка входа — кнопка внизу (как в режиме «Списком») */
+  $('tab-skills').innerHTML=sw+sec('Характеристики и навыки',top+cols+bottom+edb)+tail; /* круг 17: легенда кружков убрана — объяснение в окне характеристики */ /* круг 15: одна точка входа — кнопка внизу (как в режиме «Списком») */
 }
 /* круг 13: истощение (0–6) и подсказки к навыкам/спасброскам */
 function exhHint(e,sh){ return e?(e>=6?'6 — смерть':'−'+2*e+' к каждому к20, скорость −'+5*e+' футов'):sh?'нет':'нет · долгий отдых снимает 1 уровень'; }
@@ -1265,7 +1303,9 @@ function coinX(){ const n=+$('xamt').value||0, f=$('xfrom').value, t=$('xto').va
 function openFx(){ const has=n=>(C.ui.fx||[]).some(f=>f[0]===n);
   const it=(arr,kind)=>arr.map(c=>'<button onclick="addFx(\''+esc(c[0])+'\',\''+esc(c[1])+'\',\''+kind+'\')" style="'+(has(c[0])?'opacity:.4':'')+'"><b>'+c[0]+'</b><small>'+c[1]+'</small></button>').join('');
   openSheet('<h3>Состояния и эффекты <button class="done" onclick="closeSheet()">Готово</button></h3><div class="pick"><h4>Эффекты на вас</h4>'+it(BUFFS,'buff')+'<h4>Состояния</h4>'+it(CONDS,'cond')+'<h4>Истощение</h4><button onclick="exh(1);closeSheet()"><b>Истощение +1</b><small>−2 к к20 и −5 футов скорости за уровень, на 6 — смерть</small></button></div>'); }
-function addFx(n,t,k){ C.ui.fx=C.ui.fx||[]; if(!C.ui.fx.some(f=>f[0]===n)) C.ui.fx.push([n,t,k]); save(); renderHeader(); renderFight(); applyCollapse(); openFx(); }
+function addFx(n,t,k){ C.ui.fx=C.ui.fx||[]; if(!C.ui.fx.some(f=>f[0]===n)) C.ui.fx.push([n,t,k]); save(); fxRender(); openFx(); }
+/* круг 17: эффект может менять характеристику (зелье силы великана и т. п.) — перерисовываем весь лист, а не только «Бой» */
+function fxRender(){ const y=scrollY; render(); applyCollapse(); if(scrollY!==y) scrollTo(0,y); }
 
 function hdLeft(){ const v=C.d.vitality['hp-dice-current']; return v&&v.value!==''&&v.value!=null?+v.value:lvl(); }
 function hdSize(){ return String(C.d.vitality['hit-die']?.value||('d'+(HIT_DIE[cls()]||8))); }
@@ -1293,12 +1333,39 @@ function copyChar(id){ const c=chars.find(x=>x.id===id); if(!c) return; const n=
 function pick(id){ C=chars.find(c=>c.id===id); save(); render(); closeSheet(); window.scrollTo(0,0); }
 function delChar(id){ const c=chars.find(x=>x.id===id); if(!confirm('Удалить «'+(c.d.name?.value||'персонажа')+'» с этого устройства? Файл на LSS не пострадает.')) return; chars=chars.filter(x=>x.id!==id); localStorage.setItem('dnd.chars',JSON.stringify(chars)); if(C?.id===id){ C=chars[0]||null; } save(); closeSheet(); start(); }
 
-function openSearch(){ openSheet('<h3>Поиск по листу <button class="done alt" onclick="closeSheet()">Закрыть</button></h3><input id="q" placeholder="заклинание, умение, предмет…" style="width:100%" oninput="doSearch(this.value)" autofocus><div id="qres" class="pick" style="margin-top:8px"></div>'); setTimeout(()=>$('q').focus(),100); }
-function doSearch(q){ q=q.trim().toLowerCase(); if(q.length<2){ $('qres').innerHTML=''; return; } const res=[];
-  document.querySelectorAll('main .attack .name b, main .blk .ttl b, main .res .t b').forEach(el=>{ const t=el.textContent.replace('📌',''); const b0=t.replace(/\s*\([^()]*\)\s*$/,'').replace(/^(Черта|Боевой стиль):\s*/,'').trim(), syn=(typeof NAME_REV!=='undefined'&&NAME_REV[b0])||[]; if(t.toLowerCase().includes(q)||syn.some(x=>x.toLowerCase().includes(q))){ /* круг 15: старые имена — синонимы */ const tab=el.closest('main').id.replace('tab-',''); res.push([t,tab,el]); } });
-  Object.values(GLOSS).forEach(g=>{ if(g[0].toLowerCase().includes(q)) res.push([g[0]+' — '+g[1],'gloss']); });
-  window._res=res; $('qres').innerHTML=res.slice(0,30).map((r,i)=>'<button onclick="goRes('+i+')"><b>'+esc(r[0])+'</b><small>'+({fight:'Бой',skills:'Навыки',magic:'Магия',feats:'Умения',items:'Вещи',char:'Персонаж',gloss:'Глоссарий'})[r[1]]+'</small></button>').join('')||'<div class="empty">Ничего не найдено</div>'; }
-function goRes(i){ const r=window._res[i]; if(r[1]==='gloss') return; closeSheet(); go(r[1]); const box=r[2].closest('.attack,.blk,.res'); const s=box.closest('.sec'); if(s&&s.classList.contains('closed')) s.previousElementSibling.click(); box.classList.add('open'); box.scrollIntoView({block:'center'}); }
+function openSearch(){ openSheet('<h3>Поиск по листу <button class="done alt" onclick="closeSheet()">Закрыть</button></h3><input id="q" placeholder="заклинание, умение, предмет…" style="width:100%" oninput="doSearch(this.value)" autofocus><div id="qres" class="pick" style="margin-top:8px"></div>'); setTimeout(()=>$('q')?.focus(),100); }
+/* круг 17, F25-1…F25-8: поиск по листу — заголовки, предметы, навыки, показатели шапки, английские имена; е=ё; без меток К/Р; одинаковые — одной строкой с вкладками; затем группа «Справочник» */
+const SRCH_TAB={fight:'Бой',skills:'Навыки',magic:'Магия',feats:'Умения',items:'Вещи',char:'Персонаж'};
+function srN(t){ return String(t||'').toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ').trim(); }
+let SR_EN=null; /* ru → [en], en → ru: заклинания (CAT) и каталоги предметов/черт/предысторий/видов */
+function srEnLoad(){ if(SR_EN) return; SR_EN={ru:{},en:[]}; const add=(ru,en)=>{ if(!ru||!en) return; const k=srN(ru); (SR_EN.ru[k]=SR_EN.ru[k]||[]).includes(en)||SR_EN.ru[k].push(en); SR_EN.en.push([srN(en),ru]); };
+  try{ if(typeof CAT!=='undefined') Object.values(CAT).forEach(o=>{ const m=String(o.name||'').match(/^(.*?)\s*\[([^\]]+)\]/); if(m) add(m[1],m[2]); }); }catch(e){}
+  const FEN='Actor|Athlete|Charger|Chef|Crossbow Expert|Crusher|Defensive Duelist|Dual Wielder|Durable|Elemental Adept|Fey Touched|Grappler|Great Weapon Master|Heavily Armored|Heavy Armor Master|Inspiring Leader|Keen Mind|Lightly Armored|Mage Slayer|Martial Weapon Training|Medium Armor Master|Moderately Armored|Mounted Combatant|Observant|Piercer|Poisoner|Polearm Master|Resilient|Ritual Caster|Sentinel|Shadow Touched|Sharpshooter|Shield Master|Skill Expert|Skulker|Slasher|Speedy|Spell Sniper|Telekinetic|Telepathic|War Caster|Weapon Master|Alert|Crafter|Healer|Lucky|Magic Initiate|Musician|Savage Attacker|Skilled|Tavern Brawler|Tough'.split('|'); /* черты PHB 2024 в порядке FEATS */
+  try{ if(typeof FEATS!=='undefined'&&FEATS.length===FEN.length) FEATS.forEach((f,i)=>add(f[0].replace(' (происхождение)',''),FEN[i])); }catch(e){}
+  const J=u=>fetch(u).then(r=>r.json()).catch(()=>null);
+  Promise.all(['cat/items.json','cat/gear.json','cat/r4.json'].map(J)).then(([it,ge,r4])=>{ (it||[]).concat(ge||[]).forEach(x=>add(x.n,x.en)); if(r4) ['feats','bgs','species','gloss'].forEach(t=>(r4[t]||[]).forEach(x=>add(String(x.n||'').replace(/\s*\(.*?\)\s*$/,''),x.en))); const q=$('q'); if(q&&q.value.trim().length>=2) doSearch(q.value); }); }
+const SR_STATS=[['Класс защиты (КЗ)',['кз','класс защиты','доспех'],()=>openAc()],['Инициатива',['инициатива'],()=>openInit()],['Скорость',['скорость'],()=>openSpeed()],['Хиты',['хиты','здоровье','временные хиты'],()=>openHp()],['Истощение',['истощение'],()=>go('skills')],['Героическое вдохновение',['вдохновение'],()=>go('skills')],['Чувства (тёмное зрение)',['чувства','темное зрение','слепое зрение','истинное зрение'],()=>openSenses()],['Опыт и уровень',['опыт','уровень'],()=>openXp()],['Сл спасброска и атака заклинанием',['сл ','сложность','атака заклинанием','бонус атаки'],()=>editSpellNums()],['Отдых',['отдых','короткий отдых','долгий отдых'],()=>openRest()]];
+function srTitle(el){ const c=el.cloneNode(true); c.querySelectorAll('.mk,.pin,.prep,.tag,small').forEach(x=>x.remove()); return c.textContent.replace('📌','').replace(/\s+/g,' ').trim(); }
+function doSearch(q0){ const q=srN(q0); if(q.length<2){ $('qres').innerHTML=''; return; } srEnLoad(); const res=[], byKey={};
+  const push=(t,tab,el,syn,kind)=>{ const k=srN(t)+'|'+(kind||''); if(byKey[k]){ const r=byKey[k]; if(!r.tabs.includes(tab)) r.tabs.push(tab); return; } const r={t,tabs:[tab],el,kind:kind||'sheet'}; byKey[k]=r; res.push(r); };
+  const ws=x=>{ const n=srN(x); return n.startsWith(q)||n.includes(' '+q)||n.includes('('+q)||n.includes('«'+q)||n.includes('-'+q); }; /* совпадение с начала слова: «роба» не находит «Акробатику» */
+  const hit=(t,syn)=>ws(t)||(syn||[]).some(ws);
+  document.querySelectorAll('main .attack .name b, main .blk .ttl b, main .res .t b, main .gearrow .t, main .sk14>span:last-child').forEach(el=>{ const t=srTitle(el); if(!/[a-zа-яё]{2}/i.test(t)) return; /* F25-5: «2» и прочие счётчики — не результаты */
+    const b0=t.replace(/\s*\([^()]*\)\s*$/,'').replace(/^(Черта|Боевой стиль):\s*/,'').trim(); const syn=((typeof NAME_REV!=='undefined'&&NAME_REV[b0])||[]).concat(SR_EN.ru[srN(b0)]||[]);
+    if(hit(t,syn)){ const tab=el.closest('main').id.replace('tab-',''); push(t,tab,el); } });
+  SR_STATS.forEach(([t,syn,fn])=>{ if(hit(t,syn)) res.push({t,tabs:['показатель'],fn,kind:'stat'}); });
+  const sheetN=new Set(res.map(r=>srN(r.t)));
+  let ref=[]; if(typeof refSearch==='function'){ try{ ref=refSearch(q0,12)||[]; if(q.length>=3&&/[a-z]/.test(q)){ SR_EN.en.filter(([e])=>e.includes(q)).slice(0,6).forEach(([,ru])=>{ const e=(refSearch(ru,3)||[]).find(x=>srN(x.t)===srN(ru)); if(e&&!ref.includes(e)) ref.unshift(e); }); } }catch(e){} }
+  const seen=new Set(); ref=ref.filter(e=>{ const k=srN(e.t)+'|'+(e.s||''); if(sheetN.has(srN(e.t))||seen.has(k)) return false; seen.add(k); return true; }).slice(0,15);
+  window._res=res; window._resRef=ref;
+  const row=(r,i)=>'<button onclick="goRes('+i+')"><b>'+esc(r.t)+'</b><small>'+(r.kind==='stat'?'Показатель листа':r.tabs.map(x=>SRCH_TAB[x]||x).join(' · '))+'</small></button>';
+  $('qres').innerHTML=(res.length?res.slice(0,30).map(row).join(''):'')+(ref.length?'<div class="lvsep">Справочник</div>'+ref.map((e,i)=>'<button onclick="goRef('+i+')"><b>'+esc(e.t)+'</b><small>'+esc(e.s||'')+'</small></button>').join(''):'')||'<div class="empty">Ничего не найдено</div>'; }
+function goRef(i){ const e=window._resRef[i]; if(!e) return; try{ if(typeof REF_Q!=='undefined') REF_Q=$('q')?.value||''; }catch(x){} e.go(); if(typeof refSearchBackBtn==='function') refSearchBackBtn(); }
+function goRes(i){ const r=window._res[i]; if(!r) return; if(r.kind==='stat'){ closeSheet(); r.fn(); return; }
+  closeSheet(); go(r.tabs[0]); const box=r.el.closest('.attack,.blk,.res,.gearrow,.sk14')||r.el; const s=box.closest('.sec'); if(s&&s.classList.contains('closed')) s.previousElementSibling?.click(); let p=box.parentElement; while(p&&p.tagName!=='MAIN'){ if(p.classList.contains('card')&&p.classList.contains('blk')&&p!==box) p.classList.add('open'); p=p.parentElement; }
+  if(/attack|blk/.test(box.className)) box.classList.add('open');
+  const hd=document.querySelector('header'); const hh=(hd&&getComputedStyle(hd).position==='sticky')?hd.offsetHeight:0; box.style.scrollMarginTop=(hh+8)+'px'; box.scrollIntoView({block:'start'}); /* F25-8: заголовок карточки не уходит под липкую шапку */
+  box.classList.add('srflash'); setTimeout(()=>box.classList.remove('srflash'),1600); }
 
 function showReport(){ const d=C.d, S=C.lss.spells||{}; const ids=[...(S.prepared||[]),...(S.book||[]),...(S.granted||[]).map(g=>g.id)]; const unk=[...new Set(ids)].filter(id=>!SP[id.slice(-4)]);
   const T=Object.keys(d.text||{});
@@ -1389,17 +1456,17 @@ const DOM_READY=new Promise(r=>document.readyState==='loading'?document.addEvent
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>DOM_READY.then(()=>x)).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).catch(()=>{}).then(()=>DOM_READY).then(start);
 </script>
-<script src="levelup.js?v=39"></script>
-<script src="rules.js?v=39"></script>
-<script src="summons.js?v=39"></script>
-<script src="edit.js?v=39"></script>
-<script src="info.js?v=39"></script>
-<script src="create.js?v=39"></script>
-<script src="ref.js?v=39"></script>
-<script src="prof.js?v=39"></script>
-<script src="abil.js?v=39"></script>
-<script src="icons.js?v=39"></script>
-<script src="dsu.js?v=39"></script>
-<script src="catalog.js?v=39"></script>
+<script src="levelup.js?v=40"></script>
+<script src="rules.js?v=40"></script>
+<script src="summons.js?v=40"></script>
+<script src="edit.js?v=40"></script>
+<script src="info.js?v=40"></script>
+<script src="create.js?v=40"></script>
+<script src="ref.js?v=40"></script>
+<script src="prof.js?v=40"></script>
+<script src="abil.js?v=40"></script>
+<script src="icons.js?v=40"></script>
+<script src="dsu.js?v=40"></script>
+<script src="catalog.js?v=40"></script>
 </body>
 </html>
