@@ -55,14 +55,14 @@ function editBasics(){ const d=C.d, i=d.info, v=d.vitality||{};
   openSheet('<h3>Основное <button class="done" onclick="saveBasics()">Сохранить</button></h3><div class="kv" style="padding:0">'+
    f('eName','Имя',d.name?.value)+'<span>Класс</span><select id="eCls"><option value="">—</option>'+Object.entries(CLASS_RU).map(([k,n])=>'<option value="'+k+'"'+(cls()===k?' selected':'')+'>'+n+'</option>').join('')+'</select>'+
    f('eSub','Подкласс',i.charSubclass?.value)+f('eRace','Вид',i.race?.value)+f('eSubr','Родословная',i.subrace?.value,'высший эльф, огненный великан…')+f('eBg','Предыстория',i.background?.value)+f('eAl','Мировоззрение',i.alignment?.value)+f('ePl','Игрок',i.playerName?.value)+
-   f('eLvl','Уровень',lvl(),'','number')+f('eXp','Опыт',i.experience?.value??0,'','number')+f('eHp','Макс. хиты (база)',v['hp-max']?.value,'','number')+f('eSpd','Скорость, в футах',speed(),'','number')+f('eDv','Тёмное зрение, в футах',v.darkvision?.value||0,'','number')+'</div>'+
+   f('eLvl','Уровень',lvl(),'','number')+f('eXp','Опыт',i.experience?.value??0,'','number')+f('eHp','Макс. хиты (база)',v['hp-max']?.value,'','number')+f('eSpd','Скорость, в футах',speed(),'','number')+'</div>'+
    '<div class="note">Уровень лучше повышать через «Опыт и уровень» — там по шагам добавятся хиты, умения и ячейки. Здесь — ручная правка. «Макс. хиты (база)» — без Телосложения, если оно считается автоматически ('+(typeof luConAuto==='function'&&luConAuto()?'у этого персонажа — да':'у этого персонажа — нет, вписывайте полный максимум')+').</div>'); }
 function saveBasics(){ const d=C.d, i=d.info, v=d.vitality=d.vitality||{}; const g=id=>$(id).value.trim();
   d.name={...(d.name||{}),value:g('eName')||'Без имени'}; const k=g('eCls'); if(k!==cls()){ i.charClass={name:'charClass',value:CLASS_RU[k]||'',id:k}; if(HIT_DIE[k]) v['hit-die']={value:'d'+HIT_DIE[k]}; }
   i.charSubclass={...(i.charSubclass||{name:'charSubclass'}),value:g('eSub')}; i.race={...(i.race||{name:'race'}),value:g('eRace')}; i.subrace={...(i.subrace||{name:'subrace'}),value:g('eSubr')};
   i.background={...(i.background||{name:'background'}),value:g('eBg')}; i.alignment={...(i.alignment||{name:'alignment'}),value:g('eAl')}; i.playerName={...(i.playerName||{name:'playerName'}),value:g('ePl')};
   const L=Math.max(1,Math.min(20,+g('eLvl')||1)); i.level={...(i.level||{name:'level'}),value:L}; d.proficiency=Math.ceil(L/4)+1; i.experience={...(i.experience||{name:'experience'}),value:+g('eXp')||0};
-  v['hp-max']={value:+g('eHp')||0}; v.darkvision={value:+g('eDv')||0}; const sp=+g('eSpd')||30; d.bonuses=(d.bonuses||[]).filter(b=>!(b.target==='speed.walk'&&b.mode==='set')); d.bonuses.push({target:'speed.walk',mode:'set',value:sp,source:{kind:'manual',refId:'manual-speed',label:'Вручную'}});
+  v['hp-max']={value:+g('eHp')||0}; /* круг 15: тёмное зрение считается само (abil.js senses), поле убрано */ const sp=+g('eSpd')||30; d.bonuses=(d.bonuses||[]).filter(b=>!(b.target==='speed.walk'&&b.mode==='set')); d.bonuses.push({target:'speed.walk',mode:'set',value:sp,source:{kind:'manual',refId:'manual-speed',label:'Вручную'}});
   save(); render(); closeSheet(); }
 function editLooks(){ const s=C.d.subInfo=C.d.subInfo||{}; const f=(k,l)=>'<span>'+l+'</span><input id="lk_'+k+'" value="'+esc(s[k]?.value??'')+'">';
   openSheet('<h3>Внешность <button class="done" onclick="saveLooks()">Сохранить</button></h3><div class="kv" style="padding:0">'+f('age','Возраст')+f('height','Рост')+f('weight','Вес')+f('eyes','Глаза')+f('skin','Кожа')+f('hair','Волосы')+f('size','Размер')+'</div><div class="lvl-h">Описание внешности</div><textarea id="lkt" rows="6" style="width:100%">'+esc(nodesToText(docData('appearance').content))+'</textarea>'); }
@@ -138,7 +138,7 @@ function parseItem(x){ let n=' '+x.replace(/\s+/g,' ').trim()+' ', qty=null, pri
   let q=n.match(/^(?:[x×х*]\s*)?(\d+)\s*(?:шт(?:ук[аи]?)?\.?|ед\.?|[x×х*])?\s+(.+)$/i);
   if(q&&!/^(фт|футов|фута|фут|фунт|м|см|л|кг|г|дюйм)(?![а-яё])/i.test(q[2])){ qty=+q[1]; n=q[2]; }
   else { q=n.match(/^(.+?)\s*(?:[-–—:=]\s*)?(?:[x×х*]\s*(\d+)|(\d+)\s*(?:шт(?:ук[аи]?)?\.?|ед\.?|[x×х*])|\(\s*(\d+)\s*(?:шт(?:ук[аи]?)?\.?)?\s*\)|\s(\d+))$/i);
-    if(q){ if(q[5]&&/(верёвк|веревк|канат|цеп|шест|лестниц|бечёвк|бечевк)/i.test(q[1])){ n=q[1]+' ('+q[5]+' фт)'; } /* F8-1: «верёвка 50» — длина, а не количество */ else { qty=+(q[2]||q[3]||q[4]||q[5]); n=q[1]; } } }
+    if(q){ if(q[5]&&/(верёвк|веревк|канат|цеп|шест|лестниц|бечёвк|бечевк)/i.test(q[1])){ n=q[1]+' ('+ftN(q[5])+')'; } /* F8-1: «верёвка 50» — длина, а не количество */ else { qty=+(q[2]||q[3]||q[4]||q[5]); n=q[1]; } } }
   n=n.replace(/^[\s\-–—:,]+|[\s\-–—:,]+$/g,''); if(!n) return null; if(qty>1) n=nomFix(n);
   return {n:n.charAt(0).toUpperCase()+n.slice(1),qty,price,ptype}; }
 /* F2-4: «8 метательных копий» → «Метательное копьё», «кинжала» → «Кинжал», «стрел» → «Стрелы» (только если слова совпали с оружием целиком) */

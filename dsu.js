@@ -112,7 +112,16 @@ function dsuBtn(u){ return '<p class="dsurow"><a class="btn dsulink" data-exact=
 function dsuGo(e,a){ if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey) return; e.preventDefault(); e.stopPropagation(); dsuOpen(a.href,dsuTitle(a)); }
 if(typeof spellRow==='function'){ const _sr=spellRow; spellRow=function(s){ const h=_sr.apply(this,arguments); try{ if(DSU&&s&&h.endsWith('</div></div>')&&!/dsulink/.test(h)){ const u=dsuFind([s.en,s.n].filter(Boolean),'spells'); if(u) return h.slice(0,-12)+dsuBtn(u)+'</div></div>'; } }catch(e){} return h; }; }
 if(typeof blk==='function'){ const _bk=blk; blk=function(n){ const h=_bk.apply(this,arguments); try{ if(!DSU||/dsulink/.test(h)||typeof C==='undefined'||!C) return h; const tg=typeof tagOf==='function'?tagOf(n&&n.attrs||{}):''; const lab=String(n&&n.attrs&&n.attrs.sourceLabel||'').replace(/\s*\d+.*$/,'').trim(); let u=null;
-    if(tg==='class') u=(lab&&dsuFind([lab],'class'))||dsuFind([C.d.info?.charClass?.value].filter(Boolean),'class');
-    else if(tg==='species') u=dsuFind([C.d.info?.race?.value,lab].filter(Boolean),'species');
-    else if(tg==='bg') u=dsuFind([C.d.info?.background?.value,lab].filter(Boolean),'backgrounds');
+    let tg2=tg; if(!tg2){ const t0=String(n?.content?.find(c=>c.type==='spoilerSummary')?.content?.[0]?.text||'').trim(); tg2=dsuKindByName(t0,lab); }
+    if(tg2==='class') u=(lab&&dsuFind([lab],'class'))||dsuFind([C.d.info?.charClass?.value].filter(Boolean),'class');
+    else if(tg2==='species') u=dsuFind([C.d.info?.race?.value,lab].filter(Boolean),'species');
+    else if(tg2==='bg') u=dsuFind([C.d.info?.background?.value,lab].filter(Boolean),'backgrounds');
     if(!u) return h; const i=h.lastIndexOf('<button class="pen"'); return i>0?h.slice(0,i)+dsuBtn(u)+h.slice(i):h.slice(0,-12)+dsuBtn(u)+'</div></div>'; }catch(e){ return h; } }; }
+/* круг 15 (F22-4): у блоков из LSS нет source — класс/вид определяем по названию (умения классов персонажа и его подклассов, черты вида) или по подписи */
+function dsuKindByName(t,lab){ try{ const nm=String(typeof luNameShow==='function'?luNameShow(t):t).replace(/^(Проведение божественности|Боевой стиль)\s*:\s*/,'').replace(/\s*\(.*\)$/,'').replace(/:\s*\d*к\d+.*$/,'').trim(); const alt=[nm].concat((typeof NAME_REV!=='undefined'&&NAME_REV[nm])||[]); const hit=arr=>arr.some(x=>alt.includes(String(x).replace(/\s*\(.*\)$/,'').replace(/:\s*\d*к\d+.*$/,'').trim()));
+  const ks=[cls()].concat((C.ui.mc||[]).map(m=>m.k)).filter(Boolean);
+  for(const k of ks){ const K=CLS[k]; if(!K) continue; if(hit(Object.values(K.f||{}).flat().map(f=>f&&f[0]).filter(Boolean))) return 'class'; for(const sb of Object.values(K.subs||{})) if(hit(Object.values(sb.f||{}).flat().map(f=>f&&f[0]).filter(Boolean))) return 'class'; }
+  if(typeof INV!=='undefined'&&hit(INV.map(x=>x[0]))&&ks.includes('warlock')) return 'class';
+  const rid=C.d.info?.race?.id||''; const sp=typeof SPEC!=='undefined'&&SPEC[rid]; if(sp&&hit((sp.tr||[]).map(x=>x[0]))) return 'species';
+  const L=String(lab||''); if(typeof CLASS_RU!=='undefined'&&Object.values(CLASS_RU).some(c=>c&&L.includes(c))) return 'class'; if(sp&&L.includes(sp.n)) return 'species'; }catch(e){} return ''; }
+
