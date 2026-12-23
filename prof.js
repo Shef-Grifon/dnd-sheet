@@ -50,7 +50,7 @@ function profBlock(){ const st=pfState(); const chip=n=>'<button data-q="'+esc(n
   const row=(t,arr)=>'<div class="pfrow"><span class="muted">'+t+'</span><div class="chipw">'+(arr.length?arr.map(chip).join(''):'<span class="muted">нет</span>')+'</div></div>';
   const ar=PF_AR.filter(([t])=>st.b[t]).map(([,l])=>l), wp=PF_WP.filter(([t])=>st.b[t]).map(([,l])=>l).concat(st.b['weapon-martial']?[]:st.wx);
   const raw=C.d.text?.prof; return '<div class="card pfcard">'+row('Доспехи',ar)+row('Оружие',wp)+row('Инструменты',st.tools)+row('Языки',st.langs)+'<button class="btn" style="width:100%;margin-top:8px" onclick="PE=null;openProfEdit()">Изменить владения</button></div>'+
-    (raw?.value?.data?.content?.length?'<details class="pfd"><summary>Текст как в LSS</summary>'+doc(raw,'prof')+'</details>':''); }
+    (raw?.value?.data?.content?.length?'<details class="pfd"><summary>Исходный текст</summary>'+doc(raw,'prof')+'</details>':''); }
 /* отдельные виды воинского оружия — в проверку владения оружием */
 if(typeof wProfOk==='function'){ const _wpo=wProfOk; wProfOk=function(w){ const c=wCat(w); if(c&&(C.ui.wProfX||[]).includes(c[0])) return true; return _wpo(w); }; }
 if(typeof C!=='undefined'&&C){ try{ render(); }catch(e){ console.warn(e); } }

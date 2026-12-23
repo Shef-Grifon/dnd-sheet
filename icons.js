@@ -105,7 +105,7 @@ icSweep(document.body); icObs.observe(document.body,{childList:true,subtree:true
 
 /* ===== круг 13: цвет и значок у каждого раздела (заголовок h2 + его карточки) ===== */
 const SEC_C=[[/^(Оружие|Атаки и заклинания|Доспехи)/,'red','swords'],[/^Состояния/,'amber','clock'],[/^Бонусные действия/,'blue','bolt'],[/^Ячейки/,'violet','target'],[/^Заговоры/,'violet','finger'],[/^(Заклинания|Подготовленные|Книга заклинаний)/,'violet','sbook'],
- [/^Ресурсы/,'teal','boxes'],[/^Спасброски/,'green','shcheck'],[/^Характеристики/,'green','dice'],[/^Пассивные/,'green','eye'],[/^Сопротивления/,'green','shhalf'],[/^(Владения|Языки)/,'gray','globe'],[/^Инструменты/,'gray','tools'],
+ [/^Ресурсы/,'teal','boxes'],[/^Спасброски/,'green','shcheck'],[/^Характеристики/,'green','dice'],[/^Пассивные/,'green','eye'],[/^Чувства/,'green','sun'],[/^Сопротивления/,'green','shhalf'],[/^(Владения|Языки)/,'gray','globe'],[/^Инструменты/,'gray','tools'],
  [/^Монеты/,'gold','coin'],[/^Настройка/,'violet','gem'],[/^Предметы/,'gold','chest'],[/^Снаряжение/,'gold','pack'],[/^Вес/,'gold','weight'],[/^Умения/,'orange','fist'],[/^Черты/,'orange','rosette'],[/^Дополнительные/,'orange','starplus'],[/^Существа/,'green','paw'],
  [/^Характер/,'pink','masks'],[/^Внешность/,'pink','user'],[/^Предыстория/,'pink','scroll'],[/^Союзники/,'pink','castle'],[/^Цели/,'pink','arrowt'],[/^Заметки/,'pink','note'],[/^Оформление/,'gray','palette'],[/^Файл/,'gray','folder'],[/^Основное/,'gray','idcard']];
 function secDeco(root){ (root||document).querySelectorAll('main h2[data-k]:not([data-c])').forEach(h=>{ const k=h.dataset.k||''; const m=SEC_C.find(x=>x[0].test(k))||[null,'gray','tag'];
@@ -117,7 +117,7 @@ const R13_UNIT_RX=/(?<![A-Za-z0-9])(\d{0,3})d(4|6|8|10|12|20|100)(?![A-Za-z0-9])
 function unitSweep(root){ if(!root||root.nodeType!==1||root.closest('textarea,script,style,svg,option,select,[contenteditable],header,nav,.noic,summary,h3,h4')) return;
   const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>R13_UNIT_RX.test(n.nodeValue)&&!n.parentElement?.closest('textarea,script,style,svg,option,select,[contenteditable],header,nav,.noic,summary,h3,h4')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
   const L=[]; while(tw.nextNode()) L.push(tw.currentNode);
-  L.forEach(t=>{ const v=t.nodeValue.replace(new RegExp(R13_UNIT_RX.source,'g'),(m,dn,ds,ft)=>{ if(ds) return dn+'к'+ds; const last=String(ft).match(/(\d+)$/)[1]; return ft.replace(/\s/g,'')+' '+ftWord(last); }); if(v!==t.nodeValue) t.nodeValue=v; }); }
+  L.forEach(t=>{ const v=t.nodeValue.replace(new RegExp(R13_UNIT_RX.source,'g'),(m,dn,ds,ft)=>{ if(ds) return dn+'к'+ds; const last=String(ft).match(/(\d+)$/)[1]; return ft.replace(/\s/g,'')+'\u00a0'+ftWord(last); }); if(v!==t.nodeValue) t.nodeValue=v; }); }
 (function(){ const run=ms=>{ let deco=false; for(const m of ms) m.addedNodes.forEach(n=>{ const el=n.nodeType===1?n:n.parentElement; if(!el) return; unitSweep(el); if(!deco&&el.closest&&el.closest('main')) deco=true; }); if(deco){ secDeco(); ovrSheetMarks(); } };
   new MutationObserver(run).observe(document.body,{childList:true,subtree:true}); unitSweep(document.body); secDeco(); })();
 /* F21-3: ручные значения (C.ui.ovr) помечены точкой прямо на листе: спасброски «Боя», ячейки, пассивные чувства (шапка, навыки, Сл/атака — в своих функциях) */

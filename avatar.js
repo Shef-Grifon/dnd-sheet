@@ -34,7 +34,7 @@ const CLS={
 };
 const SPEC_RX=[['aasimar',/аасимар|aasimar/i],['dragonborn',/драконорожд|dragonborn/i],['dwarf',/дварф|дворф|dwarf/i],['elf',/эльф|дроу|elf|drow/i],['gnome',/гном|gnome/i],['goliath',/голиаф|goliath/i],['halfling',/полурослик|halfling/i],['orc',/орк|\borc/i],['tiefling',/тифлинг|tiefling/i],['human',/человек|human/i]];
 function avaSpec(c){ const r=c?.d?.info?.race||{}; const s=(r.id||'')+' '+(r.value||''); for(const [k,rx] of SPEC_RX) if(rx.test(s)) return k; return 'human'; }
-function avaCls(c){ const k=c?.d?.info?.charClass?.id||''; if(AVA_COL[k]) return k; const v=c?.d?.info?.charClass?.value||''; const M={'волшеб':'wizard','паладин':'paladin','варвар':'barbarian','плут':'rogue','следопыт':'ranger','жрец':'cleric','колдун':'warlock','воин':'fighter','бард':'bard','друид':'druid','монах':'monk','чародей':'sorcerer'}; const lv=v.toLowerCase(); let best='', at=1e9; for(const t in M){ const i=lv.indexOf(t); if(i>=0&&i<at){ at=i; best=M[t]; } } return best; } /* мультикласс текстом — первый класс */
+function avaCls(c){ const k=c?.d?.info?.charClass?.id||''; if(AVA_COL[k]) return k; const v=(c?.d?.info?.charClass?.value||'')+' '+(c?.d?.info?.charSubclass?.value||''); const M={'волшеб':'wizard','паладин':'paladin','варвар':'barbarian','плут':'rogue','следопыт':'ranger','жрец':'cleric','колдун':'warlock','воин':'fighter','бард':'bard','друид':'druid','монах':'monk','чародей':'sorcerer','wizard':'wizard','paladin':'paladin','barbarian':'barbarian','rogue':'rogue','ranger':'ranger','cleric':'cleric','warlock':'warlock','fighter':'fighter','bard':'bard','druid':'druid','monk':'monk','sorcerer':'sorcerer','мистический рыцарь':'fighter','мистический ловкач':'rogue','чемпион':'fighter','мастер боевых искусств':'fighter','вор':'rogue','убийца':'rogue','воплотитель':'wizard','прорицатель':'wizard','оградитель':'wizard','иллюзионист':'wizard','берсерк':'barbarian'}; /* F33-6: английские названия и подкласс без класса */ const lv=v.toLowerCase(); let best='', at=1e9; for(const t in M){ const i=lv.indexOf(t); if(i>=0&&i<at){ at=i; best=M[t]; } } return best; } /* мультикласс текстом — первый класс */
 let AVA_N=0;
 window.avaSvg=function(sp,cl){ const c=AVA_COL[cl]||'#9aa0ad', id='av'+(++AVA_N);
   const art=BODY+(HEAD[sp]||HEAD.human)+(CLS[cl]||'');
@@ -47,3 +47,27 @@ if(typeof avaHtml==='function'){ const _h=avaHtml; window.avaHtml=avaHtml=functi
 const st=document.createElement('style'); st.textContent='.avatar.avsvg{padding:0;background:#1b1e26}.avatar.avsvg svg{width:100%;height:100%}'; document.head.appendChild(st);
 if(typeof C!=='undefined'&&C&&document.getElementById('avatar')) try{ avaSet(document.getElementById('avatar'),C); }catch(e){}
 })();
+/* V1-41: тост шага мастера исчезает при переходе на другой шаг (если показан не только что) */
+(function(){ const hide=()=>{ const t=document.getElementById('toast'); if(t&&t.style.display!=='none'&&Date.now()-(t._ts||0)>400){ t.style.display='none'; } };
+  ['crRender','luRender'].forEach(f=>{ const o=window[f]; if(typeof o!=='function') return; window[f]=function(){ hide(); return o.apply(this,arguments); }; }); })();
+/* Р3, Ф-12 / fuzz: единые обозначения сразу после отрисовки (не ждать наблюдателя): 1к6, «футов», минус «−» перед числом */
+(function(){ const MINUS_RX=/(^|[\s(\/:;,=«])-(?=\d)/g;
+  const minusFix=root=>{ if(!root) return; const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>/(^|[\s(\/:;,=«])-\d/.test(n.nodeValue)&&!n.parentElement?.closest('textarea,input,script,style,svg,[contenteditable],code,pre')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}); const L=[]; while(tw.nextNode()) L.push(tw.currentNode); L.forEach(t=>{ t.nodeValue=t.nodeValue.replace(MINUS_RX,'$1−'); }); };
+  const SKIP='textarea,input,script,style,svg,option,select,[contenteditable],code,pre,header,nav,.noic,summary,h3,h4';
+  const sweep=el=>{ try{ if(!el||typeof R13_UNIT_RX==='undefined') return; const UR=new RegExp(R13_UNIT_RX.source,'g'), Q=/\dd|(^|[^A-Za-z0-9])d(4|6|8|10|12|20|100)|фт|-\d/;
+    const tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>Q.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}); const L=[]; while(tw.nextNode()) L.push(tw.currentNode);
+    L.forEach(t=>{ const p=t.parentElement; if(!p||p.closest(SKIP)) return; let v=t.nodeValue; if(R13_UNIT_RX.test(v)) v=v.replace(UR,(m,dn,ds,ft)=>{ if(ds) return dn+'к'+ds; const last=String(ft).match(/(\d+)$/)[1]; return ft.replace(/\s/g,'')+'\u00a0'+ftWord(last); }); v=v.replace(MINUS_RX,'$1−'); if(v!==t.nodeValue) t.nodeValue=v; }); }catch(e){} };
+  window.r3Sweep=sweep;
+  if(typeof openSheet==='function'){ const _o=openSheet; openSheet=function(){ const x=_o.apply(this,arguments); sweep($('sheet')); return x; }; }
+  new MutationObserver(ms=>{ for(const m of ms) m.addedNodes.forEach(n=>{ const el=n.nodeType===1?n:n.parentElement; if(el&&el.closest&&el.closest('main,#sheet,.toast')) minusFix(el); }); }).observe(document.body,{childList:true,subtree:true});
+})();
+/* Р3, F38-1/2, F39-1..4: временное состояние окон привязано к персонажу — при смене персонажа сбрасывается */
+(function(){ let lastId=null;
+  window.r3ResetState=function(){ try{ MCS=null; }catch(e){} try{ SRX={arc:{},nat:{},sp:0}; }catch(e){} try{ SR={n:1,roll:''}; }catch(e){} try{ STEED={L:2,t:'celestial'}; }catch(e){} try{ SM={k:'beast',v:'land',L:2}; }catch(e){} try{ ARC=null; }catch(e){}
+    try{ PK.q=''; PK.l='all'; PK.all=false; delete PK.cls; delete PK.open; }catch(e){} };
+  if(typeof render==='function'){ const _r=render; render=function(){ const id=C&&C.id; if(id!==lastId){ if(lastId!==null) r3ResetState(); lastId=id; } return _r.apply(this,arguments); }; }
+  if(typeof luApply==='function'){ const _a=luApply; luApply=function(){ if(typeof LV!=='undefined'&&LV&&LV.cid&&C&&LV.cid!==C.id){ LV=null; try{ closeSheet(); }catch(e){} toast('Повышение готовилось для другого персонажа — откройте его заново'); return; } return _a.apply(this,arguments); }; }
+  if(typeof mcApply==='function'){ const _m=mcApply; mcApply=function(){ if(typeof MCS!=='undefined'&&MCS&&MCS.k&&MCS.k===cls()){ toast('Это основной класс — выберите другой'); return; } return _m.apply(this,arguments); }; }
+})();
+/* Р3: то же для частичной отрисовки вкладок (renderMagic, renderFight, renderItems…) */
+(function(){ const T={renderMagic:'tab-magic',renderFight:'tab-fight',renderItems:'tab-items',renderSkills:'tab-skills',renderChar:'tab-char',renderFeats:'tab-feats',renderNotes:'tab-notes'}; Object.keys(T).forEach(n=>{ try{ const f=window[n]; if(typeof f!=='function') return; window[n]=function(){ const x=f.apply(this,arguments); try{ r3Sweep(document.getElementById(T[n])); }catch(e){} return x; }; }catch(e){} }); })();

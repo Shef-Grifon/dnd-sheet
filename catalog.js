@@ -510,3 +510,19 @@ const CATX={items:[],gear:[],byName:{},added:{items:0,gear:0},skipped:[],done:fa
   WEAPONS.forEach(x=>{ if(x&&x[0]&&x[0]!=='Безоружный удар') add(x[0],x[0]); });
   Object.keys(WEAPON_ALIAS).filter(k=>!/\+\d$/.test(k)).forEach(k=>add(k,WEAPON_ALIAS[k]));
 }catch(e){ console.warn('catalog k20',e); } })();
+/* ===== Круг 26: поправки данных заклинаний по PHB 2024 (spells.json / spells-phb.json не трогаем — правим CAT после загрузки) ===== */
+(function(){ try{ if(typeof CAT==='undefined') return;
+  const P={
+    'Phantasmal Killer':y=>{ y.save=Object.assign({},y.save,{ability:'wis'}); },
+    'Grasping Vine':y=>{ y.actionType='msak'; y.save={ability:''};
+      y.description={value:'<p>В незанятом пространстве в пределах дистанции вырастает лоза и существует, пока действует заклинание. Совершите рукопашную атаку заклинанием по существу в пределах 30 футов от лозы. При попадании цель получает 4к8 дробящего урона и притягивается к лозе на расстояние до 30 футов; существо Огромного размера или меньше также получает состояние Схваченный (Сл высвобождения — Сл ваших заклинаний). Лоза держит одновременно одно существо и отпускает его по вашему желанию. В следующих ходах бонусным действием можно повторить атаку по существу в пределах 30 футов от лозы.</p><p><strong>Ячейка выше 4 круга.</strong> Лоза может держать на одно существо больше за каждый круг выше 4-го.</p><p><i>Кратко, своими словами. Полный текст — <a href="https://next.dnd.su/spells/?search=Grasping+Vine" target="_blank">на dnd.su</a>.</i></p>'}; },
+    'Produce Flame':y=>{ y.actionType='rsak'; y.damage={parts:[['1d8','fire']]}; y.scaling={mode:'cantrip',formula:'1d8'}; },
+    'Arcane Hand':y=>{ y.actionType='msak'; y.damage={parts:[['5d8','force']]}; y.save={ability:''}; y.scaling={mode:'level',formula:'2d8'}; },
+    'Arcane Sword':y=>{ y.actionType='msak'; y.damage={parts:[['4d12 + @mod','force']]}; },
+    'Crown of Stars':y=>{ y.source={book:'XGE',rules:'2014'}; const d=y.description||{}; if(!/Нет в Книге игрока 2024/.test(d.value||'')) y.description={value:'<p><strong>Нет в Книге игрока 2024</strong> — заклинание из «Руководства Занатара обо всём» (правила 2014). Используйте с согласия Мастера.</p>'+(d.value||'')}; },
+    'Dream of the Blue Veil':y=>{ y.source={book:'TCE',rules:'2014'}; const d=y.description||{}; if(!/Нет в Книге игрока 2024/.test(d.value||'')) y.description={value:'<p><strong>Нет в Книге игрока 2024</strong> — заклинание из «Котла Таши со всякой всячиной» (правила 2014). Используйте с согласия Мастера.</p>'+(d.value||'')}; },
+    'Freezing Sphere':y=>{ const p=(y.damage&&y.damage.parts)||[]; if(p[0]) p[0][1]='cold'; else y.damage={parts:[['10d6','cold']]}; }
+  };
+  const fix=()=>{ let n=0; Object.values(CAT).forEach(o=>{ const m=String(o&&o.name||'').match(/\[(.*)\]\s*$/); const f=m&&P[m[1]]; if(f&&!o._k26){ o.system=o.system||{}; f(o.system); o._k26=1; n++; } }); return n; };
+  const t0=Date.now(); (function w(){ if(Object.keys(CAT).length){ const n=fix(); window._K26n=n; if(n&&typeof C!=='undefined'&&C&&typeof render==='function') try{ render(); }catch(e){} return; } if(Date.now()-t0<15000) setTimeout(w,150); })();
+}catch(e){ console.warn('catalog k26',e); } })();
