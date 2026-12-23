@@ -1380,20 +1380,21 @@ function creatureSec(){ if(!CR.length) return ''; const W=C.ui.wild=C.ui.wild||{
   h+='<div class="grid2" style="margin-top:8px"><button class="btn" onclick="openBest(\'pet\')">+ Фамильяр / спутник</button><button class="btn" onclick="openBest(\'view\')">📖 Бестиарий</button></div><button class="btn" style="width:100%;margin-top:8px" onclick="openSummon()">✦ Дух заклинания призыва</button><div class="note">Фамильяр (2024): летучая мышь, кошка, лягушка, ястреб, ящерица, осьминог, сова, крыса, ворон, паук, ласка или другой зверь ПО 0. Воззвание «Договор цепи» колдуна добавляет беса, псевдодракона, квазита, скелета, головастика слаада, сфинкса чудес, спрайта и ядовитую змею.</div>';
   return sec('Существа',h,P.length?' <span class="cnt">'+P.length+'</span>':''); }
 function wildBanner(){ const id=C.ui.wild?.form, c=id&&crById(id); if(!c) return; $('tab-fight').insertAdjacentHTML('afterbegin','<div class="card wildb" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center"><b>🐾 Дикий облик: '+esc(c.n)+'</b><button class="btn" onclick="wildOff()">Вернуть облик</button></div><div class="muted" style="font-size:12px">Используются КЗ, скорость, Сила, Ловкость, Телосложение и атаки формы; хиты, Интеллект, Мудрость, Харизма и владения — ваши.</div>'+statBlock(c)+'</div>'); }
-fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
-Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).finally(start);
+const DOM_READY=new Promise(r=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',()=>r(),{once:true}):r()); /* F24-1: рисуем только когда загружены все скрипты (levelup.js…catalog.js) */
+fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>DOM_READY.then(()=>x)).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
+Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).catch(()=>{}).then(()=>DOM_READY).then(start);
 </script>
-<script src="levelup.js?v=36"></script>
-<script src="rules.js?v=36"></script>
-<script src="summons.js?v=36"></script>
-<script src="edit.js?v=36"></script>
-<script src="info.js?v=36"></script>
-<script src="create.js?v=36"></script>
-<script src="ref.js?v=36"></script>
-<script src="prof.js?v=36"></script>
-<script src="abil.js?v=36"></script>
-<script src="icons.js?v=36"></script>
-<script src="dsu.js?v=36"></script>
-<script src="catalog.js?v=36"></script>
+<script src="levelup.js?v=37"></script>
+<script src="rules.js?v=37"></script>
+<script src="summons.js?v=37"></script>
+<script src="edit.js?v=37"></script>
+<script src="info.js?v=37"></script>
+<script src="create.js?v=37"></script>
+<script src="ref.js?v=37"></script>
+<script src="prof.js?v=37"></script>
+<script src="abil.js?v=37"></script>
+<script src="icons.js?v=37"></script>
+<script src="dsu.js?v=37"></script>
+<script src="catalog.js?v=37"></script>
 </body>
 </html>
