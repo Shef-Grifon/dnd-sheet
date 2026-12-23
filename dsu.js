@@ -100,7 +100,7 @@ function dsuOpen(url,title){ const p=dsuPane(); document.getElementById('dsuT').
   if(!DSUP.open){ DSUP.open=true; p.classList.remove('hidden'); document.body.classList.add('dsuon'); try{ history.pushState({dsuPane:1},''); }catch(e){} }
   dsuLoad(url); }
 function dsuHide(){ if(!DSUP.open) return; DSUP.open=false; window._dsuClosedAt=Date.now(); clearTimeout(DSUP.timer); const p=document.getElementById('dsuPane'); if(p) p.classList.add('hidden'); document.body.classList.remove('dsuon'); if(document.getElementById('dsuF')) dsuSetSrc('about:blank'); }
-function dsuBack(){ if(history.state&&history.state.dsuPane){ history.back(); setTimeout(()=>{ if(DSUP.open) dsuHide(); },400); } else dsuHide(); }
+function dsuBack(){ if(history.state&&history.state.dsuPane&&(typeof sheetHistSafe!=='function'||sheetHistSafe())){ history.back(); setTimeout(()=>{ if(DSUP.open) dsuHide(); },400); } else dsuHide(); }
 window.addEventListener('popstate',()=>{ if(DSUP.open) dsuHide(); });
 window.addEventListener('offline',()=>{ if(DSUP.open&&!DSUP.loaded) dsuOffline(); });
 /* любая ссылка на dnd.su (кнопки «Подробнее на dnd.su», ссылки справочника, умений, заклинаний, бестиария, catalog.js) — после уточнения адреса (обработчики выше, фаза перехвата) */
@@ -138,8 +138,12 @@ function dsuKindByName(t,lab){ try{ const nm=String(typeof luNameShow==='functio
 const SHH={pending:null,t:0,late:[]};
 function sheetHistCur(){ return +(history.state&&history.state.sheet||0); }
 function sheetHistWant(){ return $('sheet')?.classList.contains('show')?(window.SHEET_STACK?SHEET_STACK.length:0)+1:0; }
+/* круг 22, F29-1: без жеста пользователя браузер может пропустить нашу запись и увести «назад» со страницы — тогда по истории не ходим */
+let SH_ACT=false; ['pointerdown','keydown','touchstart'].forEach(t=>window.addEventListener(t,e=>{ if(e.isTrusted) SH_ACT=true; },true));
+function sheetHistSafe(){ const u=navigator.userActivation; return u?u.hasBeenActive:SH_ACT; }
 function sheetHist(){ try{ if(SHH.pending!=null||history.state?.dsuPane) return; const cur=sheetHistCur(), want=sheetHistWant();
   if(want>cur){ for(let k=cur+1;k<=want;k++){ history.pushState({sheet:k},''); if(sheetHistCur()!==k) break; /* браузер ограничил частоту — не долбим */ } }
+  else if(want<cur&&!sheetHistSafe()){ history.replaceState(want?{sheet:want}:null,''); }
   else if(want<cur){ SHH.pending=want; clearTimeout(SHH.t); SHH.t=setTimeout(()=>{ if(SHH.pending!=null){ const p=SHH.pending; SHH.late.push([p,Date.now()]); SHH.pending=null; try{ if(sheetHistCur()!==p) history.replaceState(p?{sheet:p}:null,''); }catch(e){} sheetHist(); } },1500); /* переход не случился (за пределами истории / ограничение браузера) — выравниваем текущую запись */ history.go(want-cur); } }catch(e){} }
 (function(){ try{ history.scrollRestoration='manual'; }catch(e){} /* иначе «назад» по записи шторки возвращает старую прокрутку листа */
   try{ if(history.state&&(history.state.sheet||history.state.dsuPane)) history.replaceState(null,''); }catch(e){} /* после перезагрузки — текущая запись становится базовой */
@@ -179,5 +183,5 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
 /* круг 21: числовые поля в шторках — «Далее» на клавиатуре переводит в следующее поле, не закрывая её */
 document.addEventListener('keydown',e=>{ const el=e.target; if(e.key!=='Enter'||!el||el.tagName!=='INPUT'||!el.closest('#sheet')||!/number|tel/.test(el.type)&&el.inputMode!=='numeric') return;
   const L=[...$('sheetBody').querySelectorAll('input[type=number],input[inputmode=numeric]')].filter(x=>!x.disabled&&x.offsetParent); const i=L.indexOf(el); if(i>=0&&i<L.length-1){ e.preventDefault(); L[i+1].focus({preventScroll:true}); } },true);
-(function(){ const _o=openSheet; openSheet=function(){ const r=_o.apply(this,arguments); try{ const L=[...$('sheetBody').querySelectorAll('input[type=number]')]; L.forEach((x,i)=>{ if(!x.hasAttribute('enterkeyhint')) x.setAttribute('enterkeyhint',i<L.length-1?'next':'done'); }); }catch(e){} return r; }; })();
+(function(){ const _o=openSheet; openSheet=function(){ const r=_o.apply(this,arguments); try{ const L=[...$('sheetBody').querySelectorAll('input[type=number]')]; L.forEach((x,i)=>{ if(!x.hasAttribute('enterkeyhint')) x.setAttribute('enterkeyhint',i<L.length-1?'next':'done'); else if(i===L.length-1&&x.getAttribute('enterkeyhint')==='next') x.setAttribute('enterkeyhint','done'); }); }catch(e){} return r; }; })();
 

@@ -64,7 +64,21 @@ const ICP={
  star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
  battery:'<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M22 11v2M7 10v4M11 10v4"/>',
  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
- heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'
+ heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+ fist:'<path d="M7 11V8.5a1.5 1.5 0 0 1 3 0V11m0-3V7a1.5 1.5 0 0 1 3 0v4m0-3a1.5 1.5 0 0 1 3 0v3m0-1a1.5 1.5 0 0 1 3 0v4a7 7 0 0 1-7 7h-1a6 6 0 0 1-6-6v-2a2 2 0 0 1 2-2h3a2 2 0 0 1 0 4H9"/>',
+ rosette:'<circle cx="12" cy="9" r="6"/><circle cx="12" cy="9" r="2.5"/><path d="M8.5 14 7 21l5-2.5 5 2.5-1.5-7"/>',
+ starplus:'<path d="M10 5l1.9 3.9 4.3.6-3.1 3 .7 4.3L10 14.8l-3.8 2 .7-4.3-3.1-3 4.3-.6z"/><path d="M19 14v6M16 17h6"/>',
+ shcheck:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+ shhalf:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M12 3v18c4.5-1 8-4 8-9V6z" fill="currentColor" fill-opacity=".35" stroke="none"/>',
+ finger:'<path d="M9 21v-4l-3-3.5a1.4 1.4 0 0 1 2-2l2 2V8a1.5 1.5 0 0 1 3 0v4l4 1a2 2 0 0 1 1.5 2.3L17.5 21"/><path d="M11.5 2.2l.4 1.2 1.2.4-1.2.4-.4 1.2-.4-1.2-1.2-.4 1.2-.4z"/>',
+ sbook:'<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M12 6.5l1.1 2.2 2.4.4-1.7 1.7.4 2.4L12 12l-2.2 1.2.4-2.4-1.7-1.7 2.4-.4z"/>',
+ chest:'<path d="M3 10a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5v10H3z"/><path d="M3 11h18M10.5 11v3h3v-3"/>',
+ weight:'<path d="M8.5 8.5a3.5 3.5 0 1 1 7 0"/><path d="M6.5 9h11l2.5 12H4z"/><path d="M10 15h4"/>',
+ masks:'<path d="M3 4h9v6a4.5 4.5 0 0 1-9 0z"/><path d="M12 8h9v6a4.5 4.5 0 0 1-9 0"/><path d="M5.6 7.5h.8M8.6 7.5h.8M5.7 11a2 2 0 0 0 2.8 0M14.6 11.5h.8M17.6 11.5h.8M14.7 16a2 2 0 0 1 2.8 0"/>',
+ arrowt:'<circle cx="11" cy="13" r="7.5"/><circle cx="11" cy="13" r="3"/><path d="M11 13 20 4M17 4h3v3"/>',
+ palette:'<path d="M12 3a9 9 0 0 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4c0-4.5-4-8-9-8z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/>',
+ boxes:'<rect x="3" y="6" width="5" height="12" rx="1.5" fill="currentColor"/><rect x="9.5" y="6" width="5" height="12" rx="1.5" fill="currentColor"/><rect x="16" y="6" width="5" height="12" rx="1.5"/>',
+ folder:'<path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'
 };
 const ICON_MAP={'⚙':'gear','📖':'book','📰':'news','🎒':'pack','🐾':'paw','🐺':'paw','✦':'spark','🐉':'dragon','🎲':'dice','📌':'pin','👁':'eye','🙈':'eyeoff','✎':'pen','🌍':'globe','🔮':'orb','⚔':'swords','🛡':'shield','📜':'scroll','✨':'sparkles','💀':'skull','☠':'skull','🧟':'skull','🔤':'type','📝':'note','🏷':'tag','📏':'ruler','🛠':'tools','💰':'coin','🍺':'mug','💣':'bomb','🌿':'leaf','🏰':'castle','🏺':'vase','💎':'gem','🔎':'search','✔':'check','✖':'x','✕':'x','☀':'sun','☾':'moon','⚠':'warn','🐴':'horse','ⓘ':'info','⬆':'levelup','↑':'up','↓':'down','←':'left','→':'right','↔':'swap','🔒':'lock','▾':'chevd','▸':'chevr','›':'chevr','↩':'undo','↺':'reset','⧉':'copy','○':'dot0','●':'dot1','◉':'dot2','🧬':'dna'};
 const ICON_TXT=new Set(['→','←','↑','↓','↔','○','●','◉','›']); /* в <option>/<title> эти знаки остаются текстом (там SVG не вставить) */
@@ -82,16 +96,17 @@ function icSweep(root){ if(!root) return; const tw=document.createTreeWalker(roo
     if(btn&&/^\s*📖\s*Справочник/.test(btn.textContent)&&!btn.classList.contains('refbig')){ const txt=btn.textContent.replace(/^\s*📖\s*/,''); btn.classList.add('refbig'); btn.innerHTML=ic('book','30px')+'<span>'+txt.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c])+'</span>'; return; }
     const frag=document.createDocumentFragment(); String(t.nodeValue).split(ICON_RXG).forEach((part,i)=>{ if(i%2){ const s=document.createElement('span'); s.className='icw'; s.innerHTML=ic(ICON_MAP[part]); frag.appendChild(s); } else if(part&&part!=='\ufe0f') frag.appendChild(document.createTextNode(part)); });
     p.replaceChild(frag,t); }); }
+(function(){ const sk=document.querySelector('nav button[data-tab="skills"] svg'), ft=document.querySelector('nav button[data-tab="feats"] svg'); if(sk){ sk.setAttribute('stroke-width','2'); sk.innerHTML='<path d="M4 20V10m6 10V4m6 16v-7m4 7H2"/>'; } if(ft){ ft.setAttribute('stroke-linecap','round'); ft.setAttribute('stroke-linejoin','round'); ft.innerHTML=ICP.fist; } })();
 /* вкладка «Магия»: ладонь с парящим магическим шаром */
 (function(){ const b=document.querySelector('nav button[data-tab="magic"] svg'); if(b) b.innerHTML='<circle cx="12" cy="7.2" r="4.2"/><path d="M10.2 5.8a2.2 2.2 0 0 1 1.8-1"/><path d="M19.6 2.2l.5 1.2 1.2.5-1.2.5-.5 1.2-.5-1.2-1.2-.5 1.2-.5zM4.4 3.4l.4.9.9.4-.9.4-.4.9-.4-.9-.9-.4.9-.4z"/><path d="M2 15.5h3.5l2.8 1.8h6a1.7 1.7 0 0 1 0 3.4H8.6"/><path d="M14.3 17.3l4.4-2.4a1.6 1.6 0 0 1 2 2.4l-5.4 3.9H2"/>'; })();
 const icObs=new MutationObserver(ms=>{ for(const m of ms) m.addedNodes.forEach(n=>{ if(n.nodeType===1) icSweep(n); else if(n.nodeType===3&&n.parentElement) icSweep(n.parentElement); }); });
 icSweep(document.body); icObs.observe(document.body,{childList:true,subtree:true});
 
 /* ===== круг 13: цвет и значок у каждого раздела (заголовок h2 + его карточки) ===== */
-const SEC_C=[[/^(Оружие|Атаки и заклинания|Доспехи)/,'red','swords'],[/^Состояния/,'amber','clock'],[/^Бонусные действия/,'blue','bolt'],[/^Ячейки/,'violet','target'],[/^(Заговоры|Заклинания|Подготовленные|Книга заклинаний)/,'violet','spark'],
- [/^Ресурсы/,'teal','battery'],[/^Спасброски/,'green','shield'],[/^Характеристики/,'green','dice'],[/^Пассивные/,'green','eye'],[/^Сопротивления/,'green','shield'],[/^(Владения|Языки)/,'gray','globe'],[/^Инструменты/,'gray','tools'],
- [/^Монеты/,'gold','coin'],[/^Настройка/,'violet','gem'],[/^(Предметы|Снаряжение|Вес)/,'gold','pack'],[/^(Черты|Умения|Дополнительные)/,'orange','star'],[/^Существа/,'green','paw'],
- [/^(Характер|Внешность)/,'pink','user'],[/^Предыстория/,'pink','scroll'],[/^Союзники/,'pink','castle'],[/^Цели/,'pink','pin'],[/^Заметки/,'pink','note'],[/^(Основное|Оформление|Файл)/,'gray','gear']];
+const SEC_C=[[/^(Оружие|Атаки и заклинания|Доспехи)/,'red','swords'],[/^Состояния/,'amber','clock'],[/^Бонусные действия/,'blue','bolt'],[/^Ячейки/,'violet','target'],[/^Заговоры/,'violet','finger'],[/^(Заклинания|Подготовленные|Книга заклинаний)/,'violet','sbook'],
+ [/^Ресурсы/,'teal','boxes'],[/^Спасброски/,'green','shcheck'],[/^Характеристики/,'green','dice'],[/^Пассивные/,'green','eye'],[/^Сопротивления/,'green','shhalf'],[/^(Владения|Языки)/,'gray','globe'],[/^Инструменты/,'gray','tools'],
+ [/^Монеты/,'gold','coin'],[/^Настройка/,'violet','gem'],[/^Предметы/,'gold','chest'],[/^Снаряжение/,'gold','pack'],[/^Вес/,'gold','weight'],[/^Умения/,'orange','fist'],[/^Черты/,'orange','rosette'],[/^Дополнительные/,'orange','starplus'],[/^Существа/,'green','paw'],
+ [/^Характер/,'pink','masks'],[/^Внешность/,'pink','user'],[/^Предыстория/,'pink','scroll'],[/^Союзники/,'pink','castle'],[/^Цели/,'pink','arrowt'],[/^Заметки/,'pink','note'],[/^Оформление/,'gray','palette'],[/^Файл/,'gray','folder'],[/^Основное/,'gray','gear']];
 function secDeco(root){ (root||document).querySelectorAll('main h2[data-k]:not([data-c])').forEach(h=>{ const k=h.dataset.k||''; const m=SEC_C.find(x=>x[0].test(k))||[null,'gray','tag'];
   h.dataset.c=m[1]; h.style.setProperty('--sc','var(--c-'+m[1]+')'); const s=h.nextElementSibling; if(s&&s.classList.contains('sec')) s.style.setProperty('--sc','var(--c-'+m[1]+')');
   const i=document.createElement('span'); i.className='shic'; i.innerHTML=ic(m[2]); const ch=h.querySelector('.chev'); if(ch) ch.after(i); else h.prepend(i); }); }

@@ -772,7 +772,7 @@ function scoreWhy(a){ const out=[]; const bs=B().filter(b=>b.target==='stat.'+a+
 function atkWhy(total,parts){ parts=parts.slice(); if(exhP()) parts.push(['истощение',-exhP()]); const sum=parts.reduce((x,p)=>x+p[1],0); if(total!==sum) parts.push(['прочие бонусы (стиль, предметы, эффекты'+(typeof fxNumNames==='function'&&fxNumNames()?': '+fxNumNames():'')+')',total-sum]); const f=v=>(v<0?'−':'+')+Math.abs(v); return parts.map(p=>esc(p[0])+' '+f(p[1])).join(', ')+(fxOn('Благословение')?', Благословение +1к4 (бросается отдельно)':''); }
 function diceRu(t){ return String(t??'').replace(/(\d*)[dD](\d)/g,'$1к$2'); }
 const mod=a=>Math.floor((score(a)-10)/2);
-const sg=n=>(n>=0?'+':'')+n;
+const sg=n=>(typeof n==='number'&&n<0)?'−'+(-n):(n>=0?'+':'')+n; /* круг 22: минус — знак U+2212 */
 function evalX(x){ if(x==null||x==='') return 0; if(typeof x==='number') return x;
   let s=String(x).replace(/\[(STR|DEX|CON|INT|WIS|CHA)\]/g,(m,a)=>'('+mod(a.toLowerCase())+')').replace(/\[PROF\]/g,'('+prof()+')').replace(/\[LVL\]/g,'('+lvl()+')');
   if(!/^[\d\s+\-*/().,]+$/.test(s.replace(/\b(max|min|floor|ceil|round)\(/g,'('))) return 0; try{ return Math.floor(Function('return '+s.replace(/\b(max|min|floor|ceil|round)\(/g,'Math.$1('))()); }catch(e){ return 0; } }
@@ -1470,18 +1470,18 @@ const DOM_READY=new Promise(r=>document.readyState==='loading'?document.addEvent
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>DOM_READY.then(()=>x)).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).catch(()=>{}).then(()=>DOM_READY).then(start);
 </script>
-<script src="levelup.js?v=44"></script>
-<script src="rules.js?v=44"></script>
-<script src="summons.js?v=44"></script>
-<script src="edit.js?v=44"></script>
-<script src="info.js?v=44"></script>
-<script src="create.js?v=44"></script>
-<script src="ref.js?v=44"></script>
-<script src="prof.js?v=44"></script>
-<script src="abil.js?v=44"></script>
-<script src="icons.js?v=44"></script>
-<script src="dsu.js?v=44"></script>
-<script src="catalog.js?v=44"></script>
-<script src="avatar.js?v=44"></script>
+<script src="levelup.js?v=45"></script>
+<script src="rules.js?v=45"></script>
+<script src="summons.js?v=45"></script>
+<script src="edit.js?v=45"></script>
+<script src="info.js?v=45"></script>
+<script src="create.js?v=45"></script>
+<script src="ref.js?v=45"></script>
+<script src="prof.js?v=45"></script>
+<script src="abil.js?v=45"></script>
+<script src="icons.js?v=45"></script>
+<script src="dsu.js?v=45"></script>
+<script src="catalog.js?v=45"></script>
+<script src="avatar.js?v=45"></script>
 </body>
 </html>
