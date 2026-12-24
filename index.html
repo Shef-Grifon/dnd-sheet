@@ -990,8 +990,9 @@ function inspTog(){ C.d.inspiration=!C.d.inspiration; save(); renderHeader(); re
 /* спасброски от смерти (P46) — хранятся в C.d.vitality как в LSS */
 function dsBlock(){ const v=C.d.vitality||{}; if(hp()>0) return ''; const s=+v.deathSuccesses||0, f=+v.deathFails||0;
   const dots=(k,n,cl)=>[0,1,2].map(i=>'<button class="ds '+cl+(i<n?' on':'')+'" onclick="dsTog(\''+k+'\','+i+')" aria-label="'+(i+1)+'"></button>').join('');
-  return '<div class="card dsv"><div class="dsr"><span>Успехи</span>'+dots('deathSuccesses',s,'ok')+'</div><div class="dsr"><span>Провалы</span>'+dots('deathFails',f,'bad')+'</div>'+(f>=3?'<div class="dsm bad">Персонаж погиб</div>':s>=3?'<div class="dsm ok">Стабилизирован — без сознания, но не умирает</div>':'')+'<button class="btn" style="width:100%;margin-top:6px" onclick="dsNat20()">Выпала 20 — встать с 1 хитом</button><div class="note" style="margin:6px 0 0">Спасбросок от смерти в начале хода — к20 без модификаторов: 10+ успех, 9− провал, 1 — два провала, 20 — встаёте с 1 хитом. Урон при 0 хитов — провал (критический — два). 3 успеха — стабилизирован, 3 провала — смерть. Лечение сбрасывает счётчики.</div></div>'; }
+  return '<div class="card dsv"><div class="dsr"><span>Успехи</span>'+dots('deathSuccesses',s,'ok')+'</div><div class="dsr"><span>Провалы</span>'+dots('deathFails',f,'bad')+'</div>'+(f>=3?'<div class="dsm bad">Персонаж погиб</div>':s>=3?'<div class="dsm ok">Стабилизирован — без сознания, но не умирает</div>':'')+(f>=3?'<button class="btn" style="width:100%;margin-top:6px" onclick="dsRevive()">Возвращён к жизни заклинанием — 1 хит</button><div class="note" style="margin:6px 0 0">Мёртвого не поднимает обычное лечение и не нужны спасброски от смерти. Вернуть к жизни могут заклинания «Возрождение» (3 круг), «Оживление» (5 круг) и подобные — хиты по описанию заклинания.</div>':'<button class="btn" style="width:100%;margin-top:6px" onclick="dsNat20()">Выпала 20 — встать с 1 хитом</button>')+'<div class="note" style="margin:6px 0 0">Спасбросок от смерти в начале хода — к20 без модификаторов: 10+ успех, 9− провал, 1 — два провала, 20 — встаёте с 1 хитом. Урон при 0 хитов — провал (критический — два). 3 успеха — стабилизирован, 3 провала — смерть. Лечение сбрасывает счётчики.</div></div>'; }
 function dsTog(k,i){ const v=C.d.vitality; const n=+v[k]||0; v[k]=n>i?i:i+1; v.isDying=true; save(); renderFight(); applyCollapse(); if(k==='deathFails'&&v[k]>=3) toast('<b>Персонаж погиб</b> — три провала. Лист не удаляется.'); }
+function dsRevive(){ const v=C.d.vitality; v['hp-current']={value:1}; dsReset(); C.ui.fx=(C.ui.fx||[]).filter(f=>f[0]!=='Бессознательный'); save(); renderHeader(); renderFight(); applyCollapse(); toast('Персонаж <b>возвращён к жизни</b>: 1 хит. Если заклинание даёт больше хитов — добавьте лечением.'); }
 function dsNat20(){ const v=C.d.vitality; v['hp-current']={value:1}; dsReset(); C.ui.fx=(C.ui.fx||[]).filter(f=>f[0]!=='Бессознательный'); save(); renderHeader(); renderFight(); applyCollapse(); toast('Естественная 20: <b>1 хит</b>, вы в сознании'); } // F6-7
 function dsReset(){ const v=C.d.vitality; v.deathSuccesses=0; v.deathFails=0; v.isDying=false; }
 const SEC_LBL={'Ячейки':'Ячейки заклинаний','Подготовленные':'Подготовленные заклинания','Заклинания':'Подготовленные заклинания','Атаки и заклинания (текст из LSS)':'Атаки и заклинания (исходный текст)'}; /* Р3 V1-18/28: подпись раздела; ключ data-k (свёрнутость, порядок) прежний */
@@ -1288,7 +1289,7 @@ function potDrink(i){ const x=C.ui.loot[i]; if(!x) return; const n=x.n; let msg=
   save(); render(); toast(msg+'<br>Зелье — бонусным действием.'); }
 const lootTotal=x=>x.price===''||x.price==null?0:Math.round((+x.price)*100)*(x.ptype==='total'?1:(x.qty==null?1:+x.qty||1));
 function treasureRows(){ const L=C.ui.loot=C.ui.loot||[]; const tot=L.reduce((a,x)=>a+lootTotal(x),0);
-  return L.map((x,i)=>'<div class="card res"><div class="t" onclick="editLoot('+i+')"><b>'+esc(x.n)+'</b><small>'+(x.price!==''&&x.price!=null?(x.ptype==='total'?'за всё '+esc(x.price)+' зм':esc(x.price)+' зм/шт.'):'')+(x.note?(x.price?' · ':'')+esc(x.note):'')+'</small></div>'+(typeof infoBtn==='function'?infoBtn(x.n,'infoCard(C.ui.loot['+i+'].n)'):'')+(x.qty!=null?'<button class="pm" onclick="lootStep('+i+',-1)">−</button><span class="count">'+(+x.qty||1)+'</span><button class="pm" onclick="lootStep('+i+',1)">+</button>':'')+(/^Зелье/i.test(x.n)?'<button class="btn" onclick="potDrink('+i+')" title="Выпить">Выпить</button>':'')+(x.price!==''&&x.price!=null?'<button class="btn" onclick="sellLoot('+i+')" title="Продать">₽</button>':'')+'</div>').join('')+
+  return L.map((x,i)=>'<div class="card res"><div class="t" onclick="editLoot('+i+')"><b>'+esc(x.n)+'</b><small>'+(x.price!==''&&x.price!=null?(x.ptype==='total'?'за всё '+esc(x.price)+' зм':esc(x.price)+' зм/шт.'):'')+(x.note?(x.price?' · ':'')+esc(x.note):'')+'</small></div>'+(typeof infoBtn==='function'?infoBtn(x.n,'infoCard(C.ui.loot['+i+'].n)'):'')+(x.qty!=null?'<button class="pm" onclick="lootStep('+i+',-1)">−</button><span class="count">'+(+x.qty||1)+'</span><button class="pm" onclick="lootStep('+i+',1)">+</button>':'')+(/^Зелье/i.test(x.n)?'<button class="btn" onclick="potDrink('+i+')" title="Выпить">Выпить</button>':'')+(/^Свиток/i.test(x.n)?'<button class="btn" onclick="scrollOpen('+i+')" title="Прочитать">Прочитать</button>':'')+(x.price!==''&&x.price!=null?'<button class="btn" onclick="sellLoot('+i+')" title="Продать">₽</button>':'')+'</div>').join('')+
   (L.length?(tot?'<div class="total"><span>Стоимость по ценам мастера: '+money(tot)+'</span></div>':''):'<div class="empty">Зелья, самоцветы, произведения искусства, монеты древних царств, магические безделушки — всё, что можно продать или обменять. Нажмите на предмет, чтобы изменить.</div>')+
   '<button class="addbtn big" onclick="openBulk(\'loot\')">+ быстро добавить (через запятую)</button><div class="grid2"><button class="addbtn" onclick="editLoot(-1)">+ один предмет</button><button class="addbtn" onclick="openItemCat()">+ из справочника</button></div>'+(C.ui.treasure?'<div class="lvl-h">Старые заметки</div>'+editable('treasure',''):''); }
 function lootStep(i,d){ const x=C.ui.loot[i]; if(x.qty==null) return; x.qty=(+x.qty||1)+d; if(x.qty<=0){ C.ui.loot.splice(i,1); toast('«'+esc(x.n)+'» закончились — убрано из списка'); } save(); renderItems(); applyCollapse(); }
@@ -1361,12 +1362,12 @@ function openHp(){ const v=C.d.vitality, nw=hpModeNew();
   else openSheet(head+'<div class="muted" style="text-align:center;margin-top:4px">Набрано</div><div class="bignum" id="hpPend" style="font-size:40px;margin:0">0</div><div class="hpstep">'+[-2,-1,1,2,-10,-5,5,10].map(n=>'<button onclick="hpStep('+n+')">'+(n>0?'+':'−')+Math.abs(n)+'</button>').join('')+'</div><input class="num" id="amt" type="number" inputmode="numeric" placeholder="или впишите число" oninput="$(\'hpPend\').textContent=this.value||\'0\'" style="margin-top:8px">'+acts); }
 /* F32-4, ПА-7, ПБ-5, ПВ-34: в окнах хитов и монет — только целые положительные: «−5» → 5, «2,5» → 2 (с подсказкой) */
 function numIn(raw,what){ const t=String(raw==null?'':raw).trim().replace(',','.').replace(/^[−–—]/,'-'); const x=+t; if(!t||!isFinite(x)) return 0; const n=Math.floor(Math.abs(x)); if(n!==x){ toast('Число '+esc(String(raw))+' → '+n+': '+what+' бывает только целое положительное'); } return n; }
-function hpApply(k){ let n=numIn($('amt').value,'хитов'); if(!n) return; const v=C.d.vitality; let cur=hp(), t=+(v['hp-temp']?.value||0); const n0=n, msg=[]; let dead=false;
+function hpApply(k){ let n=numIn($('amt').value,'хитов'); if(!n) return; const v=C.d.vitality; if(k==='h'&&hp()===0&&(+v.deathFails||0)>=3){ closeSheet(); toast('<b>Персонаж погиб</b> — обычное лечение не помогает. Если его вернули к жизни заклинанием, нажмите «Возвращён к жизни» в спасбросках от смерти.'); return; } let cur=hp(), t=+(v['hp-temp']?.value||0); const n0=n, msg=[]; let dead=false;
   if(k==='d'){ const a=Math.min(t,n); t-=a; n-=a; const over=n-cur; if(cur>0&&over>0&&over>=hpMax()) dead=true; if(cur===0&&n>=hpMax()) dead=true; cur=Math.max(0,cur-n); // F6-1: мгновенная смерть
     if(fxOn('Концентрация')&&!dead&&cur>0) msg.push('<b>Концентрация</b>: спасбросок Телосложения, Сл '+Math.min(30,Math.max(10,Math.floor(n0/2)))+' (ваш '+sg(saveV('con'))+')'); } /* F6-2 */ if(k==='h') cur=Math.min(hpMax(),cur+n); if(k==='t') t=Math.max(t,n);
-  const was=hp(); if(cur>0) dsReset(); else if(was>0){ dsReset(); v.isDying=true; } else if(k==='d'&&n>0){ v.isDying=true; v.deathFails=Math.min(3,(+v.deathFails||0)+1); toast('Урон при 0 хитов — провал спасброска от смерти (крит — отметьте второй)'); }
+  const was=hp(); if(cur>0) dsReset(); else if(was>0){ dsReset(); v.isDying=true; } else if(k==='d'&&n>0){ const st=(+v.deathSuccesses||0)>=3; v.isDying=true; if(st) v.deathSuccesses=0; v.deathFails=Math.min(3,(+v.deathFails||0)+1); toast((st?'Стабилизация потеряна. ':'')+'Урон при 0 хитов — провал спасброска от смерти (крит — отметьте второй)'); }
   if(dead){ v.isDying=true; v.deathFails=3; msg.push('<b>Мгновенная смерть</b>: оставшийся урон не меньше максимума хитов ('+hpMax()+')'); }
-  C.ui.fx=C.ui.fx||[]; if(cur===0&&was>0){ const cn=typeof fxBreakConc==='function'?fxBreakConc():null; if(cn!=null) msg.push('Концентрация прервана (0 хитов)'+(cn?' — «'+cn+'» снято':'')); if(!dead&&!fxOn('Бессознательный')){ const c=CONDS.find(x=>x[0]==='Бессознательный'); C.ui.fx.push([c[0],c[1],'cond']); } }
+  C.ui.fx=C.ui.fx||[]; if(cur===0&&was>0){ const ri=C.ui.fx.findIndex(f=>f[0]==='Ярость'); if(ri>=0){ C.ui.fx.splice(ri,1); msg.push('Ярость окончена (0 хитов)'); } const cn=typeof fxBreakConc==='function'?fxBreakConc():null; if(cn!=null) msg.push('Концентрация прервана (0 хитов)'+(cn?' — «'+cn+'» снято':'')); if(!dead&&!fxOn('Бессознательный')){ const c=CONDS.find(x=>x[0]==='Бессознательный'); C.ui.fx.push([c[0],c[1],'cond']); } }
   if(cur>0&&was===0){ const bi=C.ui.fx.findIndex(f=>f[0]==='Бессознательный'); if(bi>=0) C.ui.fx.splice(bi,1); }
   v['hp-current']={value:cur}; v['hp-temp']={value:t}; save(); renderHeader(); if(typeof renderFight==='function'){ renderFight(); applyCollapse(); } closeSheet(); if(msg.length) toast(msg.join('<br>')); }
 
@@ -1464,7 +1465,7 @@ function showReport(){ const d=C.d, S=C.lss.spells||{}; const ids=[...(S.prepare
   const T=Object.keys(d.text||{});
   openSheet('<h3>Что распознано <button class="done alt" onclick="closeSheet()">Закрыть</button></h3><ul class="report">'+
   '<li>✔ Имя, класс, вид, предыстория, уровень, опыт</li><li>✔ Характеристики с бонусами: '+AB.map(a=>AB_SH[a]+' '+score(a)).join(', ')+'</li>'+
-  '<li>✔ Спасброски и навыки с владением ('+Object.keys(SKILLS).filter(k=>skillP(k)).length+' навыков)</li><li>✔ КЗ '+ac()+', инициатива '+sg(init())+', скорость '+speed()+', хиты '+hp()+'/'+hpMax()+'</li>'+
+  '<li>✔ Спасброски и навыки с владением ('+((n)=>n+' '+ruPl(n,'навык','навыка','навыков'))(Object.keys(SKILLS).filter(k=>skillP(k)).length)+')</li><li>✔ КЗ '+ac()+', инициатива '+sg(init())+', скорость '+speed()+', хиты '+hp()+'/'+hpMax()+'</li>'+
   '<li>✔ Оружие: '+(d.weaponsList||[]).length+'</li><li>✔ Ячейки: '+(Object.entries(slots()).map(([k,v])=>k+' круг × '+v).join(', ')||'нет')+'</li>'+
   '<li>✔ Заклинания: '+new Set(ids).size+(unk.length?' — <span style="color:var(--temp)">'+unk.length+' нет в справочнике приложения</span>':'')+'</li>'+
   '<li>✔ Ресурсы: '+Object.keys(d.resources||{}).length+'</li><li>✔ Монеты: '+COIN_ORDER.filter(k=>d.coins?.[k]?.value).map(k=>d.coins[k].value+' '+COIN[k][0]).join(', ')+'</li>'+
@@ -1533,6 +1534,7 @@ function bestPick(id){ const W=C.ui.wild=C.ui.wild||{forms:[],form:null};
 function wildPick(){ const W=C.ui.wild; openSheet('<h3>Превратиться в… <button class="done alt" onclick="closeSheet()">Отмена</button></h3>'+(W.forms.map(id=>{ const c=crById(id); return '<button class="card res" style="width:100%;text-align:left" onclick="wildOn(\''+jsq(id)+'\')"><div class="t"><b>'+esc(c.n)+'</b><small>КЗ '+c.ac+' · '+crSpd(c)+'</small></div></button>'; }).join('')||'<div class="empty">Сначала выберите известные формы</div>')+'<div class="note">По правилам 2024: вы сохраняете свои хиты и получаете временные хиты, равные уровню друида ('+lvl()+'). Облик длится часов: '+Math.floor(lvl()/2)+'.</div>'); }
 function wildOn(id){ const W=C.ui.wild; W.form=id; const v=C.d.vitality; v['hp-temp']=v['hp-temp']||{value:0}; v['hp-temp'].value=Math.max(+v['hp-temp'].value||0,lvl()); W.used=(W.used||0)+1; save(); render(); closeSheet(); toast('Вы — '+crById(id).n); }
 function wildOff(){ C.ui.wild.form=null; save(); render(); }
+function ruPl(x,f1,f2,f5){ x=Math.abs(+x)||0; const a=x%10, b=x%100; return a===1&&b!==11?f1:a>=2&&a<=4&&!(b>=12&&b<=14)?f2:f5; } /* Р4, ПБ2-6 */
 function hpWord(x){ x=Math.abs(+x)||0; const a=x%10, b=x%100; return a===1&&b!==11?'хит':a>=2&&a<=4&&!(b>=12&&b<=14)?'хита':'хитов'; } /* Р4, ПВ3-4 */
 function petHp(i,d){ const p=C.ui.pets[i], max=crById(p.cid)?.hp||p.max||p.hp; p.hp=Math.max(0,Math.min(max,p.hp+d)); save(); renderFeats(); applyCollapse(); }
 function petDel(i){ if(!confirm('Убрать «'+C.ui.pets[i].name+'»?')) return; C.ui.pets.splice(i,1); save(); renderFeats(); applyCollapse(); }
@@ -1552,18 +1554,18 @@ const DOM_READY=new Promise(r=>document.readyState==='loading'?document.addEvent
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>DOM_READY.then(()=>x)).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).catch(()=>{}).then(()=>DOM_READY).then(start);
 </script>
-<script src="levelup.js?v=51"></script>
-<script src="rules.js?v=51"></script>
-<script src="summons.js?v=51"></script>
-<script src="edit.js?v=51"></script>
-<script src="info.js?v=51"></script>
-<script src="create.js?v=51"></script>
-<script src="ref.js?v=51"></script>
-<script src="prof.js?v=51"></script>
-<script src="abil.js?v=51"></script>
-<script src="icons.js?v=51"></script>
-<script src="dsu.js?v=51"></script>
-<script src="catalog.js?v=51"></script>
-<script src="avatar.js?v=51"></script>
+<script src="levelup.js?v=52"></script>
+<script src="rules.js?v=52"></script>
+<script src="summons.js?v=52"></script>
+<script src="edit.js?v=52"></script>
+<script src="info.js?v=52"></script>
+<script src="create.js?v=52"></script>
+<script src="ref.js?v=52"></script>
+<script src="prof.js?v=52"></script>
+<script src="abil.js?v=52"></script>
+<script src="icons.js?v=52"></script>
+<script src="dsu.js?v=52"></script>
+<script src="catalog.js?v=52"></script>
+<script src="avatar.js?v=52"></script>
 </body>
 </html>
