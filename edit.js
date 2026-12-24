@@ -44,9 +44,18 @@ function featApply(t){ const n=featKnown(t); if(!n) return ''; const d=C.d, Bn=d
   return out.length?'Черта «'+n+'»: '+out.join(', '):''; }
 function blkDel(key,i){ const n0=docData(key).content[i], t=plainInl(n0?.content?.find(c=>c.type==='spoilerSummary')||{}), n=['feats','features','traits'].includes(key)?featKnown(t):'';
   const fb=n?(C.d.bonuses||[]).filter(b=>b.source?.kind==='feat'&&b.source?.label===n):[];
-  askThen(fb.length?'Удалить черту «'+n+'»? Её бонусы ('+fb.map(b=>({'hp.max':'хиты',ac:'КЗ',initiative:'инициатива'})[b.target]||b.target).join(', ')+') перестанут действовать.':'Удалить этот блок?',()=>blkDelGo(key,i,n0,n),{yes:'Удалить',danger:1}); }
-function blkDelGo(key,i,n0,n){ const spdN=n==='Быстрый'?10:n==='Дар скорости'?30:0, spdOn=spdN&&(n0?.attrs?.source==='levelup'||C.ui.featSpd?.[n]);
-  docData(key).content.splice(i,1); if(spdOn&&typeof luSpeedAdd==='function'){ luSpeedAdd(C.d,-spdN); if(C.ui.featSpd) delete C.ui.featSpd[n]; } save(); render(); closeSheet(); if(spdN) toast(spdOn?'Скорость −'+ftN(spdN)+' (черта «'+n+'» удалена)':'Если скорость от черты «'+n+'» была вписана вручную — уменьшите её в «Персонаж → Изменить»'); }
+  askThen(fb.length?'Удалить черту «'+n+'»? Её бонусы ('+fb.map(b=>({'hp.max':'хиты',ac:'КЗ',initiative:'инициатива'})[b.target]||b.target).join(', ')+') перестанут действовать.'+blkDelRes(key,i):(n?'Удалить черту «'+n+'» и то, что она дала?':'Удалить этот блок?')+blkDelRes(key,i),()=>blkDelGo(key,i,n0,n),{yes:'Удалить',danger:1}); }
+/* круг 46 (F57-1): одна точка «удаление состоялось». Вопрос задаётся в своём окне и отвечают на него позже, поэтому обёртка вокруг blkDel узнать ответ не может.
+   Всё, что должно уйти вместе с блоком, — функция в BLK_GONE: f(key,i,узел,черта) вызывается до удаления и возвращает функцию «после» (та может вернуть строку для сообщения). */
+const BLK_GONE=[];
+function blkRes(key,i){ const c=docData(key).content||[], nx=c[i+1]; return c[i]?.type==='spoiler'&&nx?.type==='resource'?nx.attrs?.id||null:null; }
+function blkDelRes(key,i){ const id=blkRes(key,i), r=id&&C.d.resources?.[id]; return r&&!r.isDeleted?' Вместе с ним уйдёт его ресурс «'+String(r.name||'').replace(/\s*\[.*$/,'')+'».':''; }
+function blkDelGo(key,i,n0,n){ const c=docData(key).content; if(n0&&c[i]!==n0) i=c.indexOf(n0); if(i<0||!c[i]) return; undoSnap(); const say=[], t=plainInl(c[i].content?.find(x=>x.type==='spoilerSummary')||{});
+  const A=BLK_GONE.map(f=>{ try{ return f(key,i,c[i],n); }catch(e){ console.warn('blkGone',e); } }); c.splice(i,1); A.forEach(f=>{ try{ const s=f&&f(); if(s) say.push(s); }catch(e){ console.warn('blkGone',e); } });
+  save(); render(); closeSheet(); toast((n?'Черта «'+esc(n)+'» удалена':t?'Удалено: «'+esc(t)+'»':'Блок удалён')+say.map(s=>'<br>'+s).join('')+undoBtn(),8000); }
+BLK_GONE.push((key,i,n0,n)=>{ const v=n==='Быстрый'?10:n==='Дар скорости'?30:0, on=v&&(n0?.attrs?.source==='levelup'||C.ui.featSpd?.[n]); return ()=>{ if(!v) return ''; if(!on) return 'Если скорость от черты была вписана вручную — уменьшите её в «Персонаж → Изменить»'; if(typeof luSpeedAdd==='function') luSpeedAdd(C.d,-v); if(C.ui.featSpd) delete C.ui.featSpd[n]; return 'Скорость −'+ftN(v); }; });
+/* хиты, которые черта прибавляла к пределу, уходят и из текущих — но не ниже 1 (F56-9) */
+function hpDrop(m0,h0){ const dl=m0-hpMax(); if(dl>0&&h0>0){ const v=C.d.vitality=C.d.vitality||{}; v['hp-current']={...(v['hp-current']||{}),value:Math.max(1,Math.min(h0-dl,hpMax()))}; } }
 const TXT_T={personality:'Черты характера',ideals:'Идеалы',bonds:'Привязанности',flaws:'Слабости',background:'Предыстория персонажа',allies:'Союзники и организации',appearance:'Внешность',prof:'Владения и языки',attacks:'Атаки (текст)'};
 function txtEdit(key){ const d=docData(key); openSheet('<h3>'+(TXT_T[key]||'Текст')+' <button class="done" onclick="txtSave(\''+key+'\')">Сохранить</button></h3><textarea id="tx" rows="12" style="width:100%">'+esc(nodesToText(d.content))+'</textarea><div class="note">Пустая строка — новый абзац.</div>'); }
 function txtSave(key){ docData(key).content=textToParas($('tx').value); save(); render(); closeSheet(); }
@@ -60,7 +69,7 @@ function editBasics(){ const d=C.d, i=d.info, v=d.vitality||{};
    f('eLvl','Уровень',lvl(),'','number')+f('eXp','Опыт',i.experience?.value??0,'','number')+f('eHp','Макс. хиты (база)',v['hp-max']?.value,'','number')+f('eSpd','Скорость (база, без эффектов), в футах',spBase(),'','number')+'</div>'+
    '<div class="note">Уровень лучше повышать через «Опыт и уровень» — там по шагам добавятся хиты, умения и ячейки. Здесь — ручная правка. «Макс. хиты (база)» — без Телосложения, если оно считается автоматически ('+(typeof luConAuto==='function'&&luConAuto()?'у этого персонажа — да':'у этого персонажа — нет, вписывайте полный максимум')+').</div>'); }
 /* ПА-20: базовая скорость — без эффектов, доспеха, истощения, перегруза */
-function spBase(){ return bset('speed.walk')??+(C.d.vitality?.speed?.value||30); }
+function spBase(){ return bset('speed.walk')??spdFile(); }
 function saveBasics(){ const d=C.d, i=d.info, v=d.vitality=d.vitality||{}; const g=id=>$(id).value.trim();
   { const nm=g('eName')||'Без имени'; if(String(d.name?.value??'')!==nm&&!(nm==='Без имени'&&!d.name?.value)) d.name={...(d.name||{}),value:nm}; } const k=g('eCls'); if(k!==cls()){ i.charClass={name:'charClass',value:CLASS_RU[k]||'',id:k}; if(HIT_DIE[k]) v['hit-die']={value:'d'+HIT_DIE[k]}; }
   const sf=(k,id)=>{ const v=g(id), o=i[k]; if(!o&&v==='') return; if(o&&String(o.value??'')===v) return; i[k]={...(o||{name:k}),value:v}; }; /* F34-2: без правки поле не пишется (нет пустых playerName и т.п.) */
@@ -243,7 +252,7 @@ function lssData(){ const d=JSON.parse(JSON.stringify(C.d)), u=C.ui||{}; d.text=
   const put=(key,bid,node)=>{ if(!node&&!d.text[key]) return; /* F21-1: без пустого документа, которого нет в исходнике */ if(!d.text[key]?.value?.data) d.text[key]={value:{data:{type:'doc',content:[]}}}; const c=d.text[key].value.data.content=(d.text[key].value.data.content||[]).filter(n=>n.attrs?.blockId!==bid); if(node) c.push(node); };
   // КЗ от выбранного в приложении доспеха
   if(u.armor){ const a=armorAc(); if(a!=null){ d.vitality=d.vitality||{}; const sh=!!u.armor.shield; d.vitality.ac={value:String(a-(sh&&hasProf('shield')?2:0))}; d.vitality.shield={value:sh}; } }
-  d.exhaustion=u.exh||0;
+  { const x=C.d.exhaustion; d.exhaustion=x&&typeof x==='object'&&!Array.isArray(x)?((+x.value||0)===(+u.exh||0)?d.exhaustion:{...x,value:u.exh||0}):u.exh||0; } /* F57-2 */
   // сокровища
   const L=u.loot||[]; put('equipment','app-loot',L.length?sp('Сокровища и добыча',L.map(x=>({type:'paragraph',content:[{type:'text',text:x.n+(x.qty!=null?' ×'+x.qty:'')+(x.price!==''&&x.price!=null?' — '+x.price+' зм'+(x.ptype==='total'?' за всё':'/шт.'):'')+(x.note?' ('+x.note+')':'')}]})),'app-loot'):null);
   // заметки, цели
@@ -267,7 +276,8 @@ doc=function(t,key){ const d=t?.value?.data; if(!key||!d?.content?.some(c=>c.typ
 function arrange(key,title){ const d=docData(key); const {vis,hid}=blkSorted(key,d.content); const all=[...vis,...hid].filter(x=>x.t!=null); const H=C.ui.blkHide?.[key]||[];
   openSheet('<h3>⚙ '+esc(title||'Порядок')+' <button class="done" onclick="closeSheet()">Готово</button></h3><div class="muted" style="margin-bottom:8px">Стрелками — выше/ниже. 👁 — показывать или скрыть блок. Это только для удобства в приложении: в файл для LSS блоки уйдут как были.</div>'+
    all.map((x,j)=>'<div class="card res arr'+(H.includes(x.t)?' off':'')+'"><div class="t"><b>'+esc(x.t)+'</b>'+(H.includes(x.t)?'<small>скрыто</small>':'')+'</div><button class="pm" onclick="arrMove(\''+key+'\','+j+',-1,\''+esc(title||'')+'\')"'+(j?'':' disabled')+'>↑</button><button class="pm" onclick="arrMove(\''+key+'\','+j+',1,\''+esc(title||'')+'\')"'+(j<all.length-1?'':' disabled')+'>↓</button><button class="pm" onclick="arrHide(\''+key+'\','+j+',\''+esc(title||'')+'\')">'+(H.includes(x.t)?'🙈':'👁')+'</button></div>').join('')+
-   '<button class="btn" style="width:100%;margin-top:10px" onclick="delete C.ui.blkOrd[\''+key+'\'];delete C.ui.blkHide[\''+key+'\'];save();render();arrange(\''+key+'\',\''+esc(title||'')+'\')">Сбросить порядок</button>'); }
+   '<button class="btn" style="width:100%;margin-top:10px" onclick="arrReset(\''+key+'\',\''+esc(title||'')+'\')">Сбросить порядок</button>'); }
+function arrReset(key,title){ ['blkOrd','blkHide'].forEach(k=>{ if(!C.ui[k]) return; delete C.ui[k][key]; if(!Object.keys(C.ui[k]).length) delete C.ui[k]; }); save(); render(); arrange(key,title); } /* F57-3: то, чего нет, сбрасывать не нужно */
 function arrList(key){ const d=docData(key); const {vis,hid}=blkSorted(key,d.content); return [...vis,...hid].filter(x=>x.t!=null).map(x=>x.t); }
 function arrMove(key,j,dl,title){ const L=arrList(key); const k=j+dl; if(k<0||k>=L.length) return; [L[j],L[k]]=[L[k],L[j]]; (C.ui.blkOrd=C.ui.blkOrd||{})[key]=L; save(); render(); const y=$('sheet').scrollTop; arrange(key,title); $('sheet').scrollTop=y; }
 function arrHide(key,j,title){ const L=arrList(key), t=L[j]; const H=(C.ui.blkHide=C.ui.blkHide||{})[key]=C.ui.blkHide[key]||[]; const i=H.indexOf(t); i<0?H.push(t):H.splice(i,1); (C.ui.blkOrd=C.ui.blkOrd||{})[key]=L; save(); render(); const y=$('sheet').scrollTop; arrange(key,title); $('sheet').scrollTop=y; }
@@ -384,15 +394,12 @@ function wizBookLim(L,sub){ return 6+2*(L-1)+(['evoker','abjurer','diviner','ill
 function pkNamed(en){ const N=window.CAT_NAMED; if(!N) return ''; const k=String(en||'').toLowerCase().replace(/[’`]/g,"'").trim(); return (N[k]||[]).join(' '); }
 /* F11-3: бонусы удалённой черты/умения удаляются из данных (а не только перестают действовать) — иначе уходят в LSS-экспорт */
 function bnFeatBlocks(){ const T=C.d.text||{}, out=[]; ['feats','features','traits'].forEach(k=>(T[k]?.value?.data?.content||[]).forEach(x=>{ const t=typeof plainInl==='function'?plainInl(x?.content?.find(c=>c.type==='spoilerSummary')||x?.content?.[0]||{}):''; if(t) out.push(t); })); return out; }
-(function(){ const _d=blkDel; blkDel=function(key,i){ const n0=docData(key).content.length; const t=plainInl(docData(key).content[i]?.content?.find(c=>c.type==='spoilerSummary')||{}); const r=_d.apply(this,arguments);
-  if(docData(key).content.length<n0&&['feats','features','traits'].includes(key)){ const before=(C.d.bonuses||[]).length; C.d.bonuses=(C.d.bonuses||[]).filter(b=>{ const L=String(b.source?.label||''); if(!L) return true; if(b.source?.kind==='feat') return !featGone(b); if(t&&(t===L||t.startsWith(L+' ')||t.startsWith(L+'('))&&!bnFeatBlocks().some(x=>x===L||x.startsWith(L+' ')||x.startsWith(L+'('))) return false; return true; }); if(C.d.bonuses.length!==before){ save(); render(); } } return r; }; })();
+BLK_GONE.push((key,i,n0)=>{ if(!['feats','features','traits'].includes(key)) return; const t=plainInl(n0.content?.find(c=>c.type==='spoilerSummary')||{}); return ()=>{ C.d.bonuses=(C.d.bonuses||[]).filter(b=>{ const L=String(b.source?.label||''); if(!L) return true; if(b.source?.kind==='feat') return !featGone(b); return !(t&&(t===L||t.startsWith(L+' ')||t.startsWith(L+'('))&&!bnFeatBlocks().some(x=>x===L||x.startsWith(L+' ')||x.startsWith(L+'('))); }); }; });
 (function(){ const _l=lssData; lssData=function(){ const d=_l.apply(this,arguments); try{ if(Array.isArray(d.bonuses)) d.bonuses=d.bonuses.filter(b=>!(b.source?.kind==='feat'&&featGone(b))); Object.values(d.resources||{}).forEach(r=>{ if(r&&typeof r==='object'){ if(r.srOne&&r.shortRestRegain==null) r.shortRestRegain='1'; delete r.srOne; } }); /* F12-3: служебный srOne не выгружается; +1 за короткий отдых сохраняется в shortRestRegain */ }catch(e){} return d; }; })();
 
 /* F13-1/F13-2: при удалении черты — снять всё, что она дала (lfUndo в levelup.js) */
-(function(){ const _d=blkDel; blkDel=function(key,i){ const isF=['feats','features','traits'].includes(key); const t0=isF?plainInl(docData(key).content[i]?.content?.find(c=>c.type==='spoilerSummary')||{}):''; const n=isF?(featKnown(t0)||''):''; const n0=docData(key).content.length;
-  const fid=isF?docData(key).content[i]?.attrs?.fxId:null, FX=C.ui.featFx||{}; const fk=n?(fid&&FX[fid]?fid:(FX[n]?n:null)):null; const fx=fk?FX[fk]:null, m0=n?hpMax():0, h0=n?hp():0; const r=_d.apply(this,arguments);
-  if(n&&docData(key).content.length<n0&&(fx||!luHasFeat(n))){ const u=lfUndo(n,fk); { const dl=m0-hpMax(); if(dl>0&&h0>0){ const v=C.d.vitality; v['hp-current']={...(v['hp-current']||{}),value:Math.max(1,Math.min(h0-dl,hpMax()))}; } } /* F56-9: черта прибавляла и текущие хиты — вместе с ней уходит столько же, но не до нуля */ save(); render(); if(u.done.length||u.manual.length) setTimeout(()=>toast('Черта «'+esc(n)+'» снята'+(u.done.length?': '+esc(u.done.join(', ')):'')+(u.manual.length?'<br>⚠ '+esc(u.manual.join('; ')):'')),700); }
-  return r; }; })();
+BLK_GONE.push((key,i,n0,n)=>{ if(!n) return; const fid=n0.attrs?.fxId, FX=C.ui.featFx||{}, fk=fid&&FX[fid]?fid:FX[n]?n:Object.keys(FX).find(k=>!FX[k]?.sk||/^fx[a-z0-9]+$/.test(k)?false:ftNow(k)===ftNow(n))||null, m0=hpMax(), h0=hp();
+  return ()=>{ let s=''; if(fk||!luHasFeat(n)){ const u=lfUndo(n,fk); s=(u.done.length?'Снято: '+esc(u.done.join(', ')):'')+(u.manual.length?(u.done.length?'<br>':'')+'⚠ '+esc(u.manual.join('; ')):''); } hpDrop(m0,h0); return s; }; });
 
 /* круг 6 (levelup.js todo*): напоминание и у самой черты на листе */
 (function(){ const _b=blkExtra; blkExtra=function(t){ let h=_b.apply(this,arguments)||''; try{ const x=todoList().find(z=>z.k==='multi'&&String(t||'').trim().startsWith(z.n)); if(x) h+=todoBtn(x).replace('margin:6px 6px 0 0','margin:6px 0'); }catch(e){} return h; }; })();
@@ -463,14 +470,17 @@ function cndFromLss(c){ const arr=c.d&&c.d.conditions; if(!Array.isArray(arr)||!
     if('appSheet' in d){ const A=d.appSheet; delete d.appSheet; d.appSheet=A; } }catch(e){} return d; }; })();
 /* ===== круг 45 (F56-2): числа из чужого файла =====
    Имена, тексты, id и ключи экранируются при выводе (esc — текст и атрибуты, jsq — строка в onclick). Числа выводятся как есть, поэтому на их месте в файле не должно быть разметки:
-   строка со знаками < > " ' ` & \ (или не число и не строка) становится числом, в формулах эти знаки убираются. В обычном файле таких значений нет — тогда он не меняется вовсе и экспорт совпадает байт в байт. */
-const FC_BAD=/[<>"'`&\\]/;
+   опасная строка становится числом, из формулы убираются опасные знаки. Обычный файл не меняется вовсе и экспорт совпадает байт в байт. */
 const FC_NUM=/(?:^|\/)(?:info\/(?:level|experience)\/value|proficiency|exhaustion|score|modifier|isProf|current|(?:hp-current|hp-temp|hp-max|hp-dice-current|darkvision|speed|initiative)\/value|hp-dice-multi\/[^/]+(?:\/value)?|deathFails|deathSuccesses|coins\/[^/]+\/value|weaponsList\/\d+\/modBonus\/value|ui\/(?:loot|pets|custom|gear|todo|mc|journal)\/(?:.*\/)?(?:qty|price|w|hp|max|ac|l|L|need|v|fx|sfx|from|total)|ui\/(?:ammo|slotsUsed|pactUsed|hdUsed|wAtk|ovr|spellOv|featSpd|spdOff)\/[^/]+|ui\/(?:relentUsed|relRage|aidLv|extraCantrips|natRecUsed|spBase|exh)|ui\/wild\/used|ui\/armor\/(?:bonus|shieldBonus))$/;
 const FC_EXPR=/(?:^|\/)(?:resources\/[^/]+\/max|bonuses\/\d+\/(?:value|base|expr)|slotWas\/[^/]+\/(?:value|base|expr)|(?:ac|hit-die)\/value)$/;
-function fcWalk(v,p,n){ if(!v||typeof v!=='object'||n>40) return 0; let c=0; Object.keys(v).forEach(k=>{ const x=v[k], q=p?p+'/'+k.replace(/\//g,'_'):k; if(x===null||x===undefined||typeof x==='number'||typeof x==='boolean') return;
-  if(FC_NUM.test(q)&&!(typeof x==='string'&&!FC_BAD.test(x))&&!(typeof x==='object'&&!Object.keys(x).length)){ v[k]=typeof x==='string'?(parseFloat(x)||0):0; c++; }
-  else if(FC_EXPR.test(q)&&(typeof x==='object'||FC_BAD.test(x))){ v[k]=typeof x==='string'?x.replace(/[<>"'`&\\]/g,'').slice(0,60):0; c++; }
-  else if(typeof x==='object') c+=fcWalk(x,q,n+1); }); return c; }
+/* круг 46 (F57-2): трогаем только опасное — то, что может стать тегом, обработчиком или вызовом. «30'», кавычки, «>» и «<» в формуле, вложенные объекты остаются как в файле.
+   Формулы наружу не выводятся (evalX даёт число, в поле ввода — esc), поэтому для них достаточно узнать тег со свойством или обработчик; число выводится как есть — для него строже. */
+const FC_TAG=/<[\/!?]?[a-z]/i, FC_ATT=/<[\/!?]?[a-z][^>]*[\s\/"'`][\w:-]+\s*=(?!=)/i, FC_ON=/(?:^|[^\w[])on[a-z]+\s*=(?!=)/i, FC_ENT=/&(?:#|[a-z]+;)/i, FC_JS=/["'`\\][^]*[a-z_$][\w$.\]]*\s*(?:[(`]|=(?!=))/i;
+const fcDanger=(x,e)=>FC_ATT.test(x)||FC_ON.test(x)||(!e&&(FC_TAG.test(x)||FC_ENT.test(x)||FC_JS.test(x)));
+function fcWalk(v,p,n,m){ if(!v||typeof v!=='object'||n>40) return 0; let c=0; Object.keys(v).forEach(k=>{ const x=v[k], q=p?p+'/'+k.replace(/\//g,'_'):k; if(typeof x!=='string'&&(!x||typeof x!=='object')) return;
+  const t=FC_NUM.test(q)?'n':FC_EXPR.test(q)?'e':m||''; /* внутри объекта на месте числа — та же проверка */
+  if(typeof x==='object'){ if(t&&Array.isArray(x)&&fcDanger(String(x),t==='e')){ v[k]=0; c++; } else c+=fcWalk(x,q,n+1,t); return; }
+  if(t&&fcDanger(x,t==='e')){ v[k]=t==='n'?(parseFloat(x)||0):x.replace(/[<>"'`&\\]/g,'').slice(0,60); c++; } }); return c; }
 (function(){ const _i=importLss; importLss=function(obj){ try{ if(obj&&obj.data){ const d=typeof obj.data==='string'?JSON.parse(obj.data):JSON.parse(JSON.stringify(obj.data)); const n=d&&typeof d==='object'?fcWalk(d,'',0):0; if(n){ const a=[obj,...[].slice.call(arguments,1)]; a[0]={...obj,data:typeof obj.data==='string'?JSON.stringify(d):d}; console.warn('importLss: разметка на месте чисел, исправлено значений: '+n); return _i.apply(this,a); } } }catch(e){} return _i.apply(this,arguments); }; })();
 /* и у персонажей, загруженных прежними версиями */
 try{ chars.forEach(c=>{ if(c&&c.d){ fcWalk(c.d,'',0); fcWalk(c.ui,'ui',0); } }); }catch(e){ console.warn('fcWalk',e); }
@@ -494,8 +504,7 @@ function nbSkip(el){ return !el||!!el.closest('[contenteditable],textarea,input,
 (function(){ const start=()=>{ const go=ms=>{ for(const m of ms) m.addedNodes.forEach(nbFix); }; new MutationObserver(go).observe(document.body,{childList:true,subtree:true}); nbFix(document.body); };
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start(); })();
 /* F33-4: удаление своего умения убирает и созданный вместе с ним ресурс (узел resource сразу после блока) */
-(function(){ const _d=blkDel; blkDel=function(key,i){ let rid=null, n0=0; try{ const c=docData(key).content; n0=c.length; const nx=c[i+1]; if(c[i]?.type==='spoiler'&&nx&&nx.type==='resource') rid=nx.attrs?.id; }catch(e){} const r=_d.apply(this,arguments);
-  try{ if(rid){ const c=docData(key).content; if(c.length<n0){ const j=c.findIndex(x=>x.type==='resource'&&x.attrs?.id===rid); if(j>=0) c.splice(j,1); if(C.d.resources&&C.d.resources[rid]) delete C.d.resources[rid]; save(); render(); } } }catch(e){} return r; }; })();
+BLK_GONE.push((key,i)=>{ const rid=blkRes(key,i); return rid&&(()=>{ const c=docData(key).content, j=c.findIndex(x=>x.type==='resource'&&x.attrs?.id===rid), r=C.d.resources?.[rid]; if(j>=0) c.splice(j,1); if(r) delete C.d.resources[rid]; return r&&!r.isDeleted?'Убран ресурс «'+esc(String(r.name||'').replace(/\s*\[.*$/,''))+'»':''; }); });
 
 /* ===== круг 45 (F56-1): нажатие сразу после ввода не теряется =====
    Поле отдаёт change, когда палец уже на другой кнопке: окно перерисовывается, нажатая кнопка исчезает из страницы и click не приходит.

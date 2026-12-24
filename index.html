@@ -821,7 +821,7 @@ const jsq=s=>String(s??'').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\r
 function importLss(obj){
   if(!obj || !obj.data) throw new Error('Это не файл персонажа LSS');
   const d=typeof obj.data==='string'?JSON.parse(obj.data):obj.data;
-  return {id:'c'+Date.now()+Math.random().toString(36).slice(2,6), lss:obj, d, ui:{slotsUsed:{},pins:[],fx:[],exh:d.exhaustion||0,goals:'',treasure:'',notes:'',favs:[]}};
+  return {id:'c'+Date.now()+Math.random().toString(36).slice(2,6), lss:obj, d, ui:{slotsUsed:{},pins:[],fx:[],exh:(d.exhaustion&&typeof d.exhaustion==='object'?+d.exhaustion.value||0:d.exhaustion)||0,goals:'',treasure:'',notes:'',favs:[]}};
 }
 async function importFiles(files){
   const rep=[]; let okN=0;
@@ -855,7 +855,9 @@ function ovrHas(k){ const o=C&&C.ui&&C.ui.ovr; return !!o&&OVR_KEEP.has(k)&&o[k]
 function spdOn(k){ return !(C&&C.ui&&C.ui.spdOff&&C.ui.spdOff[k]); }
 const prof=()=>ovr('prof',+(C.d.proficiency||Math.ceil(lvl()/4)+1)+(typeof mixPB==='function'?mixPB():0));
 const bSpdKey=b=>'b:'+(b.source?.refId||b.source?.label||'?')+'|'+b.target+'|'+b.mode;
-const B=()=>(C.d.bonuses||[]).filter(b=>!b.disabled&&!featGone(b)&&!(C.ui?.spdOff&&String(b.target).startsWith('speed.')&&C.ui.spdOff[bSpdKey(b)]));
+const B=()=>(C.d.bonuses||[]).filter(b=>!b.disabled&&!featGone(b)&&!(C.ui?.spdOff&&String(b.target).startsWith('speed.')&&C.ui.spdOff[bSpdKey(b)])).map(b=>b.value&&typeof b.value==='object'?{...b,value:evalX(b.value.value??b.value.expr)}:b);
+/* F57-2: в файле число может быть строкой «30'» или объектом — файл не меняем, читаем как число */
+const spdFile=()=>{ let v=C.d.vitality?.speed?.value; if(v&&typeof v==='object') v=v.value; return (isNaN(+v)?parseFloat(v):+v)||30; };
 /* F1-8: бонус черты (source.kind='feat', создан приложением) действует, только пока черта есть в тексте листа */
 function featGone(b){ if(b.source?.kind!=='feat'||typeof luHasFeat!=='function') return false; const n=b.source.label; if(!n) return false; return !luHasFeat(n)&&!['feats','features','traits'].some(k=>(C?.d?.text?.[k]?.value?.data?.content||[]).some(x=>String(x.content?.[0]?.content?.[0]?.text||'').trim().startsWith(n+' '))); } /* здесь мягче, чем luHasFeat: переименованная игроком черта не должна терять бонус */
 function score(a){ const s0=C.d.stats?.[a]?.score; let s=s0==null||s0===''||!isFinite(+s0)?10:+s0; /* ПБ2-15: 0 — это 0 (→1), а не 10 */ const bs=B().filter(b=>b.target==='stat.'+a+'.score'); bs.forEach(b=>{ if(b.mode==='add') s+=+(b.value??evalX(b.expr)); }); bs.forEach(b=>{ if(b.mode==='set') s=Math.max(s,+b.value||0); }); return Math.min(30,Math.max(1,Math.max(s,itemSet(a)))); } /* F3: значение характеристики 1–30 */
@@ -947,7 +949,7 @@ function armorAcOf(k){ const a=ARMOR[k]; const dx=mod('dex'); return a[1]+(a[2]=
 function openAc(){ const A=C.ui.armor||{id:'',shield:shieldOn(),bonus:0}; const cur=A.id||''; const inv=invArmor(); const lssN=+C.d.vitality?.ac?.value; const lssWorn=!C.ui.armor&&inv&&wornArmor()===inv;
   const opt=Object.entries(ARMOR).map(([k,a])=>{ const on=(C.ui.armor?(A.id||'none'):(lssWorn?inv:''))===k; const pk=a[4]?hasProf('armor-'+a[4]):true; return '<button onclick="setArmor(\''+k+'\')" style="'+(on?'background:var(--accent-soft)':'')+'"><b>'+(on?'✔ ':'')+a[0]+'</b><small>КЗ '+a[1]+(a[2]==='dex'?' + модификатор Ловкости':a[2]==='dex2'?' + модификатор Ловкости (максимум '+medMax()+')':'')+(a[3]?' · помеха к Скрытности':'')+(a[5]?' · нужна Сила '+a[5]:'')+(a[4]?' · '+({light:'лёгкий',medium:'средний',heavy:'тяжёлый'})[a[4]]:'')+(pk?'':' · <span style="color:var(--dmgt)">нет владения</span>')+'</small></button>'; }).join('');
   openSheet('<h3>Класс защиты <b style="font-size:1.29412rem">'+ac()+'</b><button class="done" onclick="closeSheet()">Готово</button></h3>'+
-  '<div class="grid2"><button class="btn'+(A.shield?' pri':'')+'" onclick="setShield()">'+(A.shield?'✔ Щит надет'+(hasProf('shield')?' (+2)':' (нет владения — без +2)'):'Надеть щит (+2)')+'</button><button class="btn" onclick="C.ui.armor=null;save();render();openAc()">По листу персонажа: '+lssCodeRu(C.d.vitality?.ac?.value||'10+[DEX]').replace(/\s*\+\s*/g,' + ')+'</button></div>'+
+  '<div class="grid2"><button class="btn'+(A.shield?' pri':'')+'" onclick="setShield()">'+(A.shield?'✔ Щит надет'+(hasProf('shield')?' (+2)':' (нет владения — без +2)'):'Надеть щит (+2)')+'</button><button class="btn" onclick="C.ui.armor=null;save();render();openAc()">По листу персонажа: '+esc(lssCodeRu(C.d.vitality?.ac?.value||'10+[DEX]').replace(/\s*\+\s*/g,' + '))+'</button></div>'+
   ((A.id&&A.id!=='none'&&ARMOR[A.id]?.[4]&&!hasProf('armor-'+ARMOR[A.id][4]))?'<div class="note" style="color:var(--dmgt)">⚠ Нет владения этим доспехом: помеха на проверки, спасброски и атаки Силы и Ловкости, нельзя творить заклинания.</div>':'')+(speedAdj().why.length?'<div class="note">'+speedAdj().why.map(esc).join('<br>')+'</div>':'')+(A.shield&&!hasProf('shield')?'<div class="note" style="color:var(--dmgt)">Нет владения щитами: щит не даёт +2 к КЗ (помехи и запрета колдовать нет — это только у доспехов).</div>':'')+
   (inv?'<div class="note">В вещах: <b>'+ARMOR[inv][0]+'</b> (КЗ '+armorAcOf(inv)+(A.shield||(!C.ui.armor&&C.d.vitality?.shield?.value)?' + щит 2':'')+'). '+(lssWorn?'КЗ из LSS ('+lssN+') — это он: доспех надет и уже учтён.':C.ui.armor&&C.ui.armor.id===inv?'Надет.':'<a href="#" onclick="setArmor(\''+inv+'\');return false">Надеть его</a>')+'</div>':'')+'<div class="lvl-h">Доспех</div><div class="pick">'+opt+'</div><div class="row" style="margin-top:10px"><span class="muted" style="flex:1">'+((A.id||'none')==='none'?'Прочий магический бонус к КЗ без доспеха':'Магический бонус: '+esc(ARMOR[A.id]?.[0]||'доспех')+' (+1, +2…)')+'</span><button class="pm" onclick="acBonus(-1)">−</button><span class="count">'+sg(armBon(A,A.id||'none'))+'</span><button class="pm" onclick="acBonus(1)">+</button></div>'+(A.shield?'<div class="row" style="margin-top:6px"><span class="muted" style="flex:1">Магический бонус щита (+1, +2…)</span><button class="pm" onclick="acBonus(-1,1)">−</button><span class="count">'+sg(+A.shieldBonus||0)+'</span><button class="pm" onclick="acBonus(1,1)">+</button></div>':'')+'<div class="note">Бонус привязан к выбранному доспеху: снимете доспех — уйдёт и бонус. Плащ/Кольцо защиты, Наручи защиты считаются сами по настройке предмета.</div>'+
   '<button class="btn" style="width:100%;margin-top:10px" onclick="acInfo()">ⓘ Что даёт доспех / щит</button><div class="note">Без владения доспехом — помеха на все проверки, спасброски и атаки Силы и Ловкости, нельзя колдовать. «Магический доспех» в эффектах даёт 13 + модификатор Ловкости без брони.</div>'); }
@@ -960,7 +962,7 @@ function spdSpecies(){ const o=B().find(b=>b.target==='speed.walk'&&b.mode==='se
   if(s&&s.spd) return s.spd+(k==='elf'&&typeof luLineage==='function'&&luLineage()==='wood'?5:0); return +o.value||30; }
 const MONK_SPD=L=>L>=18?30:L>=14?25:L>=10?20:L>=6?15:L>=2?10:0;
 function speedAdj(){ const A=C.ui.armor, id=A?(A.id||'none'):'', a=id?ARMOR[id]:null, heavy=!!a&&a[4]==='heavy', armored=!!id&&id!=='none', sh=shieldOn(), L=clsLvl(), k=cls(), r={d:0,why:[]};
-  const base=bset('speed.walk')??+(C.d.vitality?.speed?.value||30), org=spdSpecies(), baked=Math.max(0,base-(+org||30));
+  const base=bset('speed.walk')??spdFile(), org=spdSpecies(), baked=Math.max(0,base-(+org||30));
   const off=(n,t)=>{ if(!spdOn('feat')) return; n=Math.min(n,baked); if(n>0){ r.d-=n; r.why.push(t); } };
   if(lvOf('barbarian')>=5&&heavy) off(10,'Быстрое передвижение варвара не действует в тяжёлом доспехе');
   if(lvOf('ranger')>=6&&heavy) off(10,'Скиталец следопыта не действует в тяжёлом доспехе');
@@ -968,7 +970,7 @@ function speedAdj(){ const A=C.ui.armor, id=A?(A.id||'none'):'', a=id?ARMOR[id]:
   if(heavy&&a[5]&&score('str')<a[5]&&spdOn('armor')){ r.d-=10; r.why.push(a[0]+': нужна Сила '+a[5]+' — скорость −10 футов'); }
   if(spdOn('carry')&&typeof carryOver==='function'&&carryOver()) r.why.push('Перегруз: вес больше грузоподъёмности — скорость не выше 5 футов');
   return r; }
-const speed=()=>ovr('speed',(()=>{ if(spdOn('cond')&&typeof cndSpd0==='function'&&cndSpd0().length) return 0; const v=Math.max(0,Math.floor(Math.max(0,(bset('speed.walk')??+(C.d.vitality?.speed?.value||30))+speedAdj().d+(typeof fxSpdAdd==='function'&&spdOn('fxspd')?fxSpdAdd():0)+(typeof spdGlory==='function'&&spdOn('glory')?spdGlory():0)-(spdOn('exh')?5*(C.ui?.exh||0):0))*(fxOn('Ускорение')&&spdOn('haste')?2:1)*(typeof fxSpdMul==='function'&&spdOn('fxspd')?fxSpdMul():1)/5)*5); /* К 24: сначала вычеты (Истощение), потом удвоение/деление */ return spdOn('carry')&&typeof carryOver==='function'&&carryOver()?Math.min(v,5):v; })());
+const speed=()=>ovr('speed',(()=>{ if(spdOn('cond')&&typeof cndSpd0==='function'&&cndSpd0().length) return 0; const v=Math.max(0,Math.floor(Math.max(0,(bset('speed.walk')??spdFile())+speedAdj().d+(typeof fxSpdAdd==='function'&&spdOn('fxspd')?fxSpdAdd():0)+(typeof spdGlory==='function'&&spdOn('glory')?spdGlory():0)-(spdOn('exh')?5*(C.ui?.exh||0):0))*(fxOn('Ускорение')&&spdOn('haste')?2:1)*(typeof fxSpdMul==='function'&&spdOn('fxspd')?fxSpdMul():1)/5)*5); /* К 24: сначала вычеты (Истощение), потом удвоение/деление */ return spdOn('carry')&&typeof carryOver==='function'&&carryOver()?Math.min(v,5):v; })());
 const hpMax=()=>ovr('hpMax',(b0=>b0>0?Math.max(b0+bsum('hp.max'),lvl()):b0+bsum('hp.max'))(+(C.d.vitality?.['hp-max']?.value||0))); /* Ф-16: не меньше 1 хита за уровень */
 function hp(){ const v=C.d.vitality?.['hp-current']?.value; const m=hpMax(); return v==null||v===''?m:(m>0?Math.min(+v,m):+v); } /* fuzz hp>max: максимум уменьшился — текущие не выше него (данные не меняются) */
 const cls=()=>C.d.info?.charClass?.id||'';
@@ -1472,7 +1474,9 @@ function attRows(){ const L=(C.d.attunementsList||[]); const on=L.filter(a=>a.va
    L.map((a,i)=>a.value?'<div class="card res"><button class="pkbox att'+(a.checked?' on':'')+'" onclick="attTog('+i+')" title="Настроен"><span>'+(a.checked?'✔':'')+'</span></button><button class="t" style="text-align:left" onclick="attEdit('+i+')"><b>'+esc(a.value)+'</b><small>'+(a.checked?'настроен — работает':'не настроен — свойства не действуют')+'</small></button>'+(typeof infoBtn==='function'?infoBtn(a.value,'infoCard(C.d.attunementsList['+i+'].value)'):'')+'<button class="x" onclick="attDel('+i+')">✕</button></div>':'').join('')+
    (on>3?'<div class="note" style="color:var(--dmgt)">Настроено больше 3 предметов — по правилам так нельзя.</div>':'')+'<button class="addbtn" onclick="attEdit(-1)">+ предмет, требующий настройки</button>'; }
 function attTog(i){ const a=C.d.attunementsList[i]; a.checked=!a.checked; save(); renderItems(); applyCollapse(); if(a.checked&&typeof itDupToast==='function') itDupToast(a.value); }
-function attDel(i){ askThen('Убрать «'+C.d.attunementsList[i].value+'»?',()=>{ const id=C.d.attunementsList[i].id; const v0=C.d.attunementsList[i].value.trim(); C.d.attunementsList.splice(i,1); if(C.ui.itemOff&&!C.d.attunementsList.some(x=>String(x.value||'').trim()===v0)){ delete C.ui.itemOff[v0]; if(!Object.keys(C.ui.itemOff).length) delete C.ui.itemOff; } if(C.ui.attOrder) C.ui.attOrder=C.ui.attOrder.filter(x=>x!==id); /* Ф-15 */ save(); renderItems(); applyCollapse(); },{yes:'Убрать',danger:1}); }
+function attDel(i){ const a=C.d.attunementsList[i]; if(a) askThen('Убрать «'+a.value+'»?',()=>attGone(a),{yes:'Убрать',danger:1}); }
+/* круг 46 (F57-1): предмет убран — после ответа, из любого места: с ним уходят заряды, порядок настройки (Ф-15) и выключенные бонусы */
+function attGone(a,u){ const L=C.d.attunementsList||[], i=L.indexOf(a); if(i<0) return; if(u) UNDO1=u; else undoSnap(); L.splice(i,1); const v=String(a.value||'').trim(), same=L.some(x=>String(x.value||'').trim()===v); if(C.ui.itemOff&&!same){ delete C.ui.itemOff[v]; if(!Object.keys(C.ui.itemOff).length) delete C.ui.itemOff; } if(C.ui.attOrder) C.ui.attOrder=C.ui.attOrder.filter(x=>x!==a.id); const ch=!same&&magChargesDel(a.value); save(); render(); toast('Убрано «'+esc(a.value)+'»'+(ch?' и его заряды':'')+undoBtn(),6000); }
 function attEdit(i){ const a=i>=0?C.d.attunementsList[i]:{value:'',checked:true}; openSheet('<h3>'+(i>=0?'Предмет':'Новый предмет')+' <button class="done" onclick="attSave('+i+')">Готово</button></h3><input id="attn" style="width:100%" placeholder="например, Плащ защиты" value="'+esc(a.value)+'"><label class="chk" style="margin-top:10px;display:block"><input type="checkbox" id="attc" '+(a.checked?'checked':'')+'> настроен</label>'); }
 function attSave(i){ const v=$('attn').value.trim(); if(!v){ closeSheet(); return; } const L=C.d.attunementsList=C.d.attunementsList||[]; if(i>=0){ L[i].value=v; L[i].checked=$('attc').checked; } else L.push({id:'attunement-'+Date.now(),value:v,checked:$('attc').checked}); save(); renderItems(); applyCollapse(); closeSheet(); if(typeof itDupToast==='function') itDupToast(v); }
 function openCoins(k){ const co=C.d.coins=C.d.coins||{};
@@ -1658,18 +1662,18 @@ const DOM_READY=new Promise(r=>document.readyState==='loading'?document.addEvent
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>DOM_READY.then(()=>x)).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).catch(()=>{}).then(()=>DOM_READY).then(start);
 </script>
-<script src="levelup.js?v=67"></script>
-<script src="rules.js?v=67"></script>
-<script src="summons.js?v=67"></script>
-<script src="edit.js?v=67"></script>
-<script src="info.js?v=67"></script>
-<script src="create.js?v=67"></script>
-<script src="ref.js?v=67"></script>
-<script src="prof.js?v=67"></script>
-<script src="abil.js?v=67"></script>
-<script src="icons.js?v=67"></script>
-<script src="dsu.js?v=67"></script>
-<script src="catalog.js?v=67"></script>
-<script src="avatar.js?v=67"></script>
+<script src="levelup.js?v=68"></script>
+<script src="rules.js?v=68"></script>
+<script src="summons.js?v=68"></script>
+<script src="edit.js?v=68"></script>
+<script src="info.js?v=68"></script>
+<script src="create.js?v=68"></script>
+<script src="ref.js?v=68"></script>
+<script src="prof.js?v=68"></script>
+<script src="abil.js?v=68"></script>
+<script src="icons.js?v=68"></script>
+<script src="dsu.js?v=68"></script>
+<script src="catalog.js?v=68"></script>
+<script src="avatar.js?v=68"></script>
 </body>
 </html>
