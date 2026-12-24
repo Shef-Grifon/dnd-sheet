@@ -68,7 +68,7 @@ const CATX={items:[],gear:[],byName:{},added:{items:0,gear:0},skipped:[],done:fa
   function waitDsu(ms){ return new Promise(res=>{ const t0=Date.now(); (function f(){ if((typeof DSU!=='undefined'&&DSU)||Date.now()-t0>ms) res(); else setTimeout(f,100); })(); }); }
   function load(){ if(CATX.p) return CATX.p;
     CATX.p=Promise.all([fetch('cat/items.json').then(r=>r.json()).catch(()=>[]),fetch('cat/gear.json').then(r=>r.json()).catch(()=>[]),waitDsu(4000)])
-      .then(([a,b])=>{ try{ merge(a||[],b||[]); }catch(e){ console.warn('catalog',e); CATX.done=true; } }); return CATX.p; }
+      .then(([a,b])=>{ try{ (a||[]).forEach(x=>{ ['d','t'].forEach(k=>{ if(typeof x[k]==='string') x[k]=x[k].replace(/(^|[\s(—|:\/])-(\d)/g,'$1−$2'); }); }); /* Р4, V4-10: минус вместо дефиса */ merge(a||[],b||[]); }catch(e){ console.warn('catalog',e); CATX.done=true; } }); return CATX.p; }
   window.catxLoad=load;
   /* разделы справочника ждут загрузки каталога */
   const wrap=name=>{ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ const a=arguments; if(CATX.done) return f.apply(this,a); load().then(()=>window[name].apply(this,a)); }; };

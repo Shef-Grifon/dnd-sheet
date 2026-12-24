@@ -8,7 +8,7 @@ function docData(key){ const T=C.d.text=C.d.text||{}; if(!T[key]?.value?.data) T
 
 /* ---------- отображение документов с редактированием ---------- */
 function doc(t,key){ const d=t?.value?.data; const add=key?'<button class="addbtn big" onclick="blkEdit(\''+key+'\',-1)">+ добавить</button>':'';
-  if(!d||!d.content?.length||!nodesToText(d.content).trim()) return key?'<div class="empty">Пусто</div>'+(BLK_KEYS.includes(key)?add:'<button class="addbtn big" onclick="txtEdit(\''+key+'\')">✎ заполнить</button>'):'<div class="empty">Пусто</div>';
+  if(!d||!d.content?.length||!nodesToText(d.content).trim()) return key?'<div class="empty">Пусто — заполните кнопкой ниже.</div>'+(BLK_KEYS.includes(key)?add:'<button class="addbtn big" onclick="txtEdit(\''+key+'\')">✎ заполнить</button>'):'<div class="empty">Пусто</div>';
   const hasBlocks=d.content.some(c=>c.type==='spoiler'||c.type==='resource');
   if(hasBlocks) return d.content.map((n,i)=>n.type==='spoiler'?blk(n,key,i):node(n)).join('')+(key?add:'');
   return '<div class="card textcard">'+d.content.map(node).join('')+(key?'<button class="pen" onclick="txtEdit(\''+key+'\')">✎ Изменить</button>':'')+'</div>'; }
