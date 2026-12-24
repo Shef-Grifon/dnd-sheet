@@ -358,11 +358,11 @@ function baRows(){ const T=baTitles(), seen=new Set(), R={b:[],r:[]};
 /* ---------- F13-4: магпредметы в «Настройке» (названия cat/items.json + старые/другие названия) ----------
    Предмет с настройкой действует, если отмечен; без настройки (по каталогу) — если просто есть в списке. */
 function mixNeedsAtt(n){ try{ const x=typeof CATX!=='undefined'&&CATX.byName?CATX.byName[n]:null; if(x) return /настройк/i.test(String(x.a||'')); }catch(e){} return true; }
-function mixHas(rx,k){ return (C?.d?.attunementsList||[]).filter(a=>a.value&&rx.test(a.value)&&attAct(a)&&!(k&&itOff(a.value,k))); }
+function mixHas(rx,k,s){ return (C?.d?.attunementsList||[]).filter(a=>a.value&&rx.test(a.value)&&attAct(a)&&!(k&&itOff(a.value,k,s))); }
 const MIX_AB=[[/камень айун \(проворство\)|ioun stone \(agility\)/i,'dex'],[/камень айун \(стойкость\)|ioun stone \(fortitude\)/i,'con'],[/камень айун \(сила\)|ioun stone \(strength\)/i,'str'],[/камень айун \(рассудок\)|ioun stone \(intellect\)/i,'int'],[/камень айун \(проницательность\)|ioun stone \(insight\)/i,'wis'],[/камень айун \(лидерство\)|ioun stone \(leadership\)/i,'cha'],[/пояс дварфов|belt of dwarvenkind/i,'con']];
 function mixAb(a){ return MIX_AB.filter(([rx,ab])=>ab===a&&mixHas(rx,'stat').length).length*2; }
 function mixPB(){ return C&&mixHas(/камень айун \(искусность\)|ioun stone \(mastery\)/i,'pb').length?1:0; }
-function mixSave(){ return C&&mixHas(/посох силы|staff of power/i,'save').length?2:0; }
+function mixSave(a){ return C&&mixHas(/посох силы|staff of power/i,'save',a).length?2:0; }
 function mixSkill(k){ return k==='sleight of hand'&&C&&mixHas(/перчатки воровства|gloves of thievery/i,'skill').length?5:0; }
 function mixAc(){ if(!C) return 0; return (mixHas(/камень айун \(защита\)|ioun stone \(protection\)/i,'ac').length?1:0)+(mixHas(/посох силы|staff of power/i,'ac').length?2:0); }
 function mixSpell(kind){ if(!C) return 0; let v=0; if(mixHas(/мантия архимага|robe of the archmagi/i,kind).length) v+=2; if(kind==='atk'){ if(mixHas(/посох силы|staff of power/i,kind).length) v+=2; if(mixHas(/посох магов|staff of the magi/i,kind).length) v+=2; } return v; }
@@ -838,10 +838,21 @@ const MIX2=[
  {rx:/^плащ ската|cloak of the manta ray/i,swim:60,info:'дыхание под водой'},
  {rx:/^плащ летучей мыши|cloak of the bat/i,info:'преимущество на проверки Ловкости (Скрытность); в тусклом свете и темноте — полёт 40 футов'},
  {rx:/^очки детального зрения|eyes of minute seeing/i,info:'вблизи (1 фут): преимущество на проверки Интеллекта (Расследование)'},
- {rx:/^обмотки безоружной мощи|wraps of unarmed power/i,fist:1}];
+ {rx:/^обмотки безоружной мощи|wraps of unarmed power/i,fist:1},
+ /* к38, К24-2: постоянное и то, о чём легко забыть в бою */
+ {rx:/^щит часового|sentinel shield/i,init:1,info:'преимущество на проверки Мудрости (Восприятие)'},
+ {rx:/^шлем осведомлённости|helm of awareness/i,init:1},
+ {rx:/^оружие предупреждения|weapon of warning/i,init:1,info:'вы и союзники в 30 футах просыпаетесь в начале боя и не бываете застигнуты врасплох'},
+ {rx:/^морозный клинок|frost brand/i,res:['огонь']},
+ {rx:/^шлем блеска|helm of brilliance/i,res:['огонь']},
+ {rx:/^волшебная палочка оркуса|wand of orcus/i,ac:3},
+ {rx:/^посох акробата|quarterstaff of the acrobat/i,info:'реакцией +5 к КЗ против дальнобойной атаки'},
+ {rx:/^живой щит|animated shield/i,info:'бонусным действием на 1 минуту щит летает рядом: +2 к КЗ без рук'},
+ {rx:/^помело полёта|broom of flying/i,info:'верхом на помеле: скорость полёта 50 футов (с грузом больше 200 фунтов — 30)'},
+ {rx:/^крылатые сапоги|winged boots/i,info:'за 1 заряд — скорость полёта 30 футов на 1 час'}];
 const MIX2_C=new Map(); /* название → строки таблицы */
 function mix2(){ if(!C) return []; const L=[]; (C.d.attunementsList||[]).forEach(a=>{ if(!a.value||!attAct(a)) return; const v=String(a.value).trim(); let M=MIX2_C.get(v); if(!M){ M=MIX2.filter(m=>m.rx.test(v)); MIX2_C.set(v,M); } M.forEach(m=>{ if(!L.some(x=>x.m===m)) L.push({m,n:v}); }); }); return L; }
-(function(){ const _s=mixSave; mixSave=function(){ return _s.apply(this,arguments)+mix2().reduce((t,x)=>t+(itOff(x.n,'save')?0:x.m.save||0),0); }; })();
+(function(){ const _s=mixSave; mixSave=function(a){ return _s.apply(this,arguments)+mix2().reduce((t,x)=>t+(itOff(x.n,'save',a)?0:x.m.save||0),0); }; })();
 (function(){ const _a=mixAc; mixAc=function(){ return _a.apply(this,arguments)+mix2().reduce((t,x)=>t+(itOff(x.n,'ac')?0:x.m.ac||0),0); }; })();
 (function(){ const _k=mixSkill; mixSkill=function(k){ return _k.apply(this,arguments)+mix2().reduce((t,x)=>t+(itOff(x.n,'skill')?0:(x.m.skill||{})[k]||0),0); }; })();
 (function(){ const _f=focusB; focusB=function(kind){ const r=_f.apply(this,arguments); try{ const L=mix2().filter(x=>(x.m.atk&&!itOff(x.n,'atk'))||(x.m.dc&&!itOff(x.n,'dc'))); if(!L.length) return r; if(kind==='why') return [r,...L.map(x=>x.n)].filter(Boolean).join(', '); return r+L.reduce((t,x)=>t+(itOff(x.n,kind)?0:kind==='atk'?(x.m.atk||0):kind==='dc'?(x.m.dc||0):0),0); }catch(e){ return r; } }; })();
@@ -1158,7 +1169,9 @@ function orderHas(k){ const T=ORDER_T[k]; return ['traits','features','feats'].s
 function orderSet(k,n){ const d=C.d; d.bonuses=d.bonuses||[]; luSpoiler('traits',ORDER_T[k]+n,(ORDER_OPT[k].find(x=>x[0]===n)||[])[1]||'',CLASS_RU[k]);
   if(n==='Защитник'){ mcProf('prof.armor-heavy',n); mcProf('prof.weapon-martial',n); } else if(n==='Страж'){ mcProf('prof.armor-medium',n); mcProf('prof.weapon-martial',n); }
   else { ['arcana',n==='Чудотворец'?'religion':'nature'].forEach(x=>d.bonuses.push({target:'skill.'+x,mode:'add',expr:'max(1,[WIS])',source:{kind:'classFeature',refId:'classFeature',label:n}})); C.ui.extraCantrips=(+C.ui.extraCantrips||0)+1; } }
-const mcDocHas=n=>luDoc('features').content.concat(luDoc('traits').content).some(x=>luNameNew(x.content?.[0]?.content?.[0]?.text||'')===n);
+/* сколько раз взяты метамагия или воззвание n: точное имя, приставка и уточнение в скобках допустимы (F49-1) */
+const mcDocN=n=>['features','traits','feats'].flatMap(k=>luDoc(k).content).filter(x=>{ const t=String(x.content?.[0]?.content?.[0]?.text||'').trim(); return luNameNew(t)===n||luTtlIs(t.replace(/^(?:Метамагия|(?:Таинственное )?воззвание)\s*[:—–]\s*/i,''),n); }).length, mcDocHas=n=>mcDocN(n)>0;
+const INV_MANY=['Мучительный взрыв','Мистическое копьё','Уроки древних']; /* PHB 2024: можно брать несколько раз */
 const WIZ_SCH=['arcana','history','investigation','medicine','nature','religion'];
 Object.assign(FEAT_PICK_K,{
   ordcleric:{what:'Божественный орден',need:()=>1,opts:()=>ORDER_OPT.cleric.map(o=>['ordc:'+o[0],o[0],o[1]])},
@@ -1200,14 +1213,14 @@ function mcTodoLv(k,t){ const m=String(t.t||'').match(/ (\d+) ур\.: выбра
 /* сколько стилей / метамагии / воззваний положено по уровням всех классов, уже взято и ждёт выбора */
 function mcOwn(kind){ const st=/^style/.test(kind); if(!st&&kind!=='meta'&&kind!=='inv') return null; const same=x=>st?/^style/.test(x):x===kind; let exp=0;
   [[cls(),clsLvl(),luSubKey()],...(C.ui.mc||[]).map(m=>[m.k,+m.L,m.sub])].forEach(([c,L,s])=>{ for(let n=1;n<=L;n++) mcPicks(c,n).forEach(p=>{ if(same(p.kind)) exp+=p.need; }); if(st&&c==='fighter'&&s==='champion'&&L>=7) exp++; });
-  const have=st?STYLES.concat(Object.values(STYLES_ALT)).filter(x=>styleHas(x[0])).length:(kind==='meta'?META:INV).filter(x=>mcDocHas(x[0])).length;
+  const have=st?STYLES.concat(Object.values(STYLES_ALT)).filter(x=>styleHas(x[0])).length:(kind==='meta'?META:INV).reduce((r,x)=>{ const c=mcDocN(x[0]); return r+(INV_MANY.includes(x[0])?c:Math.min(1,c)); },0);
   return {exp,have,pend:todoList().filter(t=>t.k==='multi'&&same(t.kind)).reduce((r,t)=>r+(+t.need||0),0)}; }
 /* числа подкласса: [уровень, есть ли уже (null — по листу не видно), начислить] */
 const mcAcBase=()=>/^\s*10\s*\+\s*\[DEX\]\s*$/.test(String(C.d.vitality?.ac?.value||'10+[DEX]'));
 const mcAcCha=()=>{ const v=C.d.vitality; v.ac={...(v.ac||{}),value:'10+[DEX]+[CHA]'}; };
 const VALOR_PR=['armor-medium','armor-label','weapon-martial'];
 const MC_SUB_FX={
-  gloomstalker:[[3,()=>(C.d.bonuses||[]).some(b=>/засад/i.test(String(b.source?.label||''))),()=>C.d.bonuses.push({target:'initiative',mode:'add',expr:'[WIS]',source:{kind:'subclass',refId:'gloomstalker',label:'Угроза из засады'}})]],
+  gloomstalker:[[3,()=>(C.d.bonuses||[]).some(b=>b.target==='initiative'&&/засад/i.test(String(b.source?.label||''))),()=>C.d.bonuses.push({target:'initiative',mode:'add',expr:'[WIS]',source:{kind:'subclass',refId:'gloomstalker',label:'Угроза из засады'}})]],
   valor:[[3,()=>VALOR_PR.every(hasProf),()=>VALOR_PR.forEach(p=>mcProf('prof.'+p,'Коллегия доблести'))]],
   light:[[6,()=>{ const w=C.d.resources?.['resource:subclass:warding-flare']; return !w||!!w.isShortRest; },()=>{ const w=C.d.resources['resource:subclass:warding-flare']; w.isShortRest=true; w.icon='short-rest'; }]],
   champion:[[7,null,k=>todoAdd({k:'multi',kind:'stylefighter',need:1,n:'Дополнительный боевой стиль (воин, мультикласс)',t:'Дополнительный боевой стиль — Воин 7 ур.: выбрать 1',L:lvl(),mc:k})]],
@@ -1218,7 +1231,10 @@ function mcSubList(k,sub){ const R=(MC_SUB_FX[sub]||[]).slice(); if(MC_THIRD[k]=
   return R; }
 function mcSubFx(k,sub,n){ C.d.bonuses=C.d.bonuses||[]; mcSubList(k,sub).forEach(([l,has,go])=>{ if(l===n&&!(has&&has())) go(k); }); }
 /* ресурсы класса и подкласса по текущему уровню; неистраченный остаток растёт вместе с максимумом */
-function mcResSync(e){ const d=C.d; d.resources=d.resources||{}; const had=new Set(Object.keys(d.resources));
+function mcResSync(e){ const d=C.d; d.resources=d.resources||{};
+  /* F49-9: v59 записала запас под общим id, а первому классу он по уровню ещё не положен — это запас второго класса */
+  [[LU_RES[e.k],mcClsRes,'class'],[LU_RES2[e.k],mcClsRes,'class'],[e.sub?LU_RES_SUB[e.sub]:null,mcSubRes,'subclass']].forEach(([L,all,kd])=>mcResList(L,e.k,all).forEach((y,i)=>{ const x=L[i], o='resource:'+kd+':'+x[0], n='resource:'+kd+':'+y[0]; if(o===n||!d.resources[o]||d.resources[o].isDeleted||d.resources[n]) return; const B=[]; for(const k of [cls(),...(C.ui.mc||[]).map(m=>m.k)]){ if(k===e.k) break; B.push(k); } if(B.some(k=>all(k).some(z=>z[0]===x[0]&&lvOf(k)>=z[3]))) return; d.resources[n]={...d.resources[o],id:n,name:y[1]}; delete d.resources[o]; }));
+  const had=new Set(Object.keys(d.resources));
   luResAdd(d,mcResList(LU_RES[e.k],e.k,mcClsRes),+e.L,'class'); luResAdd(d,mcResList(LU_RES2[e.k],e.k,mcClsRes),+e.L,'class'); if(e.sub) luResAdd(d,mcResList(LU_RES_SUB[e.sub],e.k,mcSubRes),+e.L,'subclass');
   Object.values(d.resources).forEach(r=>{ if(!had.has(r.id)) r.current=rmax(r); }); }
 /* круг 37, F48-1. Начисленное хранится раздельно для класса и подкласса: fx / sfx — «всё по уровень N», skip / sskip — отдельные уровни сверх этого.
@@ -1237,14 +1253,22 @@ const mcSpdRec=d=>{ const b=(d.bonuses||[]).filter(x=>x.target==='speed.walk'&&x
 function mcSpdDue(d,mc,got){ const sum=(k,L,f)=>{ let r=0; for(let n=1;n<=L;n++) if(!f||f(n)) r+=luSpdAt(k,n); return r; }; const M=(mc||[]).filter(m=>CLS[m.k]), ml=(+d.info?.level?.value||1)-M.reduce((r,m)=>r+(+m.L||0),0), T=JSON.stringify(d.text||{});
   return sum(d.info?.charClass?.id||cls(),ml)+M.reduce((r,m)=>r+sum(m.k,+m.L,n=>got(m,n)),0)+(T.includes('"Быстрый"')?10:0)+(T.includes('"Дар скорости"')?30:0); }
 /* что v60 начислила второй раз: скорость (по снимку перед уровнем), напоминания о выборах, одинаковые бонусы с одним источником */
-function mcBonDup(k){ const seen=new Set(); return (C.d.bonuses||[]).filter(b=>{ const r=String(b.source?.refId||''); if(!new RegExp('^multiclass:'+k+':\\d+$').test(r)) return false; const q=[r,b.source.label,b.target,b.mode,b.expr??b.value].join('|'); if(seen.has(q)) return true; seen.add(q); return false; }); }
-function mcDup(e){ let R; if(e.v){ if(!e.dup) return null; const ids=new Set(todoList().map(t=>t.id)); R={...e.dup,todo:(e.dup.todo||[]).filter(i=>ids.has(i))}; if(R.spd&&mcSpdRec(C.d)<R.at) R.spd=0; }
-  else { if(e.fx==null||!e.sub) return null; const ev=mcEv60(e).filter(x=>!x.sub); R={spd:0,todo:[],over:[]}; const G={};
+function mcBonDup(k){ if((C.ui.mc||[]).find(m=>m.k===k)?.bonOk) return []; const seen=new Set(); return (C.d.bonuses||[]).filter(b=>{ const r=String(b.source?.refId||''); if(!new RegExp('^multiclass:'+k+':\\d+$').test(r)) return false; const q=[r,b.source.label,b.target,b.mode,b.expr??b.value].join('|'); if(seen.has(q)) return true; seen.add(q); return false; }); }
+const mcDueNow=()=>mcSpdDue(C.d,C.ui.mc,(m,n)=>m.fx!=null||mcGot(m,n));
+/* скорость вписана не приложением (в «Изменить», файлом, предметом) — отличить лишнее от нужного нельзя */
+const mcSpdHand=()=>{ const b=(C.d.bonuses||[]).filter(x=>x.target==='speed.walk'&&x.mode==='set').pop(); return !!b&&b.source?.kind!=='origin'; };
+const mcOverTxt=kd=>{ const c=mcOwn(kd); if(!c||c.have<=c.exp) return ''; const L=/^style/.test(kd)?STYLES.concat(Object.values(STYLES_ALT)).map(x=>x[0]).filter(styleHas):(kd==='meta'?META:INV).map(x=>x[0]).filter(mcDocHas); return (/^style/.test(kd)?'боевой стиль':kd==='meta'?'метамагия':'воззвания')+': взято '+c.have+' ('+L.join(', ')+'), положено '+c.exp; };
+/* sure — удвоение доказано: скорость точно равна расчётной и вписана самим приложением. Иначе (F49-2) — только показать */
+function mcDup(e){ let R; if(e.v){ if(!e.dup) return null; const D=e.dup, ids=new Set(todoList().map(t=>t.id)), kn=o=>/^боевой/.test(o)?'style':/^мета/.test(o)?'meta':/^воззв/.test(o)?'inv':o; R={...D,todo:(D.todo||[]).filter(i=>ids.has(i)),over:[...new Set((D.over||[]).map(kn))].filter(mcOverTxt)};
+    if(R.spd){ const now=mcSpdRec(C.d), ex=D.due!=null?D.at+mcDueNow()-D.due:null; if(now<D.at||(ex!=null&&now<ex)) R.spd=0; R.sure=!!D.sure&&now===ex&&!mcSpdHand(); } }
+  else { if(e.fx==null||!e.sub) return null; const ev=mcEv60(e).filter(x=>!x.sub); R={spd:0,todo:[],over:[],chk:[]}; const G={};
     mcTodos(e.k).forEach(t=>{ const n=mcTodoLv(e.k,t); if(n) (G[t.kind+'|'+t.n+'|'+n]=G[t.kind+'|'+t.n+'|'+n]||[]).push([t,n]); });
     Object.values(G).forEach(g=>{ g.sort((x,y)=>x[0].need-y[0].need); const z=ev.find(x=>x.n===g[0][1]); R.todo.push(...g.slice(g.length===1&&z&&+g[0][0].L!==z.TL?0:1).map(x=>x[0].id)); });
-    if(ev.length){ const F=ev[0].u, d0=mcSnap(F,'d'), dup=ev.reduce((r,x)=>r+luSpdAt(e.k,x.n),0); if(dup){ const now=mcSpdRec(C.d), due=mcSpdDue(C.d,C.ui.mc,(m,n)=>m.fx!=null||mcGot(m,n))-mcSpdDue(d0,mcSnap(F,'ui').mc,mcGot); if(now-mcSpdRec(d0)-due>=dup){ R.spd=dup; R.at=now; } }
-      [...new Set(ev.flatMap(x=>mcPicks(e.k,x.n).map(p=>p.kind)))].forEach(kd=>{ const c=mcOwn(kd); if(c&&c.have>c.exp) R.over.push((/^style/.test(kd)?'боевой стиль':kd==='meta'?'метамагия':'воззвания')+': взято '+c.have+', положено '+c.exp); }); } }
-  R.bon=mcBonDup(e.k).length; return R.spd||R.todo.length||R.bon||(R.over||[]).length?R:null; }
+    if(ev.length){ const F=ev[0].u, d0=mcSnap(F,'d'), dup=ev.reduce((r,x)=>r+luSpdAt(e.k,x.n),0); if(dup){ const now=mcSpdRec(C.d), dn=mcDueNow(), x=now-mcSpdRec(d0)-(dn-mcSpdDue(d0,mcSnap(F,'ui').mc,mcGot)); if(x>=dup){ R.spd=dup; R.at=now; R.due=dn; R.sure=x===dup&&!mcSpdHand(); } }
+      R.over=[...new Set(ev.flatMap(x=>mcPicks(e.k,x.n).map(p=>/^style/.test(p.kind)?'style':p.kind)))].filter(mcOverTxt);
+      /* оба выбора уже сделаны: сколько взято, по листу не видно — сказать, сколько положено */
+      ev.forEach(x=>mcPicks(e.k,x.n).forEach(p=>{ if(['lang','bsk','exp','wexp'].includes(p.kind)&&!G[p.kind+'|'+p.n+'|'+x.n]) R.chk.push(p.n.replace(/ \([^()]*мультикласс\)$/,'')+' — на '+x.n+' уровне класса положено '+p.need); })); } }
+  R.bon=mcBonDup(e.k).length; return R.spd||R.todo.length||R.bon||(R.over||[]).length||(R.chk||[]).length?R:null; }
 /* перевести запись прежней версии на раздельный учёт; лист не меняется */
 function mcNorm(e){ if(!e||e.v) return; const ev=mcEv60(e), dup=mcDup(e), lost=mcLost(e,ev); if(e.fx==null){ const s=[...new Set([...(e.skip||[]),...ev.map(x=>x.n)])]; if(s.length) e.skip=s; if(e.sub&&e.sfx==null&&s.length) e.sskip=s.slice(); }
   if(lost.length) e.lost=lost; if(dup) e.dup=dup; e.v=2; }
@@ -1265,10 +1289,30 @@ function mcOldFix(k){ const e=(C.ui.mc||[]).find(m=>m.k===k); if(!e) return; mcN
   save(); render(); toast('<b>'+CLASS_RU[k]+'</b>: недостающее добавлено'+(todoList().length>t0?', выборы — в «Незавершённых выборах» (сделанные раньше вручную отметьте «Не напоминать»)':'')+(dl?'. Скорость теперь '+ftN(speed())+' — если вы уже прибавляли её сами, поправьте':kept?'. Скорость не менялась: прибавка '+ftN(kept)+' уже учтена':''),8000); }
 TODO_DYN.push(()=>mcOldMiss().map(e=>({id:'mcfx:'+e.k,t:CLASS_RU[e.k]+' (второй класс) взят в прежней версии приложения: могло не хватать ресурсов, постоянных заклинаний, владений и выборов',b:'<button class="btn pri" style="margin:6px 6px 0 0" onclick="event.stopPropagation();mcOldFix(\''+jsq(e.k)+'\')">Добавить недостающее</button>'})));
 /* удвоенное версией v60 — убрать с подтверждением */
-function mcDupTxt(R){ return [R.spd?'скорость: лишние '+ftN(R.spd)+' (сейчас '+ftN(speed())+')':'',R.todo.length?'повторные напоминания о выборах: '+[...new Set(todoList().filter(t=>R.todo.includes(t.id)).map(t=>t.n.replace(/ \([^()]*мультикласс\)$/,'')))].join(', '):'',R.bon?'повторные бонусы: '+[...new Set(mcBonDup(R.k).map(b=>b.source.label))].join(', '):'',(R.over||[]).length?R.over.join('; ')+' — лишнее уберите сами в «Умениях»':''].filter(Boolean); }
-function mcDupFix(k){ const e=(C.ui.mc||[]).find(m=>m.k===k), R=e&&mcDup(e); if(!R) return; R.k=k; const id=C.id;
-  askThen('Убрать то, что прежняя версия начислила второй раз?\n\n• '+mcDupTxt(R).join('\n• ')+'\n\nСделанные выборы и всё, что вы вписали сами, останется.',()=>{ if(!C||C.id!==id) return; if(R.spd) luSpeedAdd(C.d,-R.spd); C.ui.todo=todoList().filter(t=>!R.todo.includes(t.id)); const B=new Set(mcBonDup(k)); if(B.size) C.d.bonuses=C.d.bonuses.filter(b=>!B.has(b)); mcNorm(e); delete e.dup; save(); render(); toast('<b>'+CLASS_RU[k]+'</b>: лишнее убрано'+(R.spd?'. Скорость '+ftN(speed()):'')); },{yes:'Убрать'}); }
-TODO_DYN.push(()=>(C.ui.mc||[]).filter(e=>CLS[e.k]).map(e=>{ const R=mcDup(e); if(!R) return null; R.k=e.k; return {id:'mcdup:'+e.k,t:CLASS_RU[e.k]+' (второй класс): прежняя версия начислила часть дважды — '+mcDupTxt(R).join('; '),b:'<button class="btn pri" style="margin:6px 6px 0 0" onclick="event.stopPropagation();mcDupFix(\''+jsq(e.k)+'\')">Убрать лишнее…</button>'}; }).filter(Boolean));
+/* пункты, которые приложение может убрать само; on — отмечен сразу (сомнений нет) */
+function mcDupItems(R){ const T=[]; const nm=t=>t.n.replace(/ \([^()]*мультикласс\)$/,'');
+  if(R.spd) T.push({k:'spd',on:!!R.sure,t:'Скорость: '+(R.sure?'':'возможно, ')+'лишние '+ftN(R.spd),d:'Записано '+ftN(mcSpdRec(C.d))+', станет '+ftN(mcSpdRec(C.d)-R.spd)+'.'+(R.sure?'':' Не уверен: число могли поставить вы сами. Если '+ftN(mcSpdRec(C.d))+' — верно, не отмечайте.')});
+  const td=todoList().filter(t=>R.todo.includes(t.id)); if(td.length) T.push({k:'todo',on:true,t:'Повторные напоминания: '+[...new Set(td.map(nm))].join(', '),d:'Уходит только повтор напоминания, сделанные выборы не меняются.'});
+  const B=mcBonDup(R.k); if(B.length) T.push({k:'bon',on:true,t:'Повторные бонусы: '+[...new Set(B.map(b=>b.source.label))].join(', '),d:'Один такой бонус останется.'}); return T; }
+const mcDupOver=R=>(R.over||[]).map(mcOverTxt).filter(Boolean), mcDupTxt=R=>mcDupItems(R).map(x=>x.t.charAt(0).toLowerCase()+x.t.slice(1));
+let MCD=null; /* открытое окно: {id,k,sel} */
+function mcDupFix(k){ const e=(C.ui.mc||[]).find(m=>m.k===k), R=e&&mcDup(e); MCD=null; if(!R) return; R.k=k; const T=mcDupItems(R), O=mcDupOver(R); MCD={id:C.id,k,sel:new Set(T.filter(x=>x.on).map(x=>x.k))};
+  openSheet('<h3>'+CLASS_RU[k]+': что кажется лишним <button class="done alt" onclick="closeSheet()">Закрыть</button></h3>'+(T.length?'<div class="muted" style="margin:6px 0">Прежняя версия могла начислить это дважды. Уберётся только отмеченное, остальное не изменится.</div>'+T.map(x=>'<label class="chk" style="display:block;margin-top:12px"><input type="checkbox" data-k="'+x.k+'" '+(x.on?'checked':'')+' onchange="MCD.sel[this.checked?\'add\':\'delete\'](this.dataset.k)"> '+esc(x.t)+'<small class="muted" style="display:block">'+esc(x.d)+'</small></label>').join(''):'')+
+   (O.length?'<div class="lvl-h">Уберите сами</div><div class="note">'+O.map(esc).join('<br>')+'. Что из этого лишнее, решаете вы: на вкладке «Умения» откройте запись и удалите её. Напоминание останется, пока взято больше положенного.</div>':'')+
+   ((R.chk||[]).length?'<div class="lvl-h">Проверьте сами</div><div class="note">'+R.chk.map(esc).join('<br>')+'. Не взято ли больше — по листу не видно.</div>':'')+
+   '<button class="btn pri" style="width:100%;margin-top:14px" onclick="mcDupGo()">'+(T.length?'Убрать отмеченное':'Понятно')+'</button>'); }
+function mcDupGo(){ const M=MCD; MCD=null; if(!M||!C||C.id!==M.id) return closeSheet(); const k=M.k, e=(C.ui.mc||[]).find(m=>m.k===k), R=e&&mcDup(e); if(!R) return closeSheet(); R.k=k; const T=mcDupItems(R), on=x=>M.sel.has(x.k), O=mcDupOver(R);
+  if(M.sel.has('spd')&&R.spd) luSpeedAdd(C.d,-R.spd); if(M.sel.has('todo')) C.ui.todo=todoList().filter(t=>!R.todo.includes(t.id));
+  if(M.sel.has('bon')){ const B=new Set(mcBonDup(k)); C.d.bonuses=C.d.bonuses.filter(b=>!B.has(b)); }
+  mcNorm(e); if(T.some(x=>x.k==='bon'&&!on(x))) e.bonOk=1; if(O.length) e.dup={over:R.over}; else delete e.dup; save(); render(); closeSheet();
+  const nm=x=>x.t.split(':')[0].toLowerCase(), A=T.filter(on).map(nm), Z=T.filter(x=>!on(x)).map(nm);
+  if(A.length||Z.length||O.length) toast('<b>'+CLASS_RU[k]+'</b>: '+[A.length?'убрано — '+A.join(', ')+(M.sel.has('spd')&&R.spd?' (скорость '+ftN(speed())+')':''):'ничего не убрано',Z.length?'оставлено по вашему выбору — '+Z.join(', '):'',O.length?'осталось лишнее — '+esc(O.join('; '))+', уберите сами в «Умениях»':''].filter(Boolean).join('. '),8000); }
+TODO_DYN.push(()=>(C.ui.mc||[]).filter(e=>CLS[e.k]).map(e=>{ const R=mcDup(e); if(!R) return null; R.k=e.k; const T=mcDupTxt(R), O=mcDupOver(R), H=CLASS_RU[e.k]+' (второй класс): ';
+  return {id:'mcdup:'+e.k,t:H+[T.length?'прежняя версия могла начислить часть дважды — '+T.join('; '):'',O.length?O.join('; ')+' — лишнее уберите сами в «Умениях»':'',(R.chk||[]).length?'проверьте после прежней версии: '+R.chk.join('; '):''].filter(Boolean).map((s,i)=>i?s.charAt(0).toUpperCase()+s.slice(1):s).join('. '),b:T.length||(R.chk||[]).length?'<button class="btn pri" style="margin:6px 6px 0 0" onclick="event.stopPropagation();mcDupFix(\''+jsq(e.k)+'\')">'+(T.length?'Посмотреть лишнее…':'Проверить…')+'</button>':''}; }).filter(Boolean));
+/* F49-1: v61 приняла «Защиту без доспехов» за стиль «Защита» и не дала выбрать боевой стиль второго класса */
+const mcStyleMiss=()=>{ const c=(C.ui.mc||[]).length?mcOwn('style'):null; if(!c||c.exp<=c.have+c.pend||!['features','traits'].some(k=>luDoc(k).content.some(x=>/^Защита /.test(String(x.content?.[0]?.content?.[0]?.text||'').trim())))) return []; return C.ui.mc.filter(e=>e.fx!=null&&FEAT_PICK_K['style'+e.k]).flatMap(e=>{ for(let n=1;n<=+e.L;n++){ const p=mcPicks(e.k,n).find(x=>/^style/.test(x.kind)); if(p) return [p]; } return []; }).slice(0,1); };
+function mcStyleGo(){ const p=mcStyleMiss()[0]; if(!p) return; todoAdd(p); save(); render(); todoMulti(todoList().slice(-1)[0].id); }
+TODO_DYN.push(()=>mcStyleMiss().map(p=>({id:'mcstyle:'+p.mc,t:p.t,b:'<button class="btn pri" style="margin:6px 6px 0 0" onclick="event.stopPropagation();mcStyleGo()">Выбрать</button>'})));
 TODO_DYN.push(()=>lvOf('druid')>=3&&subOf('druid')==='land'&&!C.ui.landType?[{id:'land',t:'Круг земли: местность не выбрана',b:'<button class="btn pri" style="margin:6px 6px 0 0" onclick="event.stopPropagation();landPick()">Выбрать</button>'}]:[]);
 
 /* ПГ-7: Аура рвения (Клятва славы, паладин 7): Скорость +10 футов — считается, а не записывается */
@@ -1321,7 +1365,7 @@ function magBookUse(i){ const x=(C.ui.loot||[])[i], a=x&&magBook(x.n); if(!a) re
    Ничего не вычитаем: предупреждаем и даём выключить автоматический бонус (C.ui.itemOff). Новый предмет с числом — строка в IT_AUTO или поле в MIX2. */
 const IT_K={ac:['к КЗ',/^ac$/],save:['к спасброскам',/^save\./],check:['к проверкам навыков',/^skill\./],init:['к инициативе',/^initiative$/],skill:['к навыку',/^skill\./],atk:['к атаке заклинаниями',/^(spell.*(atk|attack)|attack\.spell)/i],dc:['к Сл заклинаний',/^spell.*dc|^dc/i],stat:['к характеристике',/^stat\..*score$/],pb:['к бонусу владения',/^prof(iciency)?$/],hp:['к максимуму хитов (уровень)',/^hp\.max$/],watk:['к атаке без оружия',/^attack\.weapon$/],wdmg:['к урону оружием',/^damage/]};
 const itN=n=>+(String(n).match(/\+\s*(\d)/)||[0,1])[1];
-const IT_AUTO=[[/плащ защиты|кольцо защиты(?!\s+разума)|cloak of protection|ring of protection/i,{ac:1,save:1}],[/наручи защиты/i,{ac:2}],[/камень удачи/i,{save:1,check:1,init:1}],[/посох силы|staff of power/i,{ac:2,save:2,atk:2}],[/посох магов|staff of the magi/i,{atk:2}],[/мантия архимага|robe of the archmagi/i,{atk:2,dc:2}],[/перчатки воровства|gloves of thievery/i,{skill:5}],[/камень айун \(защита\)|ioun stone \(protection\)/i,{ac:1}],[/камень айун \(искусность\)|ioun stone \(mastery\)/i,{pb:1}],[/наручи стрельбы из лука|bracers of archery/i,{wdmg:2}]];
+const IT_AUTO=[[/плащ защиты|cloak of protection/i,{ac:1,save:1}],[/кольцо защиты(?!\s+разума)|ring of protection/i,{ac:1,save:1}],[/наручи защиты/i,{ac:2}],[/камень удачи/i,{save:1,check:1,init:1}],[/посох силы|staff of power/i,{ac:2,save:2,atk:2}],[/посох магов|staff of the magi/i,{atk:2}],[/мантия архимага|robe of the archmagi/i,{atk:2,dc:2}],[/перчатки воровства|gloves of thievery/i,{skill:5}],[/камень айун \(защита\)|ioun stone \(protection\)/i,{ac:1}],[/камень айун \(искусность\)|ioun stone \(mastery\)/i,{pb:1}],[/наручи стрельбы из лука|bracers of archery/i,{wdmg:2}]];
 /* все числовые бонусы, которые действующий предмет даёт сам: [{k,v,rx}] */
 function itAuto(n){ const R=[], add=(k,v,rx)=>{ if(v&&!R.some(x=>x.k===k)) R.push({k,v,rx}); }; n=String(n||'').trim(); if(!n) return R;
   IT_AUTO.forEach(([rx,o])=>{ if(rx.test(n)) Object.entries(o).forEach(([k,v])=>add(k,v,rx)); }); MIX_AB.forEach(([rx])=>{ if(rx.test(n)) add('stat',2,rx); });
@@ -1329,22 +1373,35 @@ function itAuto(n){ const R=[], add=(k,v,rx)=>{ if(v&&!R.some(x=>x.k===k)) R.pus
   MIX2.forEach(m=>{ if(!m.rx.test(n)) return; ['ac','save','atk','dc'].forEach(k=>add(k,m[k],m.rx)); if(m.skill) add('skill',Object.values(m.skill)[0],m.rx); if(m.hpLvl) add('hp',lvl(),m.rx); if(m.fist){ add('watk',itN(n),m.rx); add('wdmg',itN(n),m.rx); } }); return R; }
 const itNorm=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[+\d«»"()]/g,' ').replace(/[-_:.,]/g,' ').replace(/\s+/g,' ').trim();
 /* внесённое руками с тем же источником: бонусы листа и число в самом «Безоружном ударе» */
-function itHand(n,x){ const a=itNorm(n), same=s=>{ const b=itNorm(s); return b.length>4&&(a===b||a.includes(b)||b.includes(a)||x.rx.test(b)); }; const R=B().filter(b=>b.mode==='add'&&IT_K[x.k][1].test(String(b.target))&&[b.source?.label,b.label,b.name,b.source?.refId].some(same)).map(b=>[b.target,+(b.value??evalX(bExpr(b)))||0]);
+/* F49-3, F49-7: источник бонуса — тот же предмет: его название целиком, кроме него допустимы только служебные слова («бонус», «к КЗ», «спасбросок Ловкости») или уточнение после знака */
+const IT_NOISE=/^(?:бонус\S*|от|к|ко|кз|сл|и|на|в|все[мх]?|предмет\S*|магическ\S*|настро\S*|класс\S*|спасброс\S*|атак\S*|урон\S*|навык\S*|проверк\S*|оруж\S*|заклинани\S*|инициатив\S*|владени\S*|хит\S*|сил[аыеу]|ловкост\S*|телосложени\S*|интеллект\S*|мудрост\S*|харизм\S*|item|bonus|to|ac|saves?|the|of)$/;
+function itSame(n,s,rx){ const a=itNorm(n), b=itNorm(s), noise=r=>r.split(' ').every(w=>!w||IT_NOISE.test(w)); if(b.length<5) return false; if(a===b||itNorm(String(s).split(/[(:;,—–]/)[0])===a) return true;
+  if((' '+b+' ').includes(' '+a+' ')&&noise((' '+b+' ').replace(' '+a+' ',' ').trim())) return true; if(a.startsWith(b+' ')&&b.includes(' ')) return true;
+  return [String(s),b].some(t=>rx.test(t)&&noise(itNorm(t.replace(rx,' ')))); }
+/* F49-5: действует ли бонус сейчас — сравниваем числа листа с ним и без него */
+const IT_SEE={ac:()=>ac(),save:()=>AB.map(saveV),check:()=>Object.keys(SKILLS).map(skillV),skill:()=>Object.keys(SKILLS).map(skillV),init:()=>init(),atk:()=>[spellAtk(),mcFocusHtml()],dc:()=>[spellDC(),mcFocusHtml()],stat:()=>AB.map(score),pb:()=>prof(),hp:()=>hpMax(),watk:()=>(C.d.weaponsList||[]).map(w=>wCalc(w).atk),wdmg:()=>(C.d.weaponsList||[]).map(w=>wCalc(w).dmg)};
+const itSee=k=>JSON.stringify(IT_SEE[k]());
+function itLive(n,k){ const O=C.ui.itemOff, a=itSee(k); n=String(n).trim(); try{ C.ui.itemOff={...O,[n]:{...(O?.[n]||{}),[k]:1}}; return itSee(k)!==a; } finally { if(O) C.ui.itemOff=O; else delete C.ui.itemOff; } }
+function itBonLive(b,k){ const a=itSee(k), had='disabled' in b, w=b.disabled; try{ b.disabled=true; return itSee(k)!==a; } finally { if(had) b.disabled=w; else delete b.disabled; } }
+const itSub=(k,t)=>k==='save'||k==='check'?String(t).replace(/^\w+\./,''):null;
+function itHand(n,x){ const R=B().filter(b=>b.mode==='add'&&IT_K[x.k][1].test(String(b.target))&&[b.source?.label,b.label,b.name,b.source?.refId].some(s=>s&&itSame(n,s,x.rx))&&itBonLive(b,x.k)).map(b=>[b.target,+(b.value??evalX(bExpr(b)))||0]);
   if((x.k==='wdmg'||x.k==='watk')&&/обмотки|wraps of/i.test(n)) (C.d.weaponsList||[]).filter(w=>/^Безоружный удар/i.test(w?.name?.value||'')).forEach(w=>{ const nm=itN((w.name.value.match(/\+\s*\d/)||['+0'])[0]), hand=x.k==='watk'?(+(C.ui.wAtk||{})[w.id]||nm):(+(String(w.dmg?.value||'').match(/\]\s*\+\s*(\d+)\s*$/)||[0,nm])[1]); const own=x.k==='wdmg'&&(lvOf('monk')>0||hasStyle('Сражение без оружия')); /* урон считается заново — числа из текста нет */ if(hand===x.v&&!own) R.push(['оружие «'+w.name.value+'»',hand]); });
   return R; }
-function itDup(n){ return (C?.d?.attunementsList||[]).filter(a=>a.value&&attAct(a)&&(n==null||a.value===n)).filter((a,i,L)=>L.findIndex(z=>z.value===a.value)===i).map(a=>({n:a.value,L:itAuto(a.value).filter(x=>!itOff(a.value,x.k)).map(x=>({...x,h:itHand(a.value,x)})).filter(x=>x.h.length)})).filter(x=>x.L.length); }
-const itSv=x=>{ if(x.k!=='save') return ''; const s=[...new Set(x.h.map(h=>h[0].slice(5)))].filter(z=>AB_RU[z]); return s.length&&s.length<6?' (руками — только '+s.map(z=>AB_RU[z]).join(', ')+')':''; };
+function itDup(n){ return (C?.d?.attunementsList||[]).filter(a=>a.value&&attAct(a)&&(n==null||a.value===n)).filter((a,i,L)=>L.findIndex(z=>z.value===a.value)===i).map(a=>({n:a.value,L:itAuto(a.value).filter(x=>!itOff(a.value,x.k)).map(x=>({...x,h:itHand(a.value,x).filter(h=>!itOff(a.value,x.k,itSub(x.k,h[0])))})).filter(x=>x.h.length&&itLive(a.value,x.k))})).filter(x=>x.L.length); }
+/* внесены не все спасброски (навыки) — выключается только у них (F49-6) */
+const itPart=x=>{ const N=x.k==='save'?AB:x.k==='check'?Object.keys(SKILLS):null; if(!N) return null; const s=[...new Set(x.h.map(h=>itSub(x.k,h[0])))].filter(z=>N.includes(z)); return s.length&&s.length<N.length?s:null; };
+const itPartRu=(k,s)=>k==='save'?AB_RU[s]:SKILLS[s]?.[0]||s, itSv=x=>{ const s=itPart(x); return s?' (только '+s.map(z=>itPartRu(x.k,z)).join(', ')+')':''; };
 const itTxt=D=>'«'+D.n+'»: бонус учтён дважды — '+D.L.map(x=>sg(x.v)+' '+IT_K[x.k][0]+itSv(x)).join(', ')+'. Предмет считается сам, и такой же бонус внесён в лист';
 function itSet(n,k,off){ n=String(n).trim(); const O=C.ui.itemOff=C.ui.itemOff||{}; O[n]=O[n]||{}; if(off) O[n][k]=off; else delete O[n][k]; if(!Object.keys(O[n]).length) delete O[n]; if(!Object.keys(O).length) delete C.ui.itemOff; }
-function itDupOff(n){ const D=itDup(n)[0]; if(!D) return; D.L.forEach(x=>itSet(n,x.k,2)); save(); render(); toast('<b>'+esc(n)+'</b>: автоматический бонус выключен ('+D.L.map(x=>IT_K[x.k][0]).join(', ')+') — считается внесённый в лист. Включить обратно: «Вещи» → нажмите на предмет',7000); }
+function itDupOff(n){ const D=itDup(n)[0]; if(!D) return; D.L.forEach(x=>{ const s=itPart(x); if(s) s.forEach(z=>itSet(n,x.k+'.'+z,2)); else itSet(n,x.k,2); }); save(); render(); toast('<b>'+esc(n)+'</b>: автоматический бонус выключен ('+D.L.map(x=>IT_K[x.k][0]+itSv(x)).join(', ')+') — считается внесённый в лист. Включить обратно: «Вещи» → нажмите на предмет',7000); }
 function itOn(n){ n=String(n).trim(); if(C.ui.itemOff){ delete C.ui.itemOff[n]; if(!Object.keys(C.ui.itemOff).length) delete C.ui.itemOff; } save(); render(); toast('<b>'+esc(n)+'</b>: автоматический бонус включён'); }
 function itDupToast(n){ const D=itDup(n)[0]; if(D) setTimeout(()=>toast('⚠ '+esc(itTxt(D))+'. Выключить автоматический бонус можно в «Вещах»: нажмите на предмет',9000),200); }
 TODO_DYN.push(()=>itDup().map(D=>({id:'itdup:'+D.n+':'+D.L.map(x=>x.k).join('+'),t:itTxt(D)+'.',b:'<button class="btn pri" style="margin:6px 6px 0 0" data-n="'+esc(D.n)+'" onclick="event.stopPropagation();itDupOff(this.dataset.n)">Выключить автоматический бонус</button>'})));
 /* автоматический выключен из-за внесённого руками, а того больше нет — бонус пропал бы молча */
-TODO_DYN.push(()=>Object.entries(C.ui.itemOff||{}).filter(([n,o])=>(C.d.attunementsList||[]).some(a=>String(a.value||'').trim()===n&&attAct(a))&&itAuto(n).some(x=>o[x.k]===2&&!itHand(n,x).length)).map(([n])=>({id:'itoff:'+n,t:'«'+n+'»: автоматический бонус выключен, а внесённого в лист больше нет — бонус предмета не считается.',b:'<button class="btn pri" style="margin:6px 6px 0 0" data-n="'+esc(n)+'" onclick="event.stopPropagation();itOn(this.dataset.n)">Включить</button>'})));
+TODO_DYN.push(()=>Object.entries(C.ui.itemOff||{}).filter(([n,o])=>(C.d.attunementsList||[]).some(a=>String(a.value||'').trim()===n&&attAct(a))&&itAuto(n).some(x=>{ const P=Object.keys(o).filter(k=>o[k]===2&&k.split('.')[0]===x.k); if(!P.length) return false; const H=itHand(n,x).map(h=>x.k+'.'+itSub(x.k,h[0])); return P.some(k=>k===x.k?!H.length:!H.includes(k)); })).map(([n])=>({id:'itoff:'+n,t:'«'+n+'»: автоматический бонус выключен, а внесённого в лист больше нет — бонус предмета не считается.',b:'<button class="btn pri" style="margin:6px 6px 0 0" data-n="'+esc(n)+'" onclick="event.stopPropagation();itOn(this.dataset.n)">Включить</button>'})));
 /* окно предмета: переключатели; строка в «Вещах» — отметка */
 (function(){ const _e=attEdit; attEdit=function(i){ const r=_e.apply(this,arguments); try{ const a=i>=0&&C.d.attunementsList[i], L=a?itAuto(a.value):[]; if(!L.length) return r; const D=itDup(a.value)[0];
-    $('attc').closest('label').insertAdjacentHTML('afterend','<div class="lvl-h">Считать автоматически</div>'+(D?'<div class="note" style="color:var(--dmgt)">⚠ '+esc(itTxt(D))+'. Снимите отметку или удалите бонус из листа.</div>':'')+L.map(x=>'<label class="chk" style="margin-top:8px;display:block"><input type="checkbox" class="itau" data-k="'+x.k+'" '+(itOff(a.value,x.k)?'':'checked')+'> '+sg(x.v)+' '+IT_K[x.k][0]+'</label>').join('')); }catch(e){ console.warn('itAuto',e); } return r; };
+    $('attc').closest('label').insertAdjacentHTML('afterend','<div class="lvl-h">Считать автоматически</div>'+(D?'<div class="note" style="color:var(--dmgt)">⚠ '+esc(itTxt(D))+'. Снимите отметку или удалите бонус из листа.</div>':'')+L.map(x=>'<label class="chk" style="margin-top:8px;display:block"><input type="checkbox" class="itau" data-k="'+x.k+'" '+(itOff(a.value,x.k)?'':'checked')+'> '+sg(x.v)+' '+IT_K[x.k][0]+'</label>'+Object.keys(C.ui.itemOff?.[String(a.value).trim()]||{}).filter(k=>k.startsWith(x.k+'.')).map(k=>'<label class="chk" style="margin:6px 0 0 24px;display:block"><input type="checkbox" class="itau" data-k="'+esc(k)+'"> '+sg(x.v)+' '+esc(itPartRu(x.k,k.slice(x.k.length+1)))+'</label>').join('')).join('')); }catch(e){ console.warn('itAuto',e); } return r; };
   const _s=attSave; attSave=function(i){ const v=$('attn')?.value.trim(), o=i>=0?String(C.d.attunementsList[i]?.value||'').trim():null; if(v&&i>=0){ if(v!==o&&C.ui.itemOff?.[o]){ if(!C.d.attunementsList.some((z,j)=>j!==i&&String(z.value||'').trim()===o)) delete C.ui.itemOff[o]; if(!Object.keys(C.ui.itemOff).length) delete C.ui.itemOff; } else if(v===o) document.querySelectorAll('#sheet .itau').forEach(c=>{ const k=c.dataset.k, was=C.ui.itemOff?.[v]?.[k]; if(!c.checked!==!!was) itSet(v,k,c.checked?0:itDup(C.d.attunementsList[i].value)[0]?.L.some(x=>x.k===k)?2:1); }); }
     const r=_s.apply(this,arguments); if(v&&i>=0&&typeof renderHeader==='function') render(); return r; };
-  const _r=attRows; attRows=function(){ let h=_r.apply(this,arguments); try{ const dup=itDup(), off=C.ui.itemOff||{}; if(!dup.length&&!Object.keys(off).length) return h; const b=document.createElement('div'); b.innerHTML=h; (C.d.attunementsList||[]).forEach((a,i)=>{ if(!a.value) return; const D=dup.some(x=>x.n===a.value), O=off[a.value.trim()]; if(!D&&!O) return; const s=b.querySelector('button.t[onclick="attEdit('+i+')"] small'); if(s) s.insertAdjacentHTML('beforeend',D?'<br><span style="color:var(--dmgt)">⚠ бонус учтён дважды — нажмите</span>':'<br>автоматический бонус выключен: '+Object.keys(O).filter(k=>IT_K[k]).map(k=>IT_K[k][0]).join(', ')); }); h=b.innerHTML; }catch(e){ console.warn('itRows',e); } return h; }; })();
+  const _r=attRows; attRows=function(){ let h=_r.apply(this,arguments); try{ const dup=itDup(), off=C.ui.itemOff||{}; if(!dup.length&&!Object.keys(off).length) return h; const b=document.createElement('div'); b.innerHTML=h; (C.d.attunementsList||[]).forEach((a,i)=>{ if(!a.value) return; const D=dup.some(x=>x.n===a.value), O=off[a.value.trim()]; if(!D&&!O) return; const s=b.querySelector('button.t[onclick="attEdit('+i+')"] small'); if(s) s.insertAdjacentHTML('beforeend',D?'<br><span style="color:var(--dmgt)">⚠ бонус учтён дважды — нажмите</span>':'<br>автоматический бонус выключен: '+Object.keys(O).filter(k=>IT_K[k.split('.')[0]]).map(k=>{ const [q,...s]=k.split('.'); return IT_K[q][0]+(s.length?' ('+itPartRu(q,s.join('.'))+')':''); }).join(', ')); }); h=b.innerHTML; }catch(e){ console.warn('itRows',e); } return h; }; })();

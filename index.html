@@ -386,7 +386,7 @@ nav{transform:translateZ(0);-webkit-transform:translateZ(0)}
 .big.d{background:var(--dmg-b);color:#fff} .big.h{background:var(--heal-b);color:#fff} .big.t{background:var(--temp);color:#222}
 .note{font-size:0.64706rem;color:var(--muted);text-align:center;margin-top:12px}
 .pick button{display:block;width:100%;padding:8px 10px;border-bottom:1px solid color-mix(in srgb,var(--line) 50%,transparent)}
-.pick button b{font-size:0.76471rem}.pick button small{display:block;color:var(--muted);font-size:0.70588rem}
+.pick button b{font-size:0.76471rem}.pick button small{display:block;color:var(--muted);font-size:0.70588rem}.pick button.on small{color:var(--text)}
 .pick h4{margin:12px 4px 6px;font-size:0.64706rem;color:var(--muted);text-transform:uppercase}
 .fx{display:flex;gap:8px;align-items:center;padding:6px 8px;margin-bottom:6px;border-left:3px solid var(--accent)}
 .fx.cond{border-left-color:var(--dmg)} .fx.buff{border-left-color:var(--heal)}
@@ -833,7 +833,7 @@ const prof=()=>ovr('prof',+(C.d.proficiency||Math.ceil(lvl()/4)+1)+(typeof mixPB
 const bSpdKey=b=>'b:'+(b.source?.refId||b.source?.label||'?')+'|'+b.target+'|'+b.mode;
 const B=()=>(C.d.bonuses||[]).filter(b=>!b.disabled&&!featGone(b)&&!(C.ui?.spdOff&&String(b.target).startsWith('speed.')&&C.ui.spdOff[bSpdKey(b)]));
 /* F1-8: бонус черты (source.kind='feat', создан приложением) действует, только пока черта есть в тексте листа */
-function featGone(b){ if(b.source?.kind!=='feat'||typeof luHasFeat!=='function') return false; const n=b.source.label; if(!n) return false; return !luHasFeat(n); }
+function featGone(b){ if(b.source?.kind!=='feat'||typeof luHasFeat!=='function') return false; const n=b.source.label; if(!n) return false; return !luHasFeat(n)&&!['feats','features','traits'].some(k=>(C?.d?.text?.[k]?.value?.data?.content||[]).some(x=>String(x.content?.[0]?.content?.[0]?.text||'').trim().startsWith(n+' '))); } /* здесь мягче, чем luHasFeat: переименованная игроком черта не должна терять бонус */
 function score(a){ const s0=C.d.stats?.[a]?.score; let s=s0==null||s0===''||!isFinite(+s0)?10:+s0; /* ПБ2-15: 0 — это 0 (→1), а не 10 */ const bs=B().filter(b=>b.target==='stat.'+a+'.score'); bs.forEach(b=>{ if(b.mode==='add') s+=+(b.value??evalX(b.expr)); }); bs.forEach(b=>{ if(b.mode==='set') s=Math.max(s,+b.value||0); }); return Math.min(30,Math.max(1,Math.max(s,itemSet(a)))); } /* F3: значение характеристики 1–30 */
 /* F5-1: «характеристика становится N» — настроенные пояса силы великана, перчатки силы огра, амулет здоровья, обруч интеллекта; выпитое зелье силы великана (эффект). Не понижает. */
 const SET_ITEMS=[[/пояс силы холмового великана/i,'str',21],[/пояс силы (ледяного|морозного|каменного) великана/i,'str',23],[/пояс силы огненного великана/i,'str',25],[/пояс силы облачного великана/i,'str',27],[/пояс силы штормового великана/i,'str',29],[/(перчатки|рукавицы) силы огра/i,'str',19],[/амулет здоровья/i,'con',19],[/(головной )?обруч интеллекта|повязка интеллекта/i,'int',19]];
@@ -867,19 +867,19 @@ function bset(t){ const x=B().filter(b=>b.target===t&&b.mode==='set'); return x.
 function profLv(t,base){ let p=+(base===true?1:base||0); B().filter(b=>b.target===t&&b.mode==='upgrade').forEach(b=>p=Math.max(p,+b.value)); return p; }
 const saveP=a=>profLv('prof.save.'+a,C.d.saves?.[a]?.isProf);
 /* к37, F48-2: C.ui.itemOff[предмет][вид]=1 — автоматический бонус выключен игроком */
-const itOff=(n,k)=>!!C?.ui?.itemOff?.[String(n||'').trim()]?.[k];
-const protItems=k=>(C.d.attunementsList||[]).filter(a=>attAct(a)&&!itOff(a.value,k)&&/плащ защиты|кольцо защиты(?!\s+разума)|cloak of protection|ring of protection/i.test(a.value)).length; // Плащ/Кольцо защиты: +1 КЗ и спасброски (при настройке)
-const attItems=(re,k)=>(C.d.attunementsList||[]).filter(a=>attAct(a)&&re.test(a.value)&&!(k&&itOff(a.value,k)));
-const luckStone=k=>attItems(/камень удачи/i,k).length?1:0; // F1-11: Камень удачи — +1 к проверкам характеристик и спасброскам
+const itOff=(n,k,s)=>{ const o=C?.ui?.itemOff?.[String(n||'').trim()]; return !!(o&&(o[k]||(s&&o[k+'.'+s]))); }; /* s — только у одного спасброска или навыка (F49-6) */
+const protItems=(k,s)=>(C.d.attunementsList||[]).filter(a=>attAct(a)&&!itOff(a.value,k,s)&&/плащ защиты|кольцо защиты(?!\s+разума)|cloak of protection|ring of protection/i.test(a.value)).length; // Плащ/Кольцо защиты: +1 КЗ и спасброски (при настройке)
+const attItems=(re,k,s)=>(C.d.attunementsList||[]).filter(a=>attAct(a)&&re.test(a.value)&&!(k&&itOff(a.value,k,s)));
+const luckStone=(k,s)=>attItems(/камень удачи/i,k,s).length?1:0; // F1-11: Камень удачи — +1 к проверкам характеристик и спасброскам
 const bracers=()=>attItems(/наручи защиты/i,'ac').length&&!(typeof wornArmor==='function'&&wornArmor())&&!shieldOn()?2:0; // F1-10: Наручи защиты — +2 КЗ без доспеха и щита
 /* F1-14: фокусировки +N (с настройкой) — бонус к атаке и Сл заклинаний своего класса; Палочка боевого мага — только атака */
 const FOCI=[[/жезл хранителя договора/i,['warlock'],1],[/амулет (благочестив|набожн)/i,['cleric','paladin'],1],[/(тайный|магический) гримуар/i,['wizard'],1],[/лунный серп/i,['druid','ranger'],1],[/палочка боевого мага/i,null,0],[/^фокус\s*\+\s*\d|фокус заклинателя\s*\+\s*\d/i,null,1]]; /* круг 23: «Фокус +1/+2/+3» — к атакам заклинаниями и Сл */
 function focusB(kind){ let best=0, why=''; (C.d.attunementsList||[]).forEach(a=>{ if(!attAct(a)||itOff(a.value,kind==='why'?'atk':kind)) return; const f=FOCI.find(x=>x[0].test(a.value)); if(!f) return; if(f[1]&&!f[1].includes(cls())) return; if(kind==='dc'&&!f[2]) return; const n=+(String(a.value).match(/\+\s*(\d)/)||[0,1])[1]; if(n>best){ best=n; why=a.value; } }); return kind==='why'?why:best; }
 const exhP=()=>2*(C.ui?.exh||0); // истощение 2024: −2 × уровень к каждому к20
-const saveV=a=>ovr('save.'+a,mod(a)+(saveP(a)?prof():0)+bsum('save.'+a)+protItems('save')+luckStone('save')+(typeof mixSave==='function'?mixSave():0)-exhP());
+const saveV=a=>ovr('save.'+a,mod(a)+(saveP(a)?prof():0)+bsum('save.'+a)+protItems('save',a)+luckStone('save',a)+(typeof mixSave==='function'?mixSave(a):0)-exhP());
 const skillP=k=>profLv('prof.skill.'+k,C.d.skills?.[k]?.isProf);
 const jack=()=>lvOf('bard')>=2?Math.floor(prof()/2):0; // Мастер на все руки
-const skillV=k=>ovr('skill.'+k,mod(SKILLS[k][1])+(skillP(k)?skillP(k)*prof():jack())+bsum('skill.'+k)+luckStone('check')+(typeof mixSkill==='function'?mixSkill(k):0)-exhP());
+const skillV=k=>ovr('skill.'+k,mod(SKILLS[k][1])+(skillP(k)?skillP(k)*prof():jack())+bsum('skill.'+k)+luckStone('check',k)+(typeof mixSkill==='function'?mixSkill(k):0)-exhP());
 const init=()=>ovr('init',mod('dex')+bsum('initiative')+luckStone('init')-exhP()); // Мастер на все руки (2024) — только к проверкам навыков, инициатива без навыка
 const ARMOR={none:['Без доспеха',10,'dex',0],padded:['Стёганый доспех',11,'dex',1,'light'],leather:['Кожаный доспех',11,'dex',0,'light'],studded:['Проклёпанный кожаный доспех',12,'dex',0,'light'],hide:['Шкурный доспех',12,'dex2',0,'medium'],chainshirt:['Кольчужная рубаха',13,'dex2',0,'medium'],scale:['Чешуйчатый доспех',14,'dex2',1,'medium'],breastplate:['Кираса',14,'dex2',0,'medium'],halfplate:['Полулаты',15,'dex2',1,'medium'],ring:['Колечный доспех',14,'',1,'heavy'],chain:['Кольчужный доспех',16,'',1,'heavy',13],splint:['Пластинчатый доспех',17,'',1,'heavy',15],plate:['Латный доспех',18,'',1,'heavy',15]};
 const medMax=()=>typeof luHasFeat==='function'&&luHasFeat('Мастер средних доспехов')?3:2;
@@ -1108,7 +1108,7 @@ function spellState(){
   const cantrips=all.filter(s=>s.l===0&&(prepIds.has(s.id)||gIds.includes(s.id)));
   const leveled=all.filter(s=>s.l!==0&&(prepIds.has(s.id)||isPinned(s.id)));
   const counted=leveled.filter(s=>!isPinned(s.id)&&prepIds.has(s.id)).length;
-  const lim=(typeof luThird==='function'&&luThird(cls())?[0,0,3,4,4,4,5,6,6,7,8,8,9,10,10,11,11,11,12,13]:PREPARED[cls()])?.[clsLvl()-1]??null;
+  const lim=(typeof luThird==='function'&&luThird(cls())?THIRD_PREP:PREPARED[cls()])?.[clsLvl()-1]??null;
   const cCount=cantrips.filter(s=>!gIds.includes(s.id)).length, cLim=cantripLimit(cls(),clsLvl());
   return {all,cantrips,leveled,counted,lim,cCount,cLim,isPinned,gIds,granted,prepIds,book};
 }
@@ -1593,18 +1593,18 @@ const DOM_READY=new Promise(r=>document.readyState==='loading'?document.addEvent
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>DOM_READY.then(()=>x)).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).catch(()=>{}).then(()=>DOM_READY).then(start);
 </script>
-<script src="levelup.js?v=59"></script>
-<script src="rules.js?v=59"></script>
-<script src="summons.js?v=59"></script>
-<script src="edit.js?v=59"></script>
-<script src="info.js?v=59"></script>
-<script src="create.js?v=59"></script>
-<script src="ref.js?v=59"></script>
-<script src="prof.js?v=59"></script>
-<script src="abil.js?v=59"></script>
-<script src="icons.js?v=59"></script>
-<script src="dsu.js?v=59"></script>
-<script src="catalog.js?v=59"></script>
-<script src="avatar.js?v=59"></script>
+<script src="levelup.js?v=60"></script>
+<script src="rules.js?v=60"></script>
+<script src="summons.js?v=60"></script>
+<script src="edit.js?v=60"></script>
+<script src="info.js?v=60"></script>
+<script src="create.js?v=60"></script>
+<script src="ref.js?v=60"></script>
+<script src="prof.js?v=60"></script>
+<script src="abil.js?v=60"></script>
+<script src="icons.js?v=60"></script>
+<script src="dsu.js?v=60"></script>
+<script src="catalog.js?v=60"></script>
+<script src="avatar.js?v=60"></script>
 </body>
 </html>

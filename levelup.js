@@ -403,6 +403,7 @@ function luApply(){ if(!LV||!C) return; /* ПБ-24: второе нажатие 
   if(LV.land) C.ui.landType=LV.land;
   breathUpdate(d,L);
   if(L===3&&K==='ranger'&&(LV.sub||luSubKey())==='feywanderer'&&typeof todoAdd==='function') todoAdd({k:'multi',kind:'feysk',n:'Потустороннее очарование',need:1,t:'Потустороннее очарование (Странник фей): владение Обманом, Выступлением или Убеждением',L:TL}); /* ПА3-3 */
+  if(L===2&&K==='ranger'&&typeof todoAdd==='function') todoAdd({k:'multi',kind:'lang',need:2,n:'Языки (Искусный исследователь)',t:'Языки (Искусный исследователь) — Следопыт 2 ур.: выбрать 2',L:TL});
   if(L===3&&(LV.sub||luSubKey())==='illusionist'){ const id=spellByEn('Minor Illusion'), S=C.lss.spells||{}; if(id&&(S.prepared||[]).includes(id)&&!(S.granted||[]).some(g=>g.id===id)) C.ui.extraCantrips=(C.ui.extraCantrips||0)+1; }
   luGrantSpells(L,LV.sub); luFreeSpells(d,L);
   const dead0=isDead(); if(!dead0) hpRaise(Math.max(1,cur0+Math.max(1,hpMax()-max0)),{was:cur0});
@@ -436,7 +437,7 @@ function lvlUndoGo(u){
   if(u.v>=2) LVL_UI.forEach(k=>{ if(x[k]!==undefined) C.ui[k]=x[k]; else delete C.ui[k]; }); else { if(x.wild) C.ui.wild=x.wild; if(x.slotsUsed) C.ui.slotsUsed=x.slotsUsed; if(x.mc) C.ui.mc=x.mc; else delete C.ui.mc; }
   (u.books||[]).forEach(b=>{ const L=C.ui.loot=C.ui.loot||[], o=L.find(y=>y.n===b.x.n); if(o) o.qty=(+o.qty||1)+1; else L.push({...b.x}); if(b.at){ const A=C.d.attunementsList=C.d.attunementsList||[]; if(!A.some(z=>z.value===b.at.value)) A.push({...b.at}); } }); /* F48-7 */
   if(!C.ui.slotsUsed) C.ui.slotsUsed={}; if(!C.ui.fx) C.ui.fx=[]; if(C.ui.exh==null) C.ui.exh=0;
-  /* снимок старой версии: напоминание о подклассе, до которого класс уже не дорос */ if(C.ui.todo) C.ui.todo=todoList().filter(t=>!(t.k==='mcsub'&&!((C.ui.mc||[]).some(m=>m.k===t.cls&&+m.L>=CLS[t.cls].sub))));
+  /* снимок старой версии: напоминание о подклассе, до которого класс уже не дорос */ if(C.ui.todo) C.ui.todo=todoList().filter(t=>!(t.k==='mcsub'&&!((C.ui.mc||[]).some(m=>m.k===t.cls&&+m.L>=CLS[t.cls].sub)))&&!(t.k==='multi'&&t.mc&&(!lvOf(t.mc)||(+(String(t.t||'').match(/ (\d+) ур\.: выбрать/)||[])[1]||0)>lvOf(t.mc)))); /* F49-8: и выборы снятых уровней второго класса */
   save(); render(); if(typeof fxRender==='function') fxRender(); closeSheet(); toast('Откат: снова '+u.from+' уровень'); }
 
 /* ---------- подклассы Книги игрока 2024 (кратко, своими словами; подробности — dnd.su) ---------- */
@@ -555,7 +556,9 @@ const LU_FREE={'cls:paladin':{2:['Divine Smite'],5:['Find Steed']},'cls:warlock'
  'sp:tiefling:abyssal':{3:['Ray of Sickness'],5:['Hold Person']},'sp:tiefling:chthonic':{3:['False Life'],5:['Ray of Enfeeblement']},'sp:tiefling:infernal':{3:['Hellish Rebuke'],5:['Darkness']},
  'sp:gnome:forest':{1:[['Speak with Animals','[PROF]']]}};
 function luFeatBase(n){ return String(n||'').replace(/ \(.*\)$/,'').trim(); }
-function luHasFeat(n,d){ d=d||(typeof C!=='undefined'&&C?C.d:null); if(!d) return false; const T=d.text||{}; return ['feats','features','traits'].some(k=>(T[k]?.value?.data?.content||[]).some(x=>{ const t=String(x.content?.[0]?.content?.[0]?.text||'').trim(); return t===n||(t.startsWith(n+' ')&&!(n==='Дар восстановления'&&t.startsWith('Дар восстановления заклинаний')))||t.startsWith(n+'(')||t.startsWith('Черта: '+n)||t==='Боевой стиль: '+n; })); }
+function luHasFeat(n,d){ d=d||(typeof C!=='undefined'&&C?C.d:null); if(!d) return false; const T=d.text||{}; return ['feats','features','traits'].some(k=>(T[k]?.value?.data?.content||[]).some(x=>{ return luTtlIs(x.content?.[0]?.content?.[0]?.text,n); })); }
+/* F49-1: название блока — точное имя, возможно с приставкой «Черта: », «Боевой стиль: » и уточнением после знака или числом: «Крепкий (Лесоруб)». «Защита без доспехов» — это не «Защита» */
+function luTtlIs(t,n){ const P=/^(?:Черта|Боевой стиль|Стиль боя)\s*[:—–]\s*/i, c=s=>String(s||'').trim().replace(P,'').replace(/^(?:Боевой стиль|Стиль боя)\s+(?=[А-ЯЁ«])/,'').replace(/^Боевой стиль\s*\(([^()]+)\)$/i,'$1').trim(); t=c(t); n=c(n); if(!n||!t.startsWith(n)) return false; const r=t.slice(n.length); return !r||/^\s*[(\[:;,.—–]|^\s+[-+\d]/.test(r); }
 function luBoonAbs(){ const b=BOONS.find(x=>x[0]===LV.boon); if(!b) return []; return !b[2]||b[2]==='any'?AB:b[2].split(' '); }
 function luBoonAbUI(){ if(!LV.boon||LV.boon==='asi') return ''; return '<div class="muted" style="margin:10px 0 4px">Дар даёт +1 к характеристике (максимум 30):</div><div class="seg3">'+luBoonAbs().map(a=>'<button class="'+(LV.boonAb===a?'on':'')+'" onclick="LV.boonAb=\''+a+'\';const y=$(\'sheet\').scrollTop;luRender();$(\'sheet\').scrollTop=y"'+(luBase(a)>=30?' disabled title="уже 30 — максимум"':'')+'>'+AB_RU[a]+' '+luBase(a)+'</button>').join('')+'</div>'; }
 function luSkBtn(f,k,lab){ const on=LV[f]===k; return '<button class="'+(on?'on':'')+'" onclick="LV.'+f+'=\''+k+'\';const y=$(\'sheet\').scrollTop;luRender();$(\'sheet\').scrollTop=y">'+(on?'✔ ':'')+esc(SKILLS[k][0])+(lab?' · '+lab:'')+'</button>'; }
@@ -716,12 +719,12 @@ const MC_THIRD={fighter:'eldritchknight',rogue:'arcanetrickster'}; /* F32-6: М�
 const mcCT=(k,i)=>{ if(i===0) return luCT(k); if(LU_CASTER[k]) return LU_CASTER[k]; const m=(C.ui.mc||[]).find(x=>x.k===k); return m&&MC_THIRD[k]&&m.sub===MC_THIRD[k]&&+m.L>=3?'third':undefined; };
 function mcSlots(){ const all=[[cls(),clsLvl()],...(C.ui.mc||[]).map(m=>[m.k,+m.L])]; let cl=0, n=0, pact={};
   all.forEach(([k,L],i)=>{ const t=mcCT(k,i); if(t==='full'){ cl+=L; n++; } else if(t==='half'){ cl+=Math.ceil(L/2); n++; } else if(t==='third'){ cl+=Math.floor(L/3); n++; } else if(t==='pact') pact=luSlots('warlock',L); });
-  let r={}; if(n>1&&cl>0) LU_FULL[Math.min(20,cl)-1].forEach((x,i)=>{ if(x) r[i+1]=x; }); else if(n===1){ const fi=all.findIndex(([k,L],i)=>{ const t=mcCT(k,i); return t&&t!=='pact'; }); const [k,L]=all[fi]; if(fi>0&&mcCT(k,fi)==='third'){ LU_FULL[Math.max(0,Math.floor(L/3)-1)].forEach((x,i)=>{ if(x) r[i+1]=x; }); } else r=luSlots(k,L); }
+  let r={}; if(n>1&&cl>0) LU_FULL[Math.min(20,cl)-1].forEach((x,i)=>{ if(x) r[i+1]=x; }); else if(n===1){ const fi=all.findIndex(([k,L],i)=>{ const t=mcCT(k,i); return t&&t!=='pact'; }); const [k,L]=all[fi]; if(fi>0&&mcCT(k,fi)==='third'){ /* колдует один класс — его собственная таблица (вверх), а не общая */ LU_FULL[Math.ceil(L/3)-1].forEach((x,i)=>{ if(x) r[i+1]=x; }); } else r=luSlots(k,L); }
   Object.entries(pact).forEach(([l,x])=>r[l]=(r[l]||0)+x); return r; }
 function mcSetSlots(d){ if(!(C.ui.mc||[]).length) return; d.bonuses=(d.bonuses||[]).filter(b=>!String(b.target).startsWith('spellSlot.')); Object.entries(mcSlots()).forEach(([k,n])=>{ if(n) d.bonuses.push({target:'spellSlot.'+k,mode:'set',value:n,source:{kind:'classFeature',refId:'spell-slots',label:'Ячейки (мультикласс)'}}); }); }
 function mcApply(){ const k=MCS.k; if(!k) return; const hadMc='mc' in C.ui; const d=C.d, mc=C.ui.mc=C.ui.mc||[]; let e=mc.find(m=>m.k===k); const n=(e?.L||0)+1, TL=lvl()+1;
   lvlSnap(TL-1,hadMc);
-  if(e) e.L=n; else mc.push(e={k,L:1});
+  if(e) e.L=n; else mc.push(e={k,L:1}); if(k==='warlock'&&n===1&&cls()!=='warlock') C.ui.pactUsed={}; /* F48-8: ячейки договора только появились — прежние траты остаются обычными */
   d.info.level={...(d.info.level||{name:'level'}),value:TL}; d.proficiency=Math.ceil(TL/4)+1; d.info.experience=d.info.experience||{name:'experience'}; if((+d.info.experience.value||0)<XP[TL-1]) d.info.experience.value=XP[TL-1];
   const v=d.vitality; v['hp-max']={value:(+v['hp-max']?.value||0)+HIT_DIE[k]/2+1+(luConAuto()?0:mod('con'))}; v['hp-dice-current']={value:Math.min(TL,(+v['hp-dice-current']?.value||TL-1)+1)};
   const src=label=>({kind:'classFeature',refId:'multiclass:'+k,label}); d.bonuses=d.bonuses||[];
@@ -749,11 +752,12 @@ function hdSync(){ if(!(C.ui.mc||[]).length) return; C.d.vitality['hp-dice-curre
 })();
 
 /* ---------- F7-4: второй (третий) класс-заклинатель — свой счёт заговоров и подготовленных, воззвания, выбор подкласса ---------- */
-function mcCasterParts(){ return (C.ui.mc||[]).filter(m=>LU_CASTER[m.k]).map(m=>({k:m.k,L:+m.L,c:cantripLimit(m.k,+m.L)||0,p:(PREPARED[m.k]||[])[+m.L-1]||0,inv:m.k==='warlock'?(LU_INV[+m.L-1]||0):0})); }
+const THIRD_PREP=[0,0,3,4,4,4,5,6,6,7,8,8,9,10,10,11,11,11,12,13]; /* Мистический рыцарь и Мистический ловкач, PHB 2024 */
+function mcCasterParts(){ return (C.ui.mc||[]).filter(m=>LU_CASTER[m.k]||mcCT(m.k)==='third').map(m=>({k:m.k,L:+m.L,c:LU_CASTER[m.k]?cantripLimit(m.k,+m.L)||0:+m.L>=10?3:2,p:(LU_CASTER[m.k]?PREPARED[m.k]||[]:THIRD_PREP)[+m.L-1]||0,inv:m.k==='warlock'?(LU_INV[+m.L-1]||0):0})); }
 (function(){ const _ss=spellState; spellState=function(){ const st=_ss.apply(this,arguments); const P=(C&&C.ui.mc||[]).length?mcCasterParts():[]; if(!P.length) return st;
   const c=P.reduce((a,x)=>a+x.c,0), p=P.reduce((a,x)=>a+x.p,0); if(c) st.cLim=(st.cLim||0)+c; if(p) st.lim=(st.lim||0)+p; st.mcParts=P; return st; }; })();
 (function(){ const _o=openSpellEdit; openSpellEdit=function(){ _o.apply(this,arguments); try{ const P=(C.ui.mc||[]).length?mcCasterParts():[]; if(!P.length) return; const st=spellState(); const hd=$('sheetBody')?.querySelector('h3'); if(!hd) return;
-  const main=LU_CASTER[cls()]||luThird?.(cls())?CLASS_RU[cls()]+' '+clsLvl()+': заговоров '+(cantripLimit(cls(),clsLvl())??0)+', подготовленных '+((PREPARED[cls()]||[])[clsLvl()-1]??0):'';
+  const main=LU_CASTER[cls()]||luThird?.(cls())?CLASS_RU[cls()]+' '+clsLvl()+': заговоров '+(cantripLimit(cls(),clsLvl())??0)+', подготовленных '+((luThird?.(cls())?THIRD_PREP:PREPARED[cls()]||[])[clsLvl()-1]??0):'';
   hd.insertAdjacentHTML('afterend','<div class="card textcard" style="font-size:0.76471rem"><b>Мультикласс — счёт по классам</b> (лимиты выше — сумма):<br>'+[main,...P.map(x=>CLASS_RU[x.k]+' '+x.L+': заговоров '+x.c+', подготовленных '+x.p+(x.inv?', воззваний '+x.inv:'')+(x.k==='wizard'&&cls()!=='wizard'?', в книге '+(C.lss.spells?.book||[]).map(spell).filter(s=>s&&s.l>0).length+' из '+(6+2*(x.L-1))+' (добавляйте в книгу через «+ добавить из справочника» с классом «Волшебник», затем «Подготовить»)':''))].filter(Boolean).join('<br>')+'<br><span class="muted">Каждый класс готовит заклинания из своего списка; Сл и атака — по характеристике класса.</span></div>'); }catch(e){} }; })();
 /* подкласс второго класса */
 function mcSubOpen(k){ if(!C) return; const e=(C.ui.mc||[]).find(m=>m.k===k); if(!e||+e.L<CLS[k].sub) return; const S=CLS[k].subs||{};
@@ -893,7 +897,7 @@ function luPickTog(v){ const fn=LV.asiMode==='feat'?LV.feat:LV.boon; if(LV.featP
   if(FEAT_TOOL[n]) h+='<div class="note">Владение: '+esc(FEAT_TOOL[n])+(typeof toolProfHas==='function'&&toolProfHas(FEAT_TOOL[n])?' (уже есть)':' — запишется во «Владения»')+'.</div>';
   if(!pk) return h; const a=luPick(name), nd=pk.need();
   return h+'<div class="muted" style="margin:10px 0 4px">'+pk.what+' ('+a.length+' из '+nd+'):</div><div class="chipw">'+pk.opts().map(([v,l])=>'<button class="'+(a.includes(v)?'on':'')+'" onclick="luPickTog(this.dataset.v)" data-v="'+esc(v)+'">'+(a.includes(v)?'✔ ':'')+esc(l)+'</button>').join('')+'</div>'+(a.length<nd?'<div class="note">Не выбрано '+(nd-a.length)+' из '+nd+' — можно выбрать позже: на вкладке «Умения» останется напоминание.</div>':''); }; })();
-function featBlock(n,fk){ try{ const D=docData('feats').content||[]; if(fk){ const b=D.find(x=>x?.attrs?.fxId===fk); if(b) return b; } for(let j=D.length-1;j>=0;j--){ const t=plainInl(D[j].content?.find(c=>c.type==='spoilerSummary')||{}); if(String(t).trim().startsWith(n)) return D[j]; } }catch(e){} return null; }
+function featBlock(n,fk){ try{ const D=docData('feats').content||[]; if(fk){ const b=D.find(x=>x?.attrs?.fxId===fk); if(b) return b; } for(let j=D.length-1;j>=0;j--){ const t=plainInl(D[j].content?.find(c=>c.type==='spoilerSummary')||{}); if(luTtlIs(t,n)) return D[j]; } }catch(e){} return null; }
 function featNote(n,fk,text){ const b=featBlock(n,fk); if(!b) return; let c=b.content.find(x=>x.type==='spoilerContent'); if(!c){ c={type:'spoilerContent',content:[]}; b.content.push(c); } c.content=c.content||[]; c.content.push({type:'paragraph',content:[{type:'text',text}]}); }
 function featPickApply(n,vals,fx,fk){ vals.forEach(v=>{ const x=v.slice(2);
   if(v.startsWith('r:')){ if(!(C.lss.spells?.granted||[]).some(g=>g.id===x)){ luGrantId(x,n); if(fx) (fx.gr=fx.gr||[]).push(x); } }
