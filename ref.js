@@ -89,7 +89,7 @@ function openGloss(){ refList('🔤 Глоссарий',GLOSS2.map(g=>[g[0],'','
 function openWeaponRef(){ refList('⚔ Оружие',WEAPONS.filter(w=>w[0]!=='Безоружный удар').map(w=>[w[0],w[5]==='simple'?'простое':'воинское','<p>Урон <b>'+w[1]+'</b> '+w[2].toLowerCase()+'. '+esc(w[3]||'Без особых свойств')+'.</p>'+(w[6]?'<p>Мастерство: <b>'+w[6]+'</b> (доступно воинам, варварам, паладинам, следопытам, плутам по классовому умению).</p>':'')])); }
 function openArmorRef(){ refList('🛡 Доспехи',Object.values(ARMOR).filter(a=>a[4]).map(a=>[a[0],({light:'лёгкий',medium:'средний',heavy:'тяжёлый'})[a[4]]||'','<p>КЗ <b>'+a[1]+'</b>'+(a[2]==='dex'?' + модификатор Ловкости':a[2]==='dex2'?' + мод. Ловкости (макс. 2)':'')+'.</p>'])
   .concat([['Щит','','<p>+2 к КЗ. Занимает одну руку.</p>']])); }
-function openGearRef(){ refList('💰 Снаряжение и цены',Object.entries(ITEMS).flatMap(([g,arr])=>arr.map(x=>[x[0],g+(x[2]!=null?' · '+x[2]+' зм':''),'<p>'+esc(x[1]||'')+'</p><button class="btn" onclick="addCatItem(\''+esc(x[0]).replace(/'/g,'\\\'')+'\')">+ добавить себе</button>']))); }
+function openGearRef(){ refList('💰 Снаряжение и цены',Object.entries(ITEMS).flatMap(([g,arr])=>arr.map(x=>[x[0],g+(x[2]!=null?' · '+x[2]+' зм':''),'<p>'+esc(x[1]||'')+'</p><button class="btn" onclick="addCatItem(\''+jsq(x[0])+'\')">+ добавить себе</button>']))); }
 /* раздел «Существа» — только тем, кому он нужен */
 const CREATURE_SPELLS=/find familiar|find steed|summon |polymorph|animal shapes|shapechange|find greater steed|animate dead|create undead|giant insect/i;
 function needCreatures(){ if((C.ui.pets||[]).length||C.ui.wild?.form) return true; if(lvOf('druid')>=2) return true; if(/зверей|beast/i.test(C.d.info?.charSubclass?.value||'')) return true;
@@ -121,7 +121,7 @@ function rarOf(s){ s=s.toLowerCase(); const r=[]; const m=s.split(/[–,]/); con
 openMagicItems=function(){ const T={'зелье':'Зелья','свиток':'Свитки','оружие':'Оружие','доспех':'Доспехи','кольцо':'Кольца','жезл':'Жезлы','волшебная палочка':'Палочки','посох':'Посохи','фокусировка':'Фокусировки','чудесный предмет':'Чудесные предметы'};
   refView({title:'✨ Магические предметы',filters:[{key:'r',label:'Редкость',values:RAR},{key:'ty',label:'Тип',values:[...new Set(Object.values(T))]},{key:'at',label:'Настройка',values:['Требуется','Не требуется']}],
    sorts:[byName,['rar','по редкости',(a,b)=>RAR.indexOf(a.t.r[0])-RAR.indexOf(b.t.r[0]),it=>it.t.r[0]],['type','по типу',(a,b)=>a.t.ty.localeCompare(b.t.ty,'ru'),it=>it.t.ty]],
-   items:MAGIC_ITEMS.map(m=>({n:m[0],sub:m[1],t:{r:rarOf(m[1]),ty:T[m[2]]||'Чудесные предметы',at:/настройк/i.test(m[1])?'Требуется':'Не требуется'},h:'<p class="muted">'+esc(m[1])+' · '+esc(m[2])+'</p><p>'+esc(m[3])+'</p><button class="btn" onclick="addCatItem(\''+esc(m[0]).replace(/'/g,'\\\'')+'\')">+ добавить себе</button>'}))}); };
+   items:MAGIC_ITEMS.map(m=>({n:m[0],sub:m[1],t:{r:rarOf(m[1]),ty:T[m[2]]||'Чудесные предметы',at:/настройк/i.test(m[1])?'Требуется':'Не требуется'},h:'<p class="muted">'+esc(m[1])+' · '+esc(m[2])+'</p><p>'+esc(m[3])+'</p><button class="btn" onclick="addCatItem(\''+jsq(m[0])+'\')">+ добавить себе</button>'}))}); };
 const avgDice=s=>{ const m=String(s).match(/(\d*)d(\d+)/); return m?(+m[1]||1)*(+m[2]+1)/2:+s||0; };
 /* круг 14 (F22-9): кости при показе — «1к10» (в данных остаётся 1d10) */
 function dk(s){ return String(s==null?'':s).replace(/(\d*)d(\d+)/g,'$1к$2'); }
@@ -136,7 +136,7 @@ openArmorRef=function(){ const A=Object.values(ARMOR).filter(a=>a[4]); const TY=
    .concat([{n:'Щит',sub:'+2 КЗ',t:{ty:'Щит',o:3,ac:2,st:'Без помехи'},h:'<p>+2 к КЗ. Занимает одну руку. Надеть или снять — действием.</p>'}])}); };
 openGearRef=function(){ refView({title:'💰 Снаряжение и цены',filters:[{key:'g',label:'Раздел',values:Object.keys(ITEMS)}],
    sorts:[['g','по разделам',(a,b)=>Object.keys(ITEMS).indexOf(a.t.g)-Object.keys(ITEMS).indexOf(b.t.g),it=>it.t.g],['p','по цене (дешёвые)',(a,b)=>a.t.p-b.t.p,null],['p2','по цене (дорогие)',(a,b)=>b.t.p-a.t.p,null],byName],
-   items:Object.entries(ITEMS).flatMap(([g,arr])=>arr.map(x=>({n:x[0],sub:x[2]!=null&&x[2]!==''?x[2]+' зм':'по решению мастера',t:{g,p:+x[2]||0},h:'<p>'+esc(x[1]||'')+'</p><button class="btn" onclick="addCatItem(\''+esc(x[0]).replace(/'/g,'\\\'')+'\')">+ добавить себе</button>'})))}); };
+   items:Object.entries(ITEMS).flatMap(([g,arr])=>arr.map(x=>({n:x[0],sub:x[2]!=null&&x[2]!==''?x[2]+' зм':'по решению мастера',t:{g,p:+x[2]||0},h:'<p>'+esc(x[1]||'')+'</p><button class="btn" onclick="addCatItem(\''+jsq(x[0])+'\')">+ добавить себе</button>'})))}); };
 openGloss=function(){ refView({title:'🔤 Глоссарий',filters:[],sorts:[byName],items:GLOSS2.map(g=>({n:g[0],sub:'',t:{},h:'<p>'+esc(g[1])+'</p>'}))}); };
 
 /* добавление магического предмета: в сокровища, в настройку (если требуется), заряды — в ресурсы */

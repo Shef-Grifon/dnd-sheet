@@ -278,7 +278,7 @@ function secOrder(tab){ const el=$(tab); if(!el||!C) return; const ord=C.ui.secO
   const S=P.map((p,i)=>({p,r:rank(p,i)})).sort((a,b)=>a.r-b.r).map(x=>x.p);
   S.filter(p=>!hid.includes(p.k)).forEach(p=>{ el.insertBefore(p.h,anchor); if(p.s) el.insertBefore(p.s,anchor); });
   S.filter(p=>hid.includes(p.k)).forEach(p=>{ p.h.classList.add('sechid'); if(p.s) p.s.classList.add('sechid'); el.insertBefore(p.h,anchor); if(p.s) el.insertBefore(p.s,anchor); });
-  const b=document.createElement('button'); b.className='btn secbtn'; b.style.cssText='width:100%;margin:12px 0 4px'; b.textContent='⚙ Настройка разделов'; b.onclick=()=>arrangeSecs(tab); el.insertBefore(b,anchor); anchor.remove(); }
+  const b=document.createElement('button'); b.className='btn secbtn'; b.style.cssText='width:100%;margin:12px 0 4px'; b.textContent='⚙ Настройка разделов'; b.onclick=()=>arrangeSecs(tab); el.insertBefore(b,anchor); anchor.remove(); /* V1-29: на «Персонаже» — тоже в самом низу, после уровня и настроек персонажа */ if(tab==='tab-char') setTimeout(()=>{ if(b.isConnected&&b.nextElementSibling) el.append(b); },0); }
 function arrangeSecs(tab){ const keys=secKeys(tab), H=C.ui.secHide?.[tab]||[];
   openSheet('<h3>⚙ Настройка разделов <button class="done" onclick="closeSheet()">Готово</button></h3><div class="muted" style="margin-bottom:8px">Стрелками меняйте порядок, 👁 — показывать или скрыть раздел. Скрытый раздел вернуть можно здесь же.</div>'+keys.map((k,j)=>'<div class="card res arr'+(H.includes(k)?' off':'')+'"><div class="t"><b>'+esc(k)+'</b>'+(H.includes(k)?'<small>скрыто</small>':'')+'</div><button class="pm" onclick="secMove(\''+tab+'\','+j+',-1)"'+(j?'':' disabled')+'>↑</button><button class="pm" onclick="secMove(\''+tab+'\','+j+',1)"'+(j<keys.length-1?'':' disabled')+'>↓</button><button class="pm" onclick="secHide(\''+tab+'\','+j+')">'+(H.includes(k)?'🙈':'👁')+'</button></div>').join('')+'<button class="btn" style="width:100%;margin-top:10px" onclick="delete C.ui.secOrd[\''+tab+'\'];delete C.ui.secHide[\''+tab+'\'];save();render();arrangeSecs(\''+tab+'\')">Сбросить</button>'); }
 function secKeys(tab){ return [...$(tab).querySelectorAll('h2[data-k]')].map(h=>h.dataset.k); }
@@ -390,8 +390,8 @@ function bnFeatBlocks(){ const T=C.d.text||{}, out=[]; ['feats','features','trai
 
 /* F13-1/F13-2: при удалении черты — снять всё, что она дала (lfUndo в levelup.js) */
 (function(){ const _d=blkDel; blkDel=function(key,i){ const isF=['feats','features','traits'].includes(key); const t0=isF?plainInl(docData(key).content[i]?.content?.find(c=>c.type==='spoilerSummary')||{}):''; const n=isF?(featKnown(t0)||''):''; const n0=docData(key).content.length;
-  const fid=isF?docData(key).content[i]?.attrs?.fxId:null, FX=C.ui.featFx||{}; const fk=n?(fid&&FX[fid]?fid:(FX[n]?n:null)):null; const fx=fk?FX[fk]:null; const r=_d.apply(this,arguments);
-  if(n&&docData(key).content.length<n0&&(fx||!luHasFeat(n))){ const u=lfUndo(n,fk); save(); render(); if(u.done.length||u.manual.length) setTimeout(()=>toast('Черта «'+esc(n)+'» снята'+(u.done.length?': '+esc(u.done.join(', ')):'')+(u.manual.length?'<br>⚠ '+esc(u.manual.join('; ')):'')),700); }
+  const fid=isF?docData(key).content[i]?.attrs?.fxId:null, FX=C.ui.featFx||{}; const fk=n?(fid&&FX[fid]?fid:(FX[n]?n:null)):null; const fx=fk?FX[fk]:null, m0=n?hpMax():0, h0=n?hp():0; const r=_d.apply(this,arguments);
+  if(n&&docData(key).content.length<n0&&(fx||!luHasFeat(n))){ const u=lfUndo(n,fk); { const dl=m0-hpMax(); if(dl>0&&h0>0){ const v=C.d.vitality; v['hp-current']={...(v['hp-current']||{}),value:Math.max(1,Math.min(h0-dl,hpMax()))}; } } /* F56-9: черта прибавляла и текущие хиты — вместе с ней уходит столько же, но не до нуля */ save(); render(); if(u.done.length||u.manual.length) setTimeout(()=>toast('Черта «'+esc(n)+'» снята'+(u.done.length?': '+esc(u.done.join(', ')):'')+(u.manual.length?'<br>⚠ '+esc(u.manual.join('; ')):'')),700); }
   return r; }; })();
 
 /* круг 6 (levelup.js todo*): напоминание и у самой черты на листе */
@@ -414,7 +414,7 @@ const APP_UI_FIX={man:v=>typeof MAN==='object'?v.filter((n,i)=>MAN.some(m=>m[0]=
   avatar:v=>/^data:image\/(?:jpeg;base64,\/9j\/|png;base64,iVBORw0KGgo|webp;base64,UklGR|gif;base64,R0lGOD)[A-Za-z0-9+\/=]+$/.test(v)?v:undefined,
   spAb:v=>{ const o={}; Object.entries(v).forEach(([k,x])=>{ if(/^(cls:[a-z]+|ab:(int|wis|cha))$/.test(x)) o[k]=x; }); return o; },
   pactOwn:v=>pactFix(v), pactWas:v=>pactFix(v),
-  slotWas:v=>{ const o={}; Object.entries(v).forEach(([k,b])=>{ if(/^[1-9]$/.test(k)&&b&&typeof b==='object'&&b.target==='spellSlot.'+k&&b.mode==='set'&&!(Math.abs(+b.value)>99)&&!/\d{3}|\de\d/i.test(String(b.expr??''))) o[k]=b; }); return o; },
+  slotWas:v=>{ const o={}; Object.entries(v).forEach(([k,b])=>{ if(/^[1-9]$/.test(k)&&b&&typeof b==='object'&&b.target==='spellSlot.'+k&&b.mode==='set'&&!(Math.abs(+b.value)>99)&&!/\d{3}|\de\d/i.test(String(b.expr??''))){ o[k]=b; if('reg' in b&&!(Number.isInteger(b.reg)&&b.reg>=0&&b.reg<=99)) delete b.reg; } }); return o; },
   /* доспех возвращается, только если КЗ и щит в файле те же, что записало приложение: в LSS их могли изменить */
   armor:(v,d)=>{ const {_ac,_f,...A}=v, num=x=>Number.isFinite(+x)&&Math.abs(+x)<=99?+x:0; if(!Object.hasOwn(ARMOR,A.id||'none')||String(d?.vitality?.ac?.value)!==String(_ac)||!!d?.vitality?.shield?.value!==!!A.shield) return undefined;
     /* F53-6 */ if(A.bonusBy&&(typeof A.bonusBy!=='object'||Array.isArray(A.bonusBy))) delete A.bonusBy; if(A.bonusBy) A.bonusBy=Object.fromEntries(Object.entries(A.bonusBy).filter(([k,x])=>Object.hasOwn(ARMOR,k)&&num(x)).map(([k,x])=>[k,num(x)])); ['bonus','shieldBonus'].forEach(k=>{ if(k in A) A[k]=num(A[k]); });
@@ -461,6 +461,20 @@ function cndFromLss(c){ const arr=c.d&&c.d.conditions; if(!Array.isArray(arr)||!
     Object.keys(CND_LSS).forEach(k=>{ if(on.has(CND_LSS[k])&&!out.includes(k)) out.push(k); });
     if(src||out.length){ if(src&&src.length===out.length&&src.every((k,i)=>k===out[i])) d.conditions=src.slice(); else d.conditions=out; }
     if('appSheet' in d){ const A=d.appSheet; delete d.appSheet; d.appSheet=A; } }catch(e){} return d; }; })();
+/* ===== круг 45 (F56-2): числа из чужого файла =====
+   Имена, тексты, id и ключи экранируются при выводе (esc — текст и атрибуты, jsq — строка в onclick). Числа выводятся как есть, поэтому на их месте в файле не должно быть разметки:
+   строка со знаками < > " ' ` & \ (или не число и не строка) становится числом, в формулах эти знаки убираются. В обычном файле таких значений нет — тогда он не меняется вовсе и экспорт совпадает байт в байт. */
+const FC_BAD=/[<>"'`&\\]/;
+const FC_NUM=/(?:^|\/)(?:info\/(?:level|experience)\/value|proficiency|exhaustion|score|modifier|isProf|current|(?:hp-current|hp-temp|hp-max|hp-dice-current|darkvision|speed|initiative)\/value|hp-dice-multi\/[^/]+(?:\/value)?|deathFails|deathSuccesses|coins\/[^/]+\/value|weaponsList\/\d+\/modBonus\/value|ui\/(?:loot|pets|custom|gear|todo|mc|journal)\/(?:.*\/)?(?:qty|price|w|hp|max|ac|l|L|need|v|fx|sfx|from|total)|ui\/(?:ammo|slotsUsed|pactUsed|hdUsed|wAtk|ovr|spellOv|featSpd|spdOff)\/[^/]+|ui\/(?:relentUsed|relRage|aidLv|extraCantrips|natRecUsed|spBase|exh)|ui\/wild\/used|ui\/armor\/(?:bonus|shieldBonus))$/;
+const FC_EXPR=/(?:^|\/)(?:resources\/[^/]+\/max|bonuses\/\d+\/(?:value|base|expr)|slotWas\/[^/]+\/(?:value|base|expr)|(?:ac|hit-die)\/value)$/;
+function fcWalk(v,p,n){ if(!v||typeof v!=='object'||n>40) return 0; let c=0; Object.keys(v).forEach(k=>{ const x=v[k], q=p?p+'/'+k.replace(/\//g,'_'):k; if(x===null||x===undefined||typeof x==='number'||typeof x==='boolean') return;
+  if(FC_NUM.test(q)&&!(typeof x==='string'&&!FC_BAD.test(x))&&!(typeof x==='object'&&!Object.keys(x).length)){ v[k]=typeof x==='string'?(parseFloat(x)||0):0; c++; }
+  else if(FC_EXPR.test(q)&&(typeof x==='object'||FC_BAD.test(x))){ v[k]=typeof x==='string'?x.replace(/[<>"'`&\\]/g,'').slice(0,60):0; c++; }
+  else if(typeof x==='object') c+=fcWalk(x,q,n+1); }); return c; }
+(function(){ const _i=importLss; importLss=function(obj){ try{ if(obj&&obj.data){ const d=typeof obj.data==='string'?JSON.parse(obj.data):JSON.parse(JSON.stringify(obj.data)); const n=d&&typeof d==='object'?fcWalk(d,'',0):0; if(n){ const a=[obj,...[].slice.call(arguments,1)]; a[0]={...obj,data:typeof obj.data==='string'?JSON.stringify(d):d}; console.warn('importLss: разметка на месте чисел, исправлено значений: '+n); return _i.apply(this,a); } } }catch(e){} return _i.apply(this,arguments); }; })();
+/* и у персонажей, загруженных прежними версиями */
+try{ chars.forEach(c=>{ if(c&&c.d){ fcWalk(c.d,'',0); fcWalk(c.ui,'ui',0); } }); }catch(e){ console.warn('fcWalk',e); }
+
 /* ===== Р3, круг 25 (V1-3/5/19/23/52): типографика на экране ===== */
 /* V1-19: «КБ» (LSS) → нажимаемый термин «КЗ»; «ПЗ» → «хиты»; «фт.» → «футов». Только при выводе, данные не меняются. */
 function txtKZ(h){ h=String(h||''); if(!/КБ|ПЗ/.test(h)) return h;
@@ -482,3 +496,20 @@ function nbSkip(el){ return !el||!!el.closest('[contenteditable],textarea,input,
 /* F33-4: удаление своего умения убирает и созданный вместе с ним ресурс (узел resource сразу после блока) */
 (function(){ const _d=blkDel; blkDel=function(key,i){ let rid=null, n0=0; try{ const c=docData(key).content; n0=c.length; const nx=c[i+1]; if(c[i]?.type==='spoiler'&&nx&&nx.type==='resource') rid=nx.attrs?.id; }catch(e){} const r=_d.apply(this,arguments);
   try{ if(rid){ const c=docData(key).content; if(c.length<n0){ const j=c.findIndex(x=>x.type==='resource'&&x.attrs?.id===rid); if(j>=0) c.splice(j,1); if(C.d.resources&&C.d.resources[rid]) delete C.d.resources[rid]; save(); render(); } } }catch(e){} return r; }; })();
+
+/* ===== круг 45 (F56-1): нажатие сразу после ввода не теряется =====
+   Поле отдаёт change, когда палец уже на другой кнопке: окно перерисовывается, нажатая кнопка исчезает из страницы и click не приходит.
+   Запоминаем, куда нажали; если до click сработал change и кнопки больше нет (или она уехала из-под пальца) — нажимаем такую же в новой разметке. */
+(function(){ const SEL='button,a[href],label,select,input,textarea,[role=button],[onclick]', FLD=/^(INPUT|SELECT|TEXTAREA)$/; let P=null, G=null;
+  const sig=e=>[e.tagName,e.type||'',e.getAttribute('aria-label')||e.title||e.placeholder||'',(e.getAttribute('onclick')||e.getAttribute('onchange')||e.id||'').replace(/\d+/g,'#'),FLD.test(e.tagName)?'':e.textContent.trim().replace(/\d+/g,'#').slice(0,60)].join('|');
+  const like=()=>{ const r=document.getElementById(P.root); return r?[...r.querySelectorAll(SEL)].filter(e=>sig(e)===P.s):[]; };
+  const find=()=>{ if(P.t.isConnected) return P.t; const L=like(); if(L.length===P.n) return L[P.i]; const d=e=>{ const b=e.getBoundingClientRect(); return Math.hypot(b.left+b.width/2-P.x,b.top+b.height/2-P.y); }; return L.sort((a,b)=>d(a)-d(b)).find(e=>d(e)<48); };
+  const lost=()=>P&&P.chg&&!P.t.isConnected, go=()=>{ const e=find(); P=null; if(!e||e.disabled) return; G={e,t:Date.now()}; if(FLD.test(e.tagName)&&!/^(checkbox|radio|button)$/.test(e.type)) e.focus(); else e.click(); };
+  addEventListener('pointerdown',e=>{ P=null; const a=document.activeElement, t=e.target.closest?.(SEL); if(e.button||!t||!a||a===t||!FLD.test(a.tagName)||/^(checkbox|radio|button|file)$/.test(a.type)) return; const r=t.closest('#sheetBody,#askbox,main[id],body>[id]'); if(!r||!r.id) return;
+    const b=t.getBoundingClientRect(); P={t,root:r.id,s:sig(t),x:b.left+b.width/2,y:b.top+b.height/2,cx:e.clientX,cy:e.clientY,chg:0}; const L=like(); P.n=L.length; P.i=L.indexOf(t); },true);
+  addEventListener('change',e=>{ if(P&&e.target!==P.t) P.chg=1; },true);
+  addEventListener('pointercancel',()=>{ P=null; },true);
+  addEventListener('pointerup',e=>{ if(!P) return; if(Math.hypot(e.clientX-P.cx,e.clientY-P.cy)>16){ P=null; return; } const p=P; setTimeout(()=>{ if(P===p&&lost()) go(); else if(P===p) P=null; },450); },true);
+  addEventListener('mouseup',()=>{ const p=P; if(p) setTimeout(()=>{ if(P===p&&lost()) go(); },30); },true);
+  addEventListener('click',e=>{ if(!e.isTrusted) return; if(G&&Date.now()-G.t<400&&G.e.contains(e.target)){ G=null; e.preventDefault(); e.stopImmediatePropagation(); return; } G=null; if(!P) return; if(!P.chg){ P=null; return; } const n=find(); if(!n||n.contains(e.target)){ P=null; return; } e.preventDefault(); e.stopImmediatePropagation(); go(); },true);
+})();
