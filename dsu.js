@@ -237,3 +237,10 @@ function askText(title,def,o){ o=o||{}; if(window.prompt!==NATIVE_PR) return Pro
 function askThen(msg,cb,o){ if(window.confirm!==NATIVE_CF){ if(window.confirm(String(msg))) cb(); return; } ask(msg,o).then(v=>{ if(v) cb(); }); }
 function askThenElse(msg,cbYes,cbNo,o){ if(window.confirm!==NATIVE_CF){ if(window.confirm(String(msg))) cbYes(); else if(cbNo) cbNo(); return; } ask(msg,o).then(v=>{ if(v) cbYes(); else if(cbNo) cbNo(); }); }
 function askTextThen(title,def,cb,o){ if(window.prompt!==NATIVE_PR){ const v=window.prompt(title,def); if(v!=null) cb(v); return; } askText(title,def,o).then(v=>{ if(v!=null) cb(v); }); }
+/* Р5 к33, F44-1…3: крупный шрифт на узком экране — подписи не шире своих плиток, без переносов внутри слова */
+(function(){ const st=document.createElement('style'); st.textContent=
+ 'nav button{min-width:0;overflow:hidden;white-space:nowrap;font-size:min(0.55882rem,2.9vw)}nav button>*:not(svg){max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
+ '.stat{min-width:0}.stat small{font-size:min(0.47059rem,2.4vw);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stat b{font-size:min(1.05882rem,5vw)}'+
+ '.spellhead .tile,.spellhead .tile *{overflow-wrap:normal;word-break:normal;hyphens:manual}.spellhead .tile b{font-size:min(1.05882rem,3.9vw);max-width:100%;overflow:hidden;text-overflow:ellipsis}.spellhead .tile small{font-size:min(0.52941rem,2.4vw)}.spellhead .tile em{font-size:min(0.58824rem,2.7vw)}'+
+ '.pfrow{grid-template-columns:calc(0.70588rem*7.6) minmax(0,1fr)}.topr .stat small,.topr .hpbox small,.topr .shield small{font-size:min(0.52941rem,9px)!important;max-width:100%;overflow:hidden;text-overflow:ellipsis}#hSpd2{font-size:min(0.41176rem,7px)}.topr .stats>.stat{padding-left:2px;padding-right:2px}.topr .stat small{letter-spacing:-.03em!important}main h2{font-size:min(0.94118rem,5.6vw)}.spellhead .tile b{font-size:min(1rem,4.2vw)!important}';
+ document.head.appendChild(st); })();

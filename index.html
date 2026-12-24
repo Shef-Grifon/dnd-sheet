@@ -41,7 +41,7 @@ body[data-theme="graphite"]{
 body[data-theme="midnight"] .card, body[data-theme="graphite"] .card,
 body[data-theme="midnight"] .tile, body[data-theme="graphite"] .tile{border-color:transparent}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif}html{font-size:1rem}@supports (font:-apple-system-body){html{font:-apple-system-body}}body{font-size:0.82353rem}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif}html{font-size:106.25%}@supports (font:-apple-system-body){html{font:-apple-system-body}}body{font-size:0.82353rem}
 body{max-width:520px;margin:0 auto;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 html{min-height:100%;min-height:100dvh}body{min-height:100vh;min-height:100dvh;box-sizing:border-box}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0;text-align:inherit}
@@ -745,7 +745,7 @@ const BUFFS=[['Концентрация','При уроне — спасброс
   ['Порча','−1к4 к броскам атаки и спасброскам'],['Сглаз','Помеха на проверки выбранной характеристики'],['Проклятие','Вариант на выбор: помеха на проверки и спасброски характеристики, помеха на атаки по заклинателю и др.'],
   ['Замедление','−2 к КЗ и спасброскам Ловкости, скорость вдвое меньше, без реакций, только действие или бонусное действие'],
   ['Увеличение','Преимущество на проверки и спасброски Силы, +1к4 к урону оружием · размер больше'],['Уменьшение','Помеха на проверки и спасброски Силы, −1к4 к урону оружием · размер меньше'],
-  ['Героизм','Иммунитет к состоянию «Испуганный», в начале хода временные хиты = модификатор заклинателя'],['Скороход','+10 футов скорости · 1 час'],['Дубовая кожа','КЗ не ниже 17 · 1 час'],
+  ['Героизм','Иммунитет к состоянию «Испуганный», в начале хода временные хиты = модификатор заклинателя'],['Подмога','Максимум и текущие хиты +5 на 8 часов; ячейкой выше 2 круга — ещё +5 за каждый круг'],['Скороход','+10 футов скорости · 1 час'],['Дубовая кожа','КЗ не ниже 17 · 1 час'],
   ['Расплывчатость','Атаки по вам с помехой (если атакующий не видит без зрения)'],['Защита от зла и от добра','Аберрации, исчадия, небожители, феи, элементали и нежить атакуют вас с помехой; от них не очаровать, не испугать, не вселиться'],
   ['Защита от яда','Снимает отравление, преимущество на спасброски от отравления, сопротивление яду · 1 час'],['Невидимость','Состояние «Невидимый»: преимущество на атаки и инициативу; конец при атаке, уроне или заклинании'],
   ['Полёт','Скорость полёта 60 футов'],['Паучьи лапы','Скорость лазания = скорости ходьбы, руки свободны'],['Сопротивляемость','Выбранный вид урона: урон уменьшается на 1к4 (раз за ход)'],['Наставление','+1к4 к проверкам выбранного навыка'],
@@ -1363,7 +1363,7 @@ function hpModeTog(){ localStorage.setItem('dnd.hpMode',hpModeNew()?'old':'new')
 function hpStep(n){ const e=$('amt'); e.value=Math.max(0,(+e.value||0)+n); const b=$('hpPend'); if(b) b.textContent=e.value||'0'; }
 function openHp(){ const v=C.d.vitality, nw=hpModeNew();
   const head='<h3><span>Хиты <span class="muted" style="font-weight:400">макс. '+hpMax()+'</span></span><span style="display:flex;gap:6px;align-items:center"><button class="tgl'+(nw?' on':'')+'" onclick="hpModeTog()" title="Режим: '+(nw?'счётчик ±':'ввод числа')+'" aria-label="Переключить режим хитов"><span class="tgll">±</span><span class="tglt"><span class="tglk"></span></span></button><button class="done" onclick="closeSheet()">Готово</button></span></h3><div class="bignum" style="color:var(--hp)">'+hp()+'/'+hpMax()+(+v['hp-temp']?.value?' <span style="color:var(--temp);font-size:1.17647rem">+'+v['hp-temp'].value+'</span>':'')+'</div>';
-  const acts='<div class="grid3" style="margin-top:12px"><button class="big d" onclick="hpApply(\'d\')">Урон</button><button class="big h" onclick="hpApply(\'h\')">Лечение</button><button class="big t" onclick="hpApply(\'t\')">Врем. хиты</button></div><div class="note">Урон сначала снимает временные хиты. '+(nw?'Наберите число кнопками или впишите его, затем выберите, что это.':'Переключатель ± вверху — счётчик с подтверждением.')+'</div>';
+  const acts='<div class="grid3" style="margin-top:12px"><button class="big d" onclick="hpApply(\'d\')">Урон</button><button class="big h" onclick="hpApply(\'h\')">Лечение</button><button class="big t" onclick="hpApply(\'t\')">Временные хиты</button></div><div class="note">Урон сначала снимает временные хиты. '+(nw?'Наберите число кнопками или впишите его, затем выберите, что это.':'Переключатель ± вверху — счётчик с подтверждением.')+'</div>';
   if(!nw) openSheet(head+'<input class="num" id="amt" type="number" inputmode="numeric" placeholder="0"><div class="quick">'+[1,2,5,10].map(n=>'<button onclick="$(\'amt\').value=(+$(\'amt\').value||0)+'+n+'">+'+n+'</button>').join('')+'</div>'+acts);
   else openSheet(head+'<div class="muted" style="text-align:center;margin-top:4px">Набрано</div><div class="bignum" id="hpPend" style="font-size:2.35294rem;margin:0">0</div><div class="hpstep">'+[-2,-1,1,2,-10,-5,5,10].map(n=>'<button onclick="hpStep('+n+')">'+(n>0?'+':'−')+Math.abs(n)+'</button>').join('')+'</div><input class="num" id="amt" type="number" inputmode="numeric" placeholder="или впишите число" oninput="$(\'hpPend\').textContent=this.value||\'0\'" style="margin-top:8px">'+acts); }
 /* F32-4, ПА-7, ПБ-5, ПВ-34: в окнах хитов и монет — только целые положительные: «−5» → 5, «2,5» → 2 (с подсказкой) */
@@ -1561,18 +1561,18 @@ const DOM_READY=new Promise(r=>document.readyState==='loading'?document.addEvent
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>DOM_READY.then(()=>x)).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).catch(()=>{}).then(()=>DOM_READY).then(start);
 </script>
-<script src="levelup.js?v=54"></script>
-<script src="rules.js?v=54"></script>
-<script src="summons.js?v=54"></script>
-<script src="edit.js?v=54"></script>
-<script src="info.js?v=54"></script>
-<script src="create.js?v=54"></script>
-<script src="ref.js?v=54"></script>
-<script src="prof.js?v=54"></script>
-<script src="abil.js?v=54"></script>
-<script src="icons.js?v=54"></script>
-<script src="dsu.js?v=54"></script>
-<script src="catalog.js?v=54"></script>
-<script src="avatar.js?v=54"></script>
+<script src="levelup.js?v=55"></script>
+<script src="rules.js?v=55"></script>
+<script src="summons.js?v=55"></script>
+<script src="edit.js?v=55"></script>
+<script src="info.js?v=55"></script>
+<script src="create.js?v=55"></script>
+<script src="ref.js?v=55"></script>
+<script src="prof.js?v=55"></script>
+<script src="abil.js?v=55"></script>
+<script src="icons.js?v=55"></script>
+<script src="dsu.js?v=55"></script>
+<script src="catalog.js?v=55"></script>
+<script src="avatar.js?v=55"></script>
 </body>
 </html>

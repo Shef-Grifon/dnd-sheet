@@ -400,7 +400,7 @@ const infoHas=(n,strict)=>!!infoFind(n,strict);
 function infoProfText(){ const d=C.d.text?.prof?.value?.data; return refNorm(d?nodesToText(d.content||[]):''); }
 function infoPersonal(e){ const pt=infoProfText(), has=t=>pt.includes(refNorm(t));
   if(e.k==='tool'){ const t=e.x, own=has(t[0])||(e.a||[]).some(has)||(/Музыкальн/.test(t[6])&&pt.includes('музыкальн'))||(/Игров/.test(t[6])&&pt.includes('игров')); const v=mod(t[1])+(own?prof():0);
-    return '<b>Владение: '+(own?'есть':'нет')+'.</b> Проверка '+AB_RU[t[1]]+' <b>'+sg(v)+'</b> (мод. '+sg(mod(t[1]))+(own?' + бонус владения '+prof():'')+').'+(own?' Если владеете и подходящим навыком — с преимуществом.':' Без владения — только модификатор характеристики.'); }
+    return '<b>Владение: '+(own?'есть':'нет')+'.</b> Проверка '+AB_RU[t[1]]+' <b>'+sg(v)+'</b> (модификатор '+sg(mod(t[1]))+(own?' + бонус владения '+prof():'')+').'+(own?' Если владеете и подходящим навыком — с преимуществом.':' Без владения — только модификатор характеристики.'); }
   if(e.k==='weapon'){ const w=e.x, mine=(C.d.weaponsList||[]).find(x=>(WEAPON_ALIAS[x.name?.value]||x.name?.value)===w[0]); const ab=mine?.ability||(w[4]==='fin'?(mod('dex')>=mod('str')?'dex':'str'):w[4]); const p=mine?!!mine.isProf:hasProf('weapon-'+w[5]);
     return 'Атака <b>'+sg(mod(ab)+(p?prof():0)+bsum('attack.weapon'))+'</b> ('+AB_RU[ab]+(p?' + бонус владения':', нет владения')+'), урон <b>'+esc(dice(w[1]+'+['+ab.toUpperCase()+']'))+'</b> '+w[2].toLowerCase()+'.'+(w[6]?' Мастерство «'+w[6]+'»: '+esc(wmDesc(w[6])):''); }
   if(e.k==='armor'){ const a=e.x, dx=mod('dex'); const v=a[1]+(a[2]==='dex'?dx:a[2]==='dex2'?Math.min(2,dx):0); const p=hasProf('armor-'+a[4]);
