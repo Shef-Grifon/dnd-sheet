@@ -289,7 +289,7 @@ function spellQuota(){ const st=spellState(), K=cls(), L=clsLvl(), mc=maxCircle(
   else if(st.cantrips.length) h+=row('Заговоры',st.cantrips.length,null,'все даны видом, предысторией или чертой — в лимит класса не входят');
   if(K==='wizard') h+=row('В книге заклинаний',book,6+2*(L-1),'на 1 уровне 6, затем +2 с каждым уровнем (можно и больше — найденные свитки и книги)');
   if(st.lim!=null) h+=row(K==='wizard'?'Подготовлено из книги':'Подготовлено',st.counted,st.lim,'заклинания 1+ круга, которые вы можете творить сегодня; '+(['wizard','cleric','druid'].includes(K)?'меняются после долгого отдыха':['paladin','ranger'].includes(K)?'после долгого отдыха можно заменить одно':'при получении уровня можно заменить одно'));
-  h+=row('Доступные круги',mc?'1–'+mc:'нет ячеек',null,mc?'выше '+mc+' круга вы пока творить не можете — они откроются с уровнем':'');
+  h+=row('Доступные круги',mc?'1–'+mc:'нет ячеек',null,mc?(mystMax()>mc?'ячейки — до '+mc+' круга; заклинания '+(mystMax()>6?'6–':'')+mystMax()+' круга — через «Мистический арканум»':'выше '+mc+' круга вы пока творить не можете — они откроются с уровнем'):'');
   return h+'</div>'; }
 const _openSpellEdit=openSpellEdit; openSpellEdit=function(){ if(!C) return; _openSpellEdit(); const h=$('sheetBody').querySelector('h3'); const old=$('sheetBody').querySelector('.limit'); if(old) old.remove(); h.insertAdjacentHTML('afterend',spellQuota()); };
 PK.cls=PK.cls||'mine'; PK.closed=PK.closed||{};
