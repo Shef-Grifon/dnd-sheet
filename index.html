@@ -576,7 +576,10 @@ main .sec>.ab14w .ab14{position:relative;padding:8px 8px 6px;border-left:3px sol
 .sk14.sv{font-weight:700}.sk14.sv>span:last-child{font-weight:700}
 .r13bot{display:grid;gap:8px;margin-top:4px}
 /* круг 14 (F22-1): подпись ячеек договора — одной строкой, пояснение в подсказке */
-.slots .lv{width:auto;min-width:46px;white-space:nowrap}
+.slots .lv{width:auto;min-width:46px;white-space:nowrap}.slots .lv:has(.slab){min-width:4.6rem}
+/* круг 52, V7-1: «Не напоминать» — всегда своей строкой справа */
+.tdi{padding:6px 0;border-top:1px solid var(--line)}.tdi:last-child{padding-bottom:0}
+.tdq{display:block;width:fit-content;min-height:40px;margin-left:auto;padding:4px 2px;border:0;background:none;color:var(--muted);font-size:0.76471rem;text-decoration:underline;text-underline-offset:3px}
 .slots .slab .icw{vertical-align:-.15em}
 /* круг 13, п.10: dnd.su внутри приложения */
 .dsup{position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;flex-direction:column;max-width:520px;margin:0 auto}
@@ -975,16 +978,19 @@ function spdSpecies(){ const o=B().find(b=>b.target==='speed.walk'&&b.mode==='se
   const k=String(o.source?.refId||'').replace(/^srd-2024:/,''); const s=typeof SPEC!=='undefined'&&SPEC[k];
   if(s&&s.spd) return s.spd+(k==='elf'&&typeof luLineage==='function'&&luLineage()==='wood'?5:0); return +o.value||30; }
 const MONK_SPD=L=>L>=18?30:L>=14?25:L>=10?20:L>=6?15:L>=2?10:0;
+/* круг 52: «Сапоги ходьбы и прыжков» — Скорость не ниже 30, вес и тяжёлый доспех её не снижают */
+const STRIDE_RX=/^сапоги ходьбы и прыжков|boots of striding/i, strideIt=()=>(C.d.attunementsList||[]).find(x=>x.value&&STRIDE_RX.test(String(x.value).trim())&&attAct(x))||null, stride=()=>spdOn('stride')?strideIt():null;
 function speedAdj(){ const A=C.ui.armor, id=A?(A.id||'none'):'', a=id?ARMOR[id]:null, heavy=!!a&&a[4]==='heavy', armored=!!id&&id!=='none', sh=shieldOn(), L=clsLvl(), k=cls(), r={d:0,why:[]};
   const base=bset('speed.walk')??spdFile(), org=spdSpecies(), baked=Math.max(0,base-(+org||30));
   const off=(n,t)=>{ if(!spdOn('feat')) return; n=Math.min(n,baked); if(n>0){ r.d-=n; r.why.push(t); } };
   if(lvOf('barbarian')>=5&&heavy) off(10,'Быстрое передвижение варвара не действует в тяжёлом доспехе');
   if(lvOf('ranger')>=6&&heavy) off(10,'Скиталец следопыта не действует в тяжёлом доспехе');
   if(lvOf('monk')&&(armored||sh)) off(MONK_SPD(lvOf('monk')),'Передвижение без доспехов монаха не действует в доспехе или со щитом');
-  if(heavy&&a[5]&&score('str')<a[5]&&spdOn('armor')){ r.d-=10; r.why.push(a[0]+': нужна Сила '+a[5]+' — скорость −10 футов'); }
-  if(spdOn('carry')&&typeof carryOver==='function'&&carryOver()) r.why.push('Перегруз: вес больше грузоподъёмности — скорость не выше 5 футов');
+  { const z=stride(); if(z&&base<30){ r.d+=30-base; r.why.push(z.value+': скорость 30 футов вместо '+base); } }
+  if(heavy&&a[5]&&score('str')<a[5]&&spdOn('armor')&&!stride()){ r.d-=10; r.why.push(a[0]+': нужна Сила '+a[5]+' — скорость −10 футов'); }
+  if(spdOn('carry')&&typeof carryOver==='function'&&!stride()&&carryOver()) r.why.push('Перегруз: вес больше грузоподъёмности — скорость не выше 5 футов');
   return r; }
-const speed=()=>ovr('speed',(()=>{ if(spdOn('cond')&&typeof cndSpd0==='function'&&cndSpd0().length) return 0; const v=Math.max(0,Math.floor(Math.max(0,(bset('speed.walk')??spdFile())+speedAdj().d+(typeof fxSpdAdd==='function'&&spdOn('fxspd')?fxSpdAdd():0)+(typeof spdGlory==='function'&&spdOn('glory')?spdGlory():0)-(spdOn('exh')?5*(C.ui?.exh||0):0))*(fxOn('Ускорение')&&spdOn('haste')?2:1)*(typeof fxSpdMul==='function'&&spdOn('fxspd')?fxSpdMul():1)/5)*5); /* К 24: сначала вычеты (Истощение), потом удвоение/деление */ return spdOn('carry')&&typeof carryOver==='function'&&carryOver()?Math.min(v,5):v; })());
+const speed=()=>ovr('speed',(()=>{ if(spdOn('cond')&&typeof cndSpd0==='function'&&cndSpd0().length) return 0; const v=Math.max(0,Math.floor(Math.max(0,(bset('speed.walk')??spdFile())+speedAdj().d+(typeof fxSpdAdd==='function'&&spdOn('fxspd')?fxSpdAdd():0)+(typeof spdGlory==='function'&&spdOn('glory')?spdGlory():0)-(spdOn('exh')?5*(C.ui?.exh||0):0))*(fxOn('Ускорение')&&spdOn('haste')?2:1)*(typeof fxSpdMul==='function'&&spdOn('fxspd')?fxSpdMul():1)/5)*5); /* К 24: сначала вычеты (Истощение), потом удвоение/деление */ return spdOn('carry')&&typeof carryOver==='function'&&!stride()&&carryOver()?Math.min(v,5):v; })());
 const hpMax=()=>ovr('hpMax',(b0=>b0>0?Math.max(b0+bsum('hp.max'),lvl()):b0+bsum('hp.max'))(+(C.d.vitality?.['hp-max']?.value||0))); /* Ф-16: не меньше 1 хита за уровень */
 function hp(){ const v=C.d.vitality?.['hp-current']?.value; const m=hpMax(); return v==null||v===''?m:(m>0?Math.min(+v,m):+v); } /* fuzz hp>max: максимум уменьшился — текущие не выше него (данные не меняются) */
 const cls=()=>C.d.info?.charClass?.id||'';
@@ -1686,18 +1692,18 @@ const DOM_READY=new Promise(r=>document.readyState==='loading'?document.addEvent
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>DOM_READY.then(()=>x)).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).catch(()=>{}).then(()=>DOM_READY).then(start);
 </script>
-<script src="levelup.js?v=73"></script>
-<script src="rules.js?v=73"></script>
-<script src="summons.js?v=73"></script>
-<script src="edit.js?v=73"></script>
-<script src="info.js?v=73"></script>
-<script src="create.js?v=73"></script>
-<script src="ref.js?v=73"></script>
-<script src="prof.js?v=73"></script>
-<script src="abil.js?v=73"></script>
-<script src="icons.js?v=73"></script>
-<script src="dsu.js?v=73"></script>
-<script src="catalog.js?v=73"></script>
-<script src="avatar.js?v=73"></script>
+<script src="levelup.js?v=74"></script>
+<script src="rules.js?v=74"></script>
+<script src="summons.js?v=74"></script>
+<script src="edit.js?v=74"></script>
+<script src="info.js?v=74"></script>
+<script src="create.js?v=74"></script>
+<script src="ref.js?v=74"></script>
+<script src="prof.js?v=74"></script>
+<script src="abil.js?v=74"></script>
+<script src="icons.js?v=74"></script>
+<script src="dsu.js?v=74"></script>
+<script src="catalog.js?v=74"></script>
+<script src="avatar.js?v=74"></script>
 </body>
 </html>
