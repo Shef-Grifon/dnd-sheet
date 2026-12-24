@@ -363,7 +363,7 @@ function luResText(){ const R=(LU_RES[cls()]||[]).filter(r=>LV.L>=r[3]); if(!R.l
 
 /* ---------- применение и откат ---------- */
 function luApply(){ if(!LV||!C) return; /* ПБ-24: второе нажатие «Применить» */ const K=cls(), c=luCls(), L=LV.L, d=C.d;
-  C.ui.lvlUndo=(C.ui.lvlUndo||[]).slice(-4); const TL=L+mcSum(); C.ui.lvlUndo.push({from:TL-1,d:JSON.stringify(d),spells:JSON.stringify(C.lss.spells||{}),ui:JSON.stringify({wild:C.ui.wild,slotsUsed:C.ui.slotsUsed,mc:C.ui.mc})});
+  const TL=L+mcSum(); lvlSnap(TL-1);
   const cur0=hp(), max0=hpMax();
   d.info.level={...(d.info.level||{name:'level'}),value:TL}; d.proficiency=Math.ceil(TL/4)+1;
   d.info.experience=d.info.experience||{name:'experience'}; if((+d.info.experience.value||0)<XP[TL-1]) d.info.experience.value=XP[TL-1];
@@ -383,7 +383,7 @@ function luApply(){ if(!LV||!C) return; /* ПБ-24: второе нажатие 
   if(LV.boon&&LV.boon!=='asi'){ const b=BOONS.find(x=>x[0]===LV.boon); luSpoiler('feats',b[0],phbText(b[0],b[1]),'Эпический дар');
     if(LV.boonAb) d.stats[LV.boonAb].score=Math.min(30,(+d.stats[LV.boonAb].score||10)+1);
     luFeatEffects(d,LV.boon,L,src,{sk:LV.featSk,sk2:LV.featSk2,spell:LV.featSpell}); }
-  if(LV.style){ const st=STYLES.concat(Object.values(STYLES_ALT)).find(x=>x[0]===LV.style); luSpoiler('feats','Боевой стиль: '+st[0],phbText(st[0],st[1]),'Черта боевого стиля'); if(st[0]==='Оборона') d.bonuses.push({target:'ac',mode:'add',value:1,cond:'armor',source:src('feat','Оборона')}); }
+  if(LV.style) luStyleAdd(d,LV.style,src);
   LV.exp.forEach(k=>{ d.skills[k]={...(d.skills[k]||{name:k}),isProf:2}; }); LV.prof.forEach(k=>{ d.skills[k]={...(d.skills[k]||{name:k}),isProf:Math.max(1,+d.skills[k]?.isProf||0)}; });
   LV.meta.forEach(n=>{ const x=META.find(y=>y[0]===n); luSpoiler('features',n,'Метамагия: '+x[1],'Метамагия'); });
   LV.inv.forEach(n=>{ const x=INV.find(y=>y[0]===n); luSpoiler('features',n,'Воззвание: '+x[2],'Воззвание'); });
@@ -394,14 +394,7 @@ function luApply(){ if(!LV||!C) return; /* ПБ-24: второе нажатие 
   luResAdd(d,LU_RES2[K],L,'class'); luResAdd(d,LU_RES_SUB[LV.sub||luSubKey()],L,'subclass'); { const SK=LV.sub||luSubKey(), upP=t=>{ if(!d.bonuses.some(b=>b.target===t)) d.bonuses.push({target:t,mode:'upgrade',value:1,source:{kind:'subclass',label:'Коллегия доблести'}}); };
     if(K==='bard'&&SK==='valor'&&L>=3){ upP('prof.armor-medium'); upP('prof.armor-label'); upP('prof.weapon-martial'); } // Боевая подготовка
     const wf=d.resources['resource:subclass:warding-flare']; if(K==='cleric'&&SK==='light'&&L>=6&&wf){ wf.isShortRest=true; wf.icon='short-rest'; } } /* Улучшенная ограждающая вспышка */ luResAdd(d,LU_RES_SP[luSpecies()],L,'race');
-  if(K==='bard'&&L>=5){ const r=d.resources['resource:class:bardic-inspiration']; if(r) r.isShortRest=true; }
-  if(K==='bard'){ const r=d.resources['resource:class:bardic-inspiration']; if(r&&/^(?:Бардовское вдохновение|Вдохновение барда)( \(к\d+\))?$/.test(String(r.name||'').trim())) r.name='Вдохновение барда (к'+(L>=15?12:L>=10?10:L>=5?8:6)+')'; } // F2-8
-  // скорость: Быстрое передвижение, Странствие, Перемещение без доспеха
-  if(K==='barbarian'&&L===5) luSpeedAdd(d,10); if(K==='ranger'&&L===6) luSpeedAdd(d,10); if(K==='monk'&&[2,6,10,14,18].includes(L)) luSpeedAdd(d,L===2?10:5);
-  // спасброски: Дисциплинированный выживальщик, Изворотливый ум; Аура защиты
-  if(K==='monk'&&L===14) AB.forEach(a=>d.saves[a]={...(d.saves[a]||{}),isProf:true});
-  if(K==='rogue'&&L===15) ['wis','cha'].forEach(a=>d.saves[a]={...(d.saves[a]||{}),isProf:true});
-  if(K==='paladin'&&L===6) AB.forEach(a=>d.bonuses.push({target:'save.'+a,mode:'add',expr:'max(1,[CHA])',source:src('classFeature','Аура защиты')}));
+  luClassFx(d,K,L,src);
   // 20 уровень: Дикий чемпион, Тело и разум (+4, максимум 25)
   if(K==='barbarian'&&L===20) ['str','con'].forEach(a=>d.stats[a].score=Math.min(25,(+d.stats[a].score||10)+4));
   if(K==='monk'&&L===20) ['dex','wis'].forEach(a=>d.stats[a].score=Math.min(25,(+d.stats[a].score||10)+4));
@@ -415,9 +408,34 @@ function luApply(){ if(!LV||!C) return; /* ПБ-24: второе нажатие 
   const dead0=isDead(); if(!dead0) hpRaise(Math.max(1,cur0+Math.max(1,hpMax()-max0)),{was:cur0});
   const was=LV.steps.includes('spells')&&luCT(K); LV=null; save(); render(); closeSheet(); toast('<b>'+L+' уровень!</b>Изменения внесены. Откатить можно в окне опыта.'+(dead0?'<br>⚠ Персонаж погиб: максимум хитов вырос, текущие остались 0. Вернули к жизни — «Возвращён к жизни» на вкладке «Бой».':''),dead0?8000:5000);
   if(was) sheetAuto(()=>openSpellEdit(),400); }
-function lvlUndo(){ const u=(C.ui.lvlUndo||[]).slice(-1)[0]; if(!u) return; askThen('Откатить повышение до '+u.from+' уровня?\n\nЛист вернётся к состоянию на момент перед повышением: пропадёт не только само повышение, но и всё, что менялось после него, — текущие хиты, потраченные ячейки и ресурсы, добавленное оружие и снаряжение, правки текстов.',()=>{ C.ui.lvlUndo.pop(); lvlUndoGo(u); },{yes:'Откатить',danger:1}); }
+/* к36: числа класса по уровню — одни и те же для основного (luApply) и второго класса (mcFxRun, abil.js) */
+function luClassFx(d,K,L,src){
+  if(K==='bard'&&L>=5){ const r=d.resources['resource:class:bardic-inspiration']; if(r) r.isShortRest=true; }
+  if(K==='bard'){ const r=d.resources['resource:class:bardic-inspiration']; if(r&&/^(?:Бардовское вдохновение|Вдохновение барда)( \(к\d+\))?$/.test(String(r.name||'').trim())) r.name='Вдохновение барда (к'+(L>=15?12:L>=10?10:L>=5?8:6)+')'; } // F2-8
+  // скорость: Быстрое передвижение, Странствие, Перемещение без доспеха
+  if(K==='barbarian'&&L===5) luSpeedAdd(d,10); if(K==='ranger'&&L===6) luSpeedAdd(d,10); if(K==='monk'&&[2,6,10,14,18].includes(L)) luSpeedAdd(d,L===2?10:5);
+  // спасброски: Дисциплинированный выживальщик, Изворотливый ум; Аура защиты
+  if(K==='monk'&&L===14) AB.forEach(a=>d.saves[a]={...(d.saves[a]||{}),isProf:true});
+  if(K==='rogue'&&L===15) ['wis','cha'].forEach(a=>d.saves[a]={...(d.saves[a]||{}),isProf:true});
+  if(K==='paladin'&&L===6) AB.forEach(a=>d.bonuses.push({target:'save.'+a,mode:'add',expr:'max(1,[CHA])',source:src('classFeature','Аура защиты')}));
+}
+function luStyleAdd(d,n,src){ const st=STYLES.concat(Object.values(STYLES_ALT)).find(x=>x[0]===n); if(!st) return; luSpoiler('feats','Боевой стиль: '+st[0],phbText(st[0],st[1]),'Черта боевого стиля'); if(st[0]==='Оборона') d.bonuses.push({target:'ac',mode:'add',value:1,cond:'armor',source:src('feat','Оборона')}); }
+/* к36 (F47-1, F47-6, ПГ-4): снимок перед повышением — всё, что зависит от уровня и боя. Вещи, оружие, монеты, настройка, заметки, внешность — остаются как сейчас */
+const LVL_UI=['wild','slotsUsed','pactUsed','hdUsed','mc','fx','exh','aidLv','wm','todo','todoOff','extraCantrips','landType','featFx','featSpd','natRecUsed','relentUsed','relRage','wAspect','spellOv','resMan','agon','wProfX'];
+const LVL_TXT=['traits','feats','features','prof'];
+function lvlSnap(from,hadMc){ const ui={}; LVL_UI.forEach(k=>{ if(C.ui[k]!==undefined&&!(k==='mc'&&hadMc===false)) ui[k]=C.ui[k]; }); C.ui.lvlUndo=(C.ui.lvlUndo||[]).slice(-4); C.ui.lvlUndo.push({v:2,from,d:JSON.stringify(C.d),spells:JSON.stringify(C.lss.spells||{}),ui:JSON.stringify(ui)}); }
+function lvlUndo(){ const u=(C.ui.lvlUndo||[]).slice(-1)[0]; if(!u) return; askThen('Откатить повышение до '+u.from+' уровня?\n\nХиты, ячейки, ресурсы, эффекты, характеристики, навыки, умения, черты и заклинания вернутся к состоянию перед повышением — вместе с правками, сделанными в них позже. Вещи, оружие, монеты, заметки и внешность останутся как сейчас.',()=>{ C.ui.lvlUndo.pop(); lvlUndoGo(u); },{yes:'Откатить',danger:1}); }
+/* что из текущего листа переносится через откат */
+function lvlKeep(d,now){ ['coins','attunementsList','name','avatar','subInfo'].forEach(k=>{ if(now[k]!==undefined) d[k]=now[k]; });
+  const T=d.text=d.text||{}, N=now.text||{}; Object.keys(N).forEach(k=>{ if(!LVL_TXT.includes(k)) T[k]=N[k]; });
+  /* оружие — текущее; «Оружие дыхания» растёт с уровнем, поэтому из снимка */ if(Array.isArray(now.weaponsList)){ const old=d.weaponsList||[]; d.weaponsList=now.weaponsList.map(w=>/^Оружие дыхания/i.test(w?.name?.value||'')?(old.find(o=>o.id===w.id)||w):w); }
+  /* заряды предметов — текущие */ const R=d.resources=d.resources||{}, NR=now.resources||{}; Object.keys(R).forEach(k=>{ if(/^resource:item:/.test(k)&&!NR[k]) delete R[k]; }); Object.keys(NR).forEach(k=>{ if(/^resource:item:/.test(k)) R[k]=NR[k]; }); return d; }
 function lvlUndoGo(u){
-  C.d=JSON.parse(u.d); C.lss.spells=JSON.parse(u.spells); const x=JSON.parse(u.ui||'{}'); if(x.wild) C.ui.wild=x.wild; if(x.slotsUsed) C.ui.slotsUsed=x.slotsUsed; if(x.mc) C.ui.mc=x.mc; else delete C.ui.mc; /* F36-3: не писать пустой ui.mc */ save(); render(); closeSheet(); toast('Откат: снова '+u.from+' уровень'); }
+  C.d=lvlKeep(JSON.parse(u.d),C.d); C.lss.spells=JSON.parse(u.spells); const x=JSON.parse(u.ui||'{}');
+  if(u.v>=2) LVL_UI.forEach(k=>{ if(x[k]!==undefined) C.ui[k]=x[k]; else delete C.ui[k]; }); else { if(x.wild) C.ui.wild=x.wild; if(x.slotsUsed) C.ui.slotsUsed=x.slotsUsed; if(x.mc) C.ui.mc=x.mc; else delete C.ui.mc; }
+  if(!C.ui.slotsUsed) C.ui.slotsUsed={}; if(!C.ui.fx) C.ui.fx=[]; if(C.ui.exh==null) C.ui.exh=0;
+  /* снимок старой версии: напоминание о подклассе, до которого класс уже не дорос */ if(C.ui.todo) C.ui.todo=todoList().filter(t=>!(t.k==='mcsub'&&!((C.ui.mc||[]).some(m=>m.k===t.cls&&+m.L>=CLS[t.cls].sub))));
+  save(); render(); if(typeof fxRender==='function') fxRender(); closeSheet(); toast('Откат: снова '+u.from+' уровень'); }
 
 /* ---------- подклассы Книги игрока 2024 (кратко, своими словами; подробности — dnd.su) ---------- */
 const PHB_SUBS={
@@ -595,10 +613,10 @@ function spellFreeBtn(s){ const rid=C.d.spellsInfo?.charges?.[s.id], r=rid&&C.d.
 function spellFreeUse(id){ const r=C.d.resources?.[C.d.spellsInfo?.charges?.[id]]; if(!r) return; const cur=r.current==null||r.current===''?rmax(r):+r.current; if(cur<=0) return toast('Бесплатные сотворения закончились — восстановятся после отдыха'); r.current=cur-1; save(); render(); toast('Сотворено без ячейки · осталось '+r.current+'/'+rmax(r)); }
 
 /* ---------- круг 1, пакет 6: Круг земли — местность (P4) ---------- */
-function landPick(){ const cur=C.ui.landType||''; openSheet('<h3>Местность Круга земли <button class="done alt" onclick="closeSheet()">Закрыть</button></h3><div class="pick">'+Object.entries(LAND_RU).map(([k,v])=>{ const g=GRANT['sub:land:'+k]; const list=Object.entries(g).filter(([l])=>+l<=lvl()).flatMap(([l,a])=>a).map(en=>{ const id=spellByEn(en); return id?spell(id).n:en; }); return '<button class="'+(cur===k?'on':'')+'" onclick="landSet(\''+k+'\')"><b>'+(cur===k?'✔ ':'')+v+'</b><small>'+esc(list.join(', '))+'</small></button>'; }).join('')+'</div><div class="note">Сменить местность можно после долгого отдыха. Заклинания прежней местности уберутся, новой — добавятся (подготовленные вручную не трогаются).</div>'); }
+function landPick(){ const cur=C.ui.landType||''; openSheet('<h3>Местность Круга земли <button class="done alt" onclick="closeSheet()">Закрыть</button></h3><div class="pick">'+Object.entries(LAND_RU).map(([k,v])=>{ const g=GRANT['sub:land:'+k]; const list=Object.entries(g).filter(([l])=>+l<=lvOf('druid')).flatMap(([l,a])=>a).map(en=>{ const id=spellByEn(en); return id?spell(id).n:en; }); return '<button class="'+(cur===k?'on':'')+'" onclick="landSet(\''+k+'\')"><b>'+(cur===k?'✔ ':'')+v+'</b><small>'+esc(list.join(', '))+'</small></button>'; }).join('')+'</div><div class="note">Сменить местность можно после долгого отдыха. Заклинания прежней местности уберутся, новой — добавятся (подготовленные вручную не трогаются).</div>'); }
 function landSet(k){ const S=C.lss.spells=C.lss.spells||{}; S.granted=(S.granted||[]).filter(g=>!String(g.source||'').startsWith('Круг земли:')); C.ui.landType=k;
-  for(let L=3;L<=lvl();L++) luGrantSpells(L,'land'); save(); render(); closeSheet(); toast('Местность: '+LAND_RU[k]); }
-const _renderMagic0=renderMagic; renderMagic=function(){ _renderMagic0(); try{ if(cls()==='druid'&&luSubKey()==='land'&&lvl()>=3){ const t=$('tab-magic'); if(t) t.insertAdjacentHTML('afterbegin','<button class="btn" style="width:100%;margin-top:12px" onclick="landPick()">🌍 Местность Круга земли: <b>'+(LAND_RU[C.ui.landType]||'не выбрана')+'</b> — сменить</button>'); } }catch(e){} };
+  for(let L=3;L<=lvOf('druid');L++) (GRANT['sub:land:'+k]?.[L]||[]).forEach(en=>{ const id=spellByEn(en); if(id) luGrantId(id,'Круг земли: '+LAND_RU[k]); }); save(); render(); closeSheet(); toast('Местность: '+LAND_RU[k]); }
+const _renderMagic0=renderMagic; renderMagic=function(){ _renderMagic0(); try{ if(lvOf('druid')>=3&&subOf('druid')==='land'){ const t=$('tab-magic'); if(t) t.insertAdjacentHTML('afterbegin','<button class="btn" style="width:100%;margin-top:12px" onclick="landPick()">🌍 Местность Круга земли: <b>'+(LAND_RU[C.ui.landType]||'не выбрана')+'</b> — сменить</button>'); } }catch(e){} };
 
 /* ---------- круг 1, пакет 7: Оружие дыхания дракорождённого (P32) ---------- */
 const breathDice=L=>(L>=17?4:L>=11?3:L>=5?2:1)+'d10';
@@ -700,14 +718,14 @@ function mcSlots(){ const all=[[cls(),clsLvl()],...(C.ui.mc||[]).map(m=>[m.k,+m.
   Object.entries(pact).forEach(([l,x])=>r[l]=(r[l]||0)+x); return r; }
 function mcSetSlots(d){ if(!(C.ui.mc||[]).length) return; d.bonuses=(d.bonuses||[]).filter(b=>!String(b.target).startsWith('spellSlot.')); Object.entries(mcSlots()).forEach(([k,n])=>{ if(n) d.bonuses.push({target:'spellSlot.'+k,mode:'set',value:n,source:{kind:'classFeature',refId:'spell-slots',label:'Ячейки (мультикласс)'}}); }); }
 function mcApply(){ const k=MCS.k; if(!k) return; const hadMc='mc' in C.ui; const d=C.d, mc=C.ui.mc=C.ui.mc||[]; let e=mc.find(m=>m.k===k); const n=(e?.L||0)+1, TL=lvl()+1;
-  C.ui.lvlUndo=(C.ui.lvlUndo||[]).slice(-4); C.ui.lvlUndo.push({from:TL-1,d:JSON.stringify(d),spells:JSON.stringify(C.lss.spells||{}),ui:JSON.stringify({wild:C.ui.wild,slotsUsed:C.ui.slotsUsed,mc:hadMc?JSON.parse(JSON.stringify(mc)):undefined})});
+  lvlSnap(TL-1,hadMc);
   if(e) e.L=n; else mc.push(e={k,L:1});
   d.info.level={...(d.info.level||{name:'level'}),value:TL}; d.proficiency=Math.ceil(TL/4)+1; d.info.experience=d.info.experience||{name:'experience'}; if((+d.info.experience.value||0)<XP[TL-1]) d.info.experience.value=XP[TL-1];
   const v=d.vitality; v['hp-max']={value:(+v['hp-max']?.value||0)+HIT_DIE[k]/2+1+(luConAuto()?0:mod('con'))}; v['hp-dice-current']={value:Math.min(TL,(+v['hp-dice-current']?.value||TL-1)+1)};
   const src=label=>({kind:'classFeature',refId:'multiclass:'+k,label}); d.bonuses=d.bonuses||[];
   if(n===1) MC_PROF[k].forEach(p=>{ if(!hasProf(p)) d.bonuses.push({target:'prof.'+p,mode:'upgrade',value:1,source:src(CLASS_RU[k]+' (мультикласс)')}); });
   (CLS[k].f[n]||[]).forEach(f=>{ if(f&&f[0]) luSpoiler('traits',f[0],f[1]||'',CLASS_RU[k]+', '+n+' ур.'); });
-  d.resources=d.resources||{}; try{ luResAdd(d,LU_RES[k],n,'class'); luResAdd(d,LU_RES2[k],n,'class'); }catch(e){}
+  d.resources=d.resources||{};
   mcSetSlots(d); if(n===1&&LU_CASTER[k]&&!spellAb()) d.spellsInfo={...(d.spellsInfo||{}),base:{code:({wizard:'int',cleric:'wis',druid:'wis',ranger:'wis',paladin:'cha',bard:'cha',sorcerer:'cha',warlock:'cha'})[k]}};
   MCS=null; save(); render(); closeSheet(); toast('<b>'+CLASS_RU[k]+' '+n+' ур.</b> — общий уровень '+TL+(n===1&&MC_NOTE[k]?'<br>'+MC_NOTE[k]:''));
  }
@@ -736,7 +754,7 @@ function mcCasterParts(){ return (C.ui.mc||[]).filter(m=>LU_CASTER[m.k]).map(m=>
   const main=LU_CASTER[cls()]||luThird?.(cls())?CLASS_RU[cls()]+' '+clsLvl()+': заговоров '+(cantripLimit(cls(),clsLvl())??0)+', подготовленных '+((PREPARED[cls()]||[])[clsLvl()-1]??0):'';
   hd.insertAdjacentHTML('afterend','<div class="card textcard" style="font-size:0.76471rem"><b>Мультикласс — счёт по классам</b> (лимиты выше — сумма):<br>'+[main,...P.map(x=>CLASS_RU[x.k]+' '+x.L+': заговоров '+x.c+', подготовленных '+x.p+(x.inv?', воззваний '+x.inv:'')+(x.k==='wizard'&&cls()!=='wizard'?', в книге '+(C.lss.spells?.book||[]).map(spell).filter(s=>s&&s.l>0).length+' из '+(6+2*(x.L-1))+' (добавляйте в книгу через «+ добавить из справочника» с классом «Волшебник», затем «Подготовить»)':''))].filter(Boolean).join('<br>')+'<br><span class="muted">Каждый класс готовит заклинания из своего списка; Сл и атака — по характеристике класса.</span></div>'); }catch(e){} }; })();
 /* подкласс второго класса */
-function mcSubOpen(k){ if(!C) return; const e=(C.ui.mc||[]).find(m=>m.k===k); if(!e) return; const S=CLS[k].subs||{};
+function mcSubOpen(k){ if(!C) return; const e=(C.ui.mc||[]).find(m=>m.k===k); if(!e||+e.L<CLS[k].sub) return; const S=CLS[k].subs||{};
   openSheet('<h3>Подкласс: '+CLASS_RU[k]+' <button class="done alt" onclick="closeSheet()">Позже</button></h3><div class="pick">'+Object.entries(S).map(([id,s])=>'<button class="'+(e.sub===id?'on':'')+'" onclick="mcSubSet(\''+k+'\',\''+jsq(id)+'\')"><b>'+(e.sub===id?'✔ ':'')+esc(s.n)+'</b><small>'+esc(Object.values(s.f||{})[0]?.map(x=>x[0]).join(', ')||'')+'</small></button>').join('')+'</div>'); }
 function mcSubFeat(k,sub,from,to){ const s=CLS[k].subs?.[sub]; if(!s) return; if(k==='sorcerer'&&sub==='draconic'&&from<=CLS[k].sub){ const B=C.d.bonuses=C.d.bonuses||[]; if(!B.some(b=>/Драконья (стойкость|устойчивость)/.test(String(b.source?.label||'')))) B.push({target:'hp.max',mode:'add',expr:'[LVL]',source:{kind:'subclass',refId:'draconic',label:'Драконья устойчивость'}}); } for(let l=from;l<=to;l++){ (s.f?.[l]||[]).forEach(f=>{ if(f&&f[0]) luSpoiler('traits',f[0],f[1]||'',s.n+' ('+CLASS_RU[k]+'), '+l+' ур.'); }); (GRANT['sub:'+sub]?.[l]||[]).forEach(en=>{ const id=spellByEn(en); if(id) luGrantId(id,s.n); }); } }
 function mcSubSet(k,sub){ const e=(C.ui.mc||[]).find(m=>m.k===k); if(!e) return; if(e.sub&&e.sub!==sub){ toast('Подкласс уже выбран — для смены откатите уровень'); return; } if(!e.sub){ e.sub=sub; mcSubFeat(k,sub,CLS[k].sub,e.L); }
@@ -766,7 +784,7 @@ const NAME_REV={}; Object.keys(NAME_ALIAS).forEach(k=>{ (NAME_REV[NAME_ALIAS[k]]
    Модель данных прежняя (одна шкала на круг, короткий отдых возвращает первые p): строка договора — первые p отметок, обычная — остальные. */
 (function(){ const _sr=slotRows; slotRows=function(){ const wl=cls()==='warlock'?clsLvl():+((C.ui.mc||[]).find(m=>m.k==='warlock')?.L||0); if(!wl||typeof luSlots!=='function') return _sr.apply(this,arguments);
   const sl=slots(), P=luSlots('warlock',wl)||{}; const ks=Object.keys(sl); if(!ks.length) return _sr.apply(this,arguments); const U=C.ui.slotsUsed=C.ui.slotsUsed||{};
-  const row=(k,n,used,off,lab)=>{ let dots=''; for(let i=0;i<n;i++) dots+='<button class="dot'+(i<used?' used':'')+'" onclick="slotTap('+k+','+(off+i)+')"></button>'; return '<div class="card slots"><span class="lv"><b>'+k+'</b> круг'+(lab?'<small class="slab" title="'+(/договор/.test(lab)?'Ячейки договора: вернутся после короткого отдыха':'Обычные ячейки: вернутся после долгого отдыха')+'" style="display:block;font-size:0.58824rem;color:var(--accent);white-space:nowrap">'+(/договор/.test(lab)?'договор ☀':'обычные ☾')+'</small>':'')+'</span><span class="dotrow">'+dots+'</span><span class="muted" style="margin-left:auto;font-size:0.70588rem">'+(n-used)+'/'+n+'</span></div>'; };
+  const row=(k,n,used,off,lab)=>{ let dots=''; for(let i=0;i<n;i++) dots+='<button class="dot'+(i<used?' used':'')+'" onclick="slotTap('+k+','+(off+i)+')"></button>'; return '<div class="card slots"><span class="lv"><b>'+k+'</b> круг'+(lab?'<small class="slab" title="'+(/договор/.test(lab)?'Ячейки договора: вернутся после короткого отдыха':'Обычные ячейки: вернутся после долгого отдыха')+'" style="display:block;font-size:0.58824rem;color:var(--acct);white-space:nowrap">'+(/договор/.test(lab)?'договор ☀':'обычные ☾')+'</small>':'')+'</span><span class="dotrow">'+dots+'</span><span class="muted" style="margin-left:auto;font-size:0.70588rem">'+(n-used)+'/'+n+'</span></div>'; };
   const sp=pactMig(), PU=C.ui.pactUsed||{};
   let h=''; ks.forEach(k=>{ const n=sl[k], u=+U[k]||0, p=Math.min(n,+P[k]||0); if(sp){ if(p) h+=row(k,p,Math.min(p,+PU[k]||0),0,'договор · вернутся после короткого отдыха'); if(n-p>0) h+=row(k,n-p,Math.min(n-p,u),p,'обычные · долгий отдых'); return; } if(p) h+=row(k,p,Math.min(u,p),0,'договор · вернутся после короткого отдыха'); if(n-p>0) h+=row(k,n-p,Math.max(0,u-p),p,p?'обычные · долгий отдых':''); });
   return h; }; })();
@@ -841,14 +859,16 @@ function todoDynHtml(){ return todoDyn().map(x=>'<div style="padding:6px 0;borde
 function todoHtml(){ const L=todoList(), dyn=todoDynHtml(); if(!L.length&&!dyn) return ''; return '<div class="card todo" style="margin-top:12px"><b>Незавершённые выборы</b><div class="muted" style="font-size:0.70588rem;margin:2px 0 6px">Это напоминание, а не запрет: выберите, когда будет удобно.</div>'+L.map(x=>'<div style="padding:6px 0;border-top:1px solid var(--line,rgba(127,127,127,.25))"><div>'+esc(x.t)+(x.L?' <span class="muted">(уровень '+x.L+')</span>':'')+'</div>'+todoBtn(x)+'<button class="btn" style="margin:6px 0 0" onclick="event.stopPropagation();todoDone(\''+jsq(x.id)+'\')">'+(x.k==='multi'?'Не напоминать':'Готово')+'</button></div>').join('')+dyn+'</div>'; }
 (function(){ const _rf=renderFeats; renderFeats=function(){ const r=_rf.apply(this,arguments); try{ const h=todoHtml(); if(h) $('tab-feats').insertAdjacentHTML('afterbegin',h); }catch(e){ console.warn('todo',e); } return r; }; })();
 let TDM=null;
+const TODO_APPLY={}; /* к36: применение выборов с приставкой «код:» (abil.js) */
 function todoMultiOpts(kind){ if(FEAT_PICK_K[kind]) return FEAT_PICK_K[kind].opts(); return luMultiOpts(kind).filter(([v])=>v.startsWith('t:')?!(typeof toolProfHas==='function'&&toolProfHas(v.slice(2))):true); }
+const todoTtl=x=>/^(rit|elem|wm|sk|art|feysk)$/.test(x.kind)&&!/мультикласс/.test(x.n)||(x.kind==='mus'&&!/мультикласс/.test(x.n))?'Черта «'+x.n+'»':x.n;
 function todoMulti(id){ const x=todoList().find(t=>t.id===id); if(!x) return; TDM=TDM&&TDM.id===id?TDM:{id,sel:[]}; const a=TDM.sel;
-  openSheet('<h3>Черта «'+esc(x.n)+'» <button class="done" onclick="todoMultiSave()">Готово</button></h3><div class="muted" style="margin:6px 0">'+(FEAT_PICK_K[x.kind]?FEAT_PICK_K[x.kind].what:x.kind==='sk'?'Навыки или инструменты':x.kind==='art'?'Инструменты ремесленника':'Музыкальные инструменты')+': выбрано '+a.length+' из '+x.need+'</div><div class="chipw">'+todoMultiOpts(x.kind).map(([v,l])=>'<button class="'+(a.includes(v)?'on':'')+'" onclick="todoMultiTog(this.dataset.v)" data-v="'+esc(v)+'">'+(a.includes(v)?'✔ ':'')+esc(l)+'</button>').join('')+'</div>'); }
+  const OP=todoMultiOpts(x.kind); openSheet('<h3>'+esc(todoTtl(x))+' <button class="done" onclick="todoMultiSave()">Готово</button></h3><div class="muted" style="margin:6px 0">'+(FEAT_PICK_K[x.kind]?FEAT_PICK_K[x.kind].what:x.kind==='sk'?'Навыки или инструменты':x.kind==='art'?'Инструменты ремесленника':'Музыкальные инструменты')+': выбрано '+a.length+' из '+x.need+'</div><div class="'+(OP.some(o=>o[2])?'pick':'chipw')+'">'+(OP.map(([v,l,ds])=>'<button class="'+(a.includes(v)?'on':'')+'" onclick="todoMultiTog(this.dataset.v)" data-v="'+esc(v)+'">'+(ds?'<b>':'')+(a.includes(v)?'✔ ':'')+esc(l)+(ds?'</b><small>'+esc(ds)+'</small>':'')+'</button>').join('')||'<div class="empty">Выбирать не из чего: всё подходящее уже есть</div>')+'</div>'); }
 function todoMultiTog(v){ const x=todoList().find(t=>t.id===TDM?.id); if(!x) return; const a=TDM.sel, i=a.indexOf(v); if(i>=0) a.splice(i,1); else if(a.length<x.need) a.push(v); else return toast('«'+esc(x.n)+'»: уже выбрано '+x.need+' — снимите один, чтобы выбрать другой'); const y=$('sheet').scrollTop; todoMulti(x.id); $('sheet').scrollTop=y; }
 function todoMultiSave(){ const x=todoList().find(t=>t.id===TDM?.id); if(!x){ closeSheet(); return; } const d=C.d, fx=(C.ui.featFx||{})[x.fk||x.n];
-  TDM.sel.forEach(v=>{ if(v.startsWith('s:')){ const k=v.slice(2); d.skills=d.skills||{}; const was=+d.skills[k]?.isProf||0; if(fx&&!(k in fx.sk)) fx.sk[k]=was; d.skills[k]={...(d.skills[k]||{name:k}),isProf:Math.max(1,was)}; } else if(/^[rew]:/.test(v)){ featPickApply(x.n,[v],fx,x.fk); } else if(v.startsWith('p:')){ featSpellApply(x.n,v.slice(2),fx); } else { const t=v.slice(2); if(typeof toolProfHas==='function'&&!toolProfHas(t)){ toolProfAdd(t); if(fx) (fx.tools=fx.tools||[]).push(t); } } });
-  const n=TDM.sel.length; x.need-=n; if(x.need<=0) C.ui.todo=todoList().filter(t=>t.id!==x.id); else x.t='Черта «'+x.n+'»: не выбрано '+x.need+(FEAT_PICK_K[x.kind]?'':' из 3')+' — можно выбрать позже';
-  TDM=null; save(); closeSheet(); render(); if(n) toast('Черта «'+esc(x.n)+'»: добавлено '+n); }
+  TDM.sel.forEach(v=>{ if(v.startsWith('s:')){ const k=v.slice(2); d.skills=d.skills||{}; const was=+d.skills[k]?.isProf||0; if(fx&&!(k in fx.sk)) fx.sk[k]=was; d.skills[k]={...(d.skills[k]||{name:k}),isProf:Math.max(1,was)}; } else if(TODO_APPLY[v.split(':')[0]]){ TODO_APPLY[v.split(':')[0]](v.slice(v.indexOf(':')+1),x); } else if(/^[rew]:/.test(v)){ featPickApply(x.n,[v],fx,x.fk); } else if(v.startsWith('p:')){ featSpellApply(x.n,v.slice(2),fx); } else { const t=v.slice(2); if(typeof toolProfHas==='function'&&!toolProfHas(t)){ toolProfAdd(t); if(fx) (fx.tools=fx.tools||[]).push(t); } } });
+  const n=TDM.sel.length; x.need-=n; if(x.need<=0) C.ui.todo=todoList().filter(t=>t.id!==x.id); else x.t=todoTtl(x)+': не выбрано '+x.need+(FEAT_PICK_K[x.kind]?'':' из 3')+' — можно выбрать позже';
+  TDM=null; save(); closeSheet(); render(); if(n) toast(esc(todoTtl(x))+': добавлено '+n); }
 /* после повышения — мягкие предупреждения шагов становятся напоминаниями */
 (function(){ const _a=luApply; luApply=function(){ let W=[]; const L=LV&&LV.L, id0=C?.id; try{ if(LV&&C) (LV.steps||[]).forEach(s=>luSoft(s).forEach(w=>{ if(!w.warn) W.push(w); })); }catch(e){ W=[]; }
   const r=_a.apply(this,arguments);

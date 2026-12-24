@@ -113,15 +113,15 @@ LU_T.opt='Выбор умения';
 
 /* ---------- F5-2: «Добавить себе» для «Оружие/Доспех/Щит +N» — сразу в «Оружие» / надеть с бонусом ---------- */
 let MAGW=null;
-function magPlusOf(n){ /* ПА-11: Топор берсерка — оружие +1 (топор на выбор) */ if(/^Топор берсерка/i.test(String(n))) return {kind:'Оружие',N:1,gen:false,label:'Топор берсерка',axe:1}; { const st=/^Посох леса/i.test(String(n))?['Посох леса',2]:/^Посох эгиды духов/i.test(String(n))?['Посох эгиды духов',3]:null; if(st) return {kind:'Оружие',N:st[1],gen:false,label:st[0],staff:1}; } /* Р7, К22-2 */ const m=String(n).match(/^(Оружие|Доспех|Щит)\s*,?\s*\+(\d)(?!\s*,)/); if(m) return {kind:m[1],N:+m[2],gen:false}; const g=String(n).match(/^(Оружие|Доспех|Щит)\s*\+1,\s*\+2/); return g?{kind:g[1],N:1,gen:true}:null; }
+function magPlusOf(n){ /* ПА-11: Топор берсерка — оружие +1 (топор на выбор) */ if(/^Топор берсерка/i.test(String(n))) return {kind:'Оружие',N:1,gen:false,label:'Топор берсерка',axe:1}; { const st=/^Посох леса/i.test(String(n))?['Посох леса',2]:/^Посох эгиды духов/i.test(String(n))?['Посох эгиды духов',3]:null; if(st) return {kind:'Оружие',N:st[1],gen:false,label:st[0],staff:1}; } /* Р7, К22-2 */ const m=String(n).match(/^(Оружие|Доспех|Щит)\s*,?\s*\+(\d)(?!\s*,)/); if(m) return {kind:m[1],N:+m[2],gen:false}; const g=String(n).match(/^(Оружие|Доспех|Щит)\s*\+1,\s*\+2/); return g?{kind:g[1],N:1,gen:true}:magPlusCat(n); }
 function magPick(n){ const p=magPlusOf(n); if(!p) return; MAGW={n,...p,sel:''}; magRender(); }
 function magRender(){ const P=MAGW; const Ns=P.gen?'<div class="lvl-h">Бонус</div><div class="seg3">'+[1,2,3].map(x=>'<button class="'+(P.N===x?'on':'')+'" onclick="MAGW.N='+x+';magRender()">+'+x+'</button>').join('')+'</div>':'';
   let body='';
-  if(P.kind==='Оружие') body='<div class="lvl-h">Какое оружие</div><select id="magw" style="width:100%">'+['simple','martial'].map(g=>'<optgroup label="'+(g==='simple'?'Простое':'Воинское')+'">'+WEAPONS.filter(x=>x[5]===g&&x[0]!=='Безоружный удар'&&(!P.axe||/топор|секира/i.test(x[0]))&&(!P.staff||/^Боевой посох/i.test(x[0]))).map(x=>'<option'+(P.axe&&x[0]==='Секира'?' selected':'')+'>'+x[0]+'</option>').join('')+'</optgroup>').join('')+'</select>';
-  if(P.kind==='Доспех') body='<div class="lvl-h">Какой доспех</div><select id="magw" style="width:100%">'+Object.entries(ARMOR).filter(([k,a])=>a[4]).map(([k,a])=>'<option value="'+k+'">'+a[0]+'</option>').join('')+'</select>';
+  if(P.kind==='Оружие') body='<div class="lvl-h">Какое оружие</div><select id="magw" style="width:100%">'+['simple','martial'].map(g=>'<optgroup label="'+(g==='simple'?'Простое':'Воинское')+'">'+WEAPONS.filter(x=>x[5]===g&&x[0]!=='Безоружный удар'&&(!P.axe||/топор|секира/i.test(x[0]))&&(!P.staff||/^Боевой посох/i.test(x[0]))&&(!P.only||P.only.includes(x[0]))).map(x=>'<option'+(P.axe&&x[0]==='Секира'?' selected':'')+'>'+x[0]+'</option>').join('')+'</optgroup>').join('')+'</select>';
+  if(P.kind==='Доспех') body='<div class="lvl-h">Какой доспех</div><select id="magw" style="width:100%">'+Object.entries(ARMOR).filter(([k,a])=>a[4]&&(!P.only||P.only.includes(k))).map(([k,a])=>'<option value="'+k+'">'+a[0]+'</option>').join('')+'</select>';
   openSheet('<h3>'+esc(P.n)+' <button class="done alt" onclick="closeSheet()">Позже</button></h3><div class="muted">Предмет уже в «Предметах и сокровищах». Сделать его оружием / надеть сейчас?</div>'+Ns+body+
    '<button class="btn pri" style="width:100%;margin-top:12px" onclick="magApply()">'+(P.kind==='Оружие'?'В «Оружие» (+'+P.N+' к атаке и урону)':P.kind==='Щит'?'Надеть щит (+2 и +'+P.N+' к КЗ)':'Надеть (+'+P.N+' к КЗ)')+'</button>'); }
-function magApply(){ const P=MAGW, N=P.N; if(P.kind==='Оружие'){ const base=$('magw').value, x=weaponFromCat(base); if(!x) return; x.id+=Math.random().toString(36).slice(2,5); x.name={value:base+' +'+N}; x.dmg={value:String(x.dmg.value)+'+'+N}; x.notes={value:(x.notes?.value?x.notes.value+'. ':'')+(P.label?P.label+'. ':'')+'Магическое +'+N};
+function magApply(){ const P=MAGW, N=P.N; if(P.kind==='Оружие'){ const base=$('magw').value, x=weaponFromCat(base); if(!x) return; x.id+=Math.random().toString(36).slice(2,5); x.name={value:base+' +'+N}; x.dmg={value:String(x.dmg.value)+'+'+N}; x.notes={value:(x.notes?.value?x.notes.value+'. ':'')+(P.label?P.label+'. ':'')+'Магическое +'+N+(P.txt?'. '+P.txt:'')};
     C.d.weaponsList=C.d.weaponsList||[]; C.d.weaponsList.push(x); C.ui.wAtk=C.ui.wAtk||{}; C.ui.wAtk[x.id]=N; toast('В «Оружии»: '+esc(base)+' +'+N); }
   else { C.ui.armor=armMig(Object.assign({id:'none',shield:shieldOn(),bonus:0},C.ui.armor||{})); const A=C.ui.armor;
     if(P.kind==='Щит'){ A.shield=true; A.shieldBonus=N; toast('Щит +'+N+' надет'); } else { const k=$('magw').value; A.id=k; A.bonusBy[k]=N; toast(ARMOR[k][0]+' +'+N+' надет'); } }
@@ -815,8 +815,32 @@ const MIX2=[
  {rx:/^кольцо командования элементалями \(огонь\)|ring of fire elemental command/i,imm:['огонь']},
  {rx:/^кольцо командования элементалями \(воздух\)|ring of air elemental command/i,res:['электричество'],fly:'w'},
  {rx:/^кольцо командования элементалями \(земля\)|ring of earth elemental command/i,res:['кислота']},
- {rx:/^кольцо командования элементалями \(вода\)|ring of water elemental command/i,swim:60,info:'дыхание под водой'}];
-function mix2(){ if(!C) return []; const L=[]; (C.d.attunementsList||[]).forEach(a=>{ if(!a.value||!attAct(a)) return; const v=String(a.value).trim(); MIX2.forEach(m=>{ if(m.rx.test(v)&&!L.some(x=>x.m===m)) L.push({m,n:v}); }); }); return L; }
+ {rx:/^кольцо командования элементалями \(вода\)|ring of water elemental command/i,swim:60,info:'дыхание под водой'},
+ /* Р8 к36, К24-2 (DMG 2024). init — преимущество на инициативу, chk — преимущество на проверки характеристики, fist — бонус безоружного удара, drag — вид дракона в названии */
+ {rx:/^доспех неуязвимости|armor of invulnerability/i,res:['дробящий','колющий','рубящий']},
+ {rx:/^кольчуга ифритов|efreeti chain/i,imm:['огонь']},
+ {rx:/^доспех из драконьей чешуи|dragon scale mail/i,drag:1,info:'спасброски от дыхания драконов — с преимуществом'},
+ {rx:/^доспех моряка|mariner.s armor/i,swim:'w'},
+ {rx:/^демонический доспех|demon armor/i,info:'проклятие: помеха на атаки по демонам и на спасброски от их заклинаний и умений'},
+ {rx:/^жезл бдительности|rod of alertness/i,init:1,info:'преимущество на проверки Мудрости (Восприятие)'},
+ {rx:/^камень айун \(осведомлённость\)|ioun stone \(awareness\)/i,init:1,info:'преимущество на проверки Мудрости (Восприятие)'},
+ {rx:/^кольцо отражения заклинаний|ring of spell turning/i,info:'спасброски от заклинаний — с преимуществом'},
+ {rx:/^щит ограждения от заклятий|spellguard shield/i,info:'спасброски от заклинаний и магии — с преимуществом; атаки заклинаниями по вам — с помехой'},
+ {rx:/^щит притягивания снарядов|shield of missile attraction/i,info:'сопротивление урону от атак дальнобойным оружием'},
+ {rx:/^ловящий стрелы щит|arrow-catching shield/i,info:'+2 к КЗ против дальнобойных атак (сверх щита)'},
+ {rx:/^клинок удачи|luck blade/i,save:1},
+ {rx:/^святой мститель|holy avenger/i,info:'клинок в руке: вам и союзникам в 10 футах — преимущество на спасброски от заклинаний и магии (с 17 уровня паладина — 30 футов)'},
+ {rx:/^алмазный посох|diamond staff/i,chk:['int']},
+ {rx:/^чёрный клинок|blackrazor/i,res:['психическая энергия']},
+ {rx:/^медальон защиты от яда|periapt of proof against poison/i,imm:['яд','Отравленный']},
+ {rx:/^медальон здоровья|periapt of health/i,info:'спасброски от отравления — с преимуществом'},
+ {rx:/^ожерелье адаптации|necklace of adaptation/i,info:'спасброски от отравления — с преимуществом'},
+ {rx:/^плащ ската|cloak of the manta ray/i,swim:60,info:'дыхание под водой'},
+ {rx:/^плащ летучей мыши|cloak of the bat/i,info:'преимущество на проверки Ловкости (Скрытность); в тусклом свете и темноте — полёт 40 футов'},
+ {rx:/^очки детального зрения|eyes of minute seeing/i,info:'вблизи (1 фут): преимущество на проверки Интеллекта (Расследование)'},
+ {rx:/^обмотки безоружной мощи|wraps of unarmed power/i,fist:1}];
+const MIX2_C=new Map(); /* название → строки таблицы */
+function mix2(){ if(!C) return []; const L=[]; (C.d.attunementsList||[]).forEach(a=>{ if(!a.value||!attAct(a)) return; const v=String(a.value).trim(); let M=MIX2_C.get(v); if(!M){ M=MIX2.filter(m=>m.rx.test(v)); MIX2_C.set(v,M); } M.forEach(m=>{ if(!L.some(x=>x.m===m)) L.push({m,n:v}); }); }); return L; }
 (function(){ const _s=mixSave; mixSave=function(){ return _s.apply(this,arguments)+mix2().reduce((t,x)=>t+(x.m.save||0),0); }; })();
 (function(){ const _a=mixAc; mixAc=function(){ return _a.apply(this,arguments)+mix2().reduce((t,x)=>t+(x.m.ac||0),0); }; })();
 (function(){ const _k=mixSkill; mixSkill=function(k){ return _k.apply(this,arguments)+mix2().reduce((t,x)=>t+((x.m.skill||{})[k]||0),0); }; })();
@@ -1118,3 +1142,131 @@ function wmTog(n){ const M=wmMax(); const L=Array.isArray(C.ui.wm)?C.ui.wm:(C.ui
 (function(){ const _r=renderMagic; renderMagic=function(){ const r=_r.apply(this,arguments); try{ const e=$('tab-magic').querySelector(':scope>.empty'), t=e&&miPending(); if(t) e.insertAdjacentHTML('beforeend','<br><br>Черта «'+esc(t)+'»: не выбрано — '+esc(miMissing(t))+'.<br><button class="btn pri" style="margin-top:8px" data-t="'+esc(t)+'" onclick="miPick(this.dataset.t)">Выбрать заклинания черты</button>'); }catch(e){} return r; }; })();
 /* Р7, V3-7: больше 6 эффектов — первые 5 на виду, остальные под строкой с их названиями */
 (function(){ const _f=fxRows; fxRows=function(){ const h=_f.apply(this,arguments); try{ const F=C.ui.fx||[]; if(F.length<=6) return h; const b=document.createElement('div'); b.innerHTML=h; const L=[...b.querySelectorAll(':scope>.card.fx')]; if(L.length!==F.length) return h; const rest=L.slice(5); const d=document.createElement('details'); d.className='fxmore'; if(window.FXMORE) d.setAttribute('open',''); d.setAttribute('ontoggle','window.FXMORE=this.open'); d.innerHTML='<summary><i>▸</i><b>Ещё '+rest.length+'</b><span>'+esc(F.slice(5).map(f=>f[0]).join(', '))+'</span></summary>'; rest[0].before(d); rest.forEach(x=>d.appendChild(x)); return b.innerHTML; }catch(e){ return h; } }; })();
+
+/* ================= Р8 круг 36: второй класс получает то же, что основной (ПГ-3, ПГ-5, ПГ-6; PHB 2024 «Мультикласс») =================
+   e = запись C.ui.mc {k,L,sub,fx}; fx — по какой уровень класса уже начислено. Всё начисление — через mcFxRun(e). */
+/* одинаковые id у двух классов (Проведение божественности, псионическая энергия) — отдельные запасы */
+function resSubCls(id){ const m=String(id).match(/-(barbarian|bard|cleric|druid|fighter|monk|paladin|ranger|rogue|sorcerer|warlock|wizard)$/); if(m) return m[1]; const has=k=>Object.keys(CLS[k]?.subs||{}).some(s=>(LU_RES_SUB[s]||[]).some(e=>e[0]===id)); const mine=C?[cls(),...(C.ui.mc||[]).map(m=>m.k)]:[]; return mine.find(has)||''; }
+function mcResList(list,k,all){ const before=[cls()]; for(const m of (C.ui.mc||[])){ if(m.k===k) break; before.push(m.k); }
+  return (list||[]).map(x=>before.some(b=>all(b).some(y=>y[0]===x[0]))?[x[0]+'-'+k,x[1]+' ('+CLASS_RU[k].toLowerCase()+')',...x.slice(2)]:x); }
+const mcClsRes=b=>[...(LU_RES[b]||[]),...(LU_RES2[b]||[])], mcSubRes=b=>{ const s=b===cls()?luSubKey():(C.ui.mc||[]).find(m=>m.k===b)?.sub; return s?LU_RES_SUB[s]||[]:[]; };
+function mcProf(t,label){ if(!hasProf(t.slice(5))) (C.d.bonuses=C.d.bonuses||[]).push({target:t,mode:'upgrade',value:1,source:{kind:'classFeature',refId:'multiclass',label}}); }
+function langProfAdd(n){ const s=pfState(); if(s.langs.includes(n)) return; pfWriteText(s.tools,s.langs.concat(n)); }
+const ORDER_OPT={cleric:[['Защитник','Владение воинским оружием и тяжёлыми доспехами.'],['Чудотворец','Ещё один заговор жреца и + модификатор Мудрости (минимум +1) к проверкам Магии и Религии.']],druid:[['Ведун','Ещё один заговор друида и + модификатор Мудрости (минимум +1) к проверкам Магии и Природы.'],['Страж','Владение воинским оружием и средними доспехами.']]};
+const ORDER_T={cleric:'Божественный орден: ',druid:'Первозданный порядок: '};
+function orderHas(k){ const T=ORDER_T[k]; return ['traits','features','feats'].some(z=>(C.d.text?.[z]?.value?.data?.content||[]).some(n=>String(n.content?.[0]?.content?.[0]?.text||'').startsWith(T))); }
+function orderSet(k,n){ const d=C.d; d.bonuses=d.bonuses||[]; luSpoiler('traits',ORDER_T[k]+n,(ORDER_OPT[k].find(x=>x[0]===n)||[])[1]||'',CLASS_RU[k]);
+  if(n==='Защитник'){ mcProf('prof.armor-heavy',n); mcProf('prof.weapon-martial',n); } else if(n==='Страж'){ mcProf('prof.armor-medium',n); mcProf('prof.weapon-martial',n); }
+  else { ['arcana',n==='Чудотворец'?'religion':'nature'].forEach(x=>d.bonuses.push({target:'skill.'+x,mode:'add',expr:'max(1,[WIS])',source:{kind:'classFeature',refId:'classFeature',label:n}})); C.ui.extraCantrips=(+C.ui.extraCantrips||0)+1; } }
+const mcDocHas=n=>luDoc('features').content.concat(luDoc('traits').content).some(x=>luNameNew(x.content?.[0]?.content?.[0]?.text||'')===n);
+const WIZ_SCH=['arcana','history','investigation','medicine','nature','religion'];
+Object.assign(FEAT_PICK_K,{
+  ordcleric:{what:'Божественный орден',need:()=>1,opts:()=>ORDER_OPT.cleric.map(o=>['ordc:'+o[0],o[0],o[1]])},
+  orddruid:{what:'Первозданный порядок',need:()=>1,opts:()=>ORDER_OPT.druid.map(o=>['ordd:'+o[0],o[0],o[1]])},
+  meta:{what:'Метамагия',need:()=>2,opts:()=>META.filter(m=>!mcDocHas(m[0])).map(m=>['mt:'+m[0],m[0],m[1]])},
+  inv:{what:'Таинственные воззвания',need:()=>1,opts:()=>INV.filter(x=>x[1]<=lvOf('warlock')&&!mcDocHas(x[0])).map(x=>{ let q=''; try{ q=invReqMiss(x); }catch(e){} return ['inv:'+x[0],x[0],x[2]+(q?' ⚠ Нужно: '+q:'')]; })},
+  lang:{what:'Языки',need:()=>1,opts:()=>{ const h=pfState().langs; return LANGS.concat(LANGS_RARE.filter(l=>!/только/.test(l[1]))).filter(l=>!h.includes(l[0])).map(l=>['lang:'+l[0],l[0]]); }},
+  bsk:{what:'Навык варвара',need:()=>1,opts:()=>CLS.barbarian.skills.filter(k=>SKILLS[k]&&!skillP(k)).map(k=>['s:'+k,SKILLS[k][0]])},
+  wexp:{what:'Экспертиза — навык учёного с владением',need:()=>1,opts:()=>WIZ_SCH.filter(k=>(+skillP(k)||0)===1).map(k=>['x:'+k,SKILLS[k][0]])}
+});
+['fighter','paladin','ranger'].forEach(k=>{ FEAT_PICK_K['style'+k]={what:'Боевой стиль',need:()=>1,opts:()=>STYLES.concat(STYLES_ALT[k]?[STYLES_ALT[k]]:[]).filter(s=>!styleHas(s[0])).map(s=>['sty:'+s[0],s[0],s[1]])}; });
+Object.assign(TODO_APPLY,{ ordc:n=>orderSet('cleric',n), ordd:n=>orderSet('druid',n), lang:n=>langProfAdd(n),
+  sty:n=>{ C.d.bonuses=C.d.bonuses||[]; luStyleAdd(C.d,n,(kind,label)=>({kind,refId:'multiclass',label})); },
+  mt:n=>luSpoiler('features',n,'Метамагия: '+META.find(y=>y[0]===n)[1],'Метамагия'), inv:n=>luSpoiler('features',n,'Воззвание: '+INV.find(y=>y[0]===n)[2],'Воззвание') });
+/* выборы уровня n класса k: [вид, сколько, название] */
+function mcPicks(k,n){ const P=[], R=CLASS_RU[k]; const a=(kind,need,t)=>P.push([kind,need,t]);
+  if(n===1&&(k==='cleric'||k==='druid')) a('ord'+k,1,ORDER_T[k].slice(0,-2));
+  if((k==='fighter'&&n===1)||((k==='paladin'||k==='ranger')&&n===2)) a('style'+k,1,'Боевой стиль');
+  if(k==='ranger'&&n===2) a('lang',2,'Языки (Искусный исследователь)'); if(k==='rogue'&&n===1) a('lang',1,'Язык (Воровской жаргон)');
+  if(k==='sorcerer'&&[2,10,17].includes(n)) a('meta',2,'Метамагия');
+  if(k==='warlock'){ const dl=LU_INV[n-1]-(LU_INV[n-2]||0); if(dl>0) a('inv',dl,'Таинственные воззвания'); }
+  if(k==='wizard'&&n===2) a('wexp',1,'Экспертиза (Учёный)'); if(k==='barbarian'&&n===3) a('bsk',1,'Первобытное знание');
+  const ex={rogue:{6:2},bard:{9:2},ranger:{9:2}}[k]?.[n]; if(ex) a('exp',ex,'Экспертиза');
+  return P.map(([kind,need,t])=>({k:'multi',kind,need,n:t+' ('+R.toLowerCase()+', мультикласс)',t:t+' — '+R+' '+n+' ур.: выбрать '+need,L:lvl(),mc:k})); }
+/* всё, что даёт класс k на уровне n (кроме текста умений — его пишет mcApply) */
+function mcClsFx(k,n){ const d=C.d, R=CLASS_RU[k], src=(kind,label)=>({kind,refId:'multiclass:'+k+':'+n,label}); d.bonuses=d.bonuses||[]; d.saves=d.saves||{}; d.resources=d.resources||{};
+  const add=(id,o)=>{ const rid='resource:class:'+id; if(!d.resources[rid]||d.resources[rid].isDeleted) d.resources[rid]={id:rid,isShortRest:false,isLongRest:true,isDeleted:false,...o}; };
+  if(n===1&&k==='sorcerer') add('innate-sorcery',{name:'Врождённое чародейство',max:2,current:2});
+  if(n===1&&k==='paladin') add('lay-on-hands',{name:'Наложение рук',maxExpr:'5*[LVL]',current:5});
+  if(n===1&&k==='druid') langProfAdd('Друидический'); if(n===1&&k==='rogue') langProfAdd('Воровской жаргон');
+  luClassFx(d,k,n,src);
+  (GRANT['cls:'+k]?.[n]||[]).forEach(en=>{ const id=spellByEn(en); if(id) luGrantId(id,R); });
+  (LU_FREE['cls:'+k]?.[n]||[]).forEach(x=>{ const [en,ex]=Array.isArray(x)?x:[x]; spellFixedRes(d,en,{maxExpr:ex}); });
+  mcPicks(k,n).forEach(x=>{ if(/^ord/.test(x.kind)&&orderHas(k)) return; todoAdd(x); }); }
+function mcSubFx(k,sub,n){ const d=C.d; d.bonuses=d.bonuses||[]; const B=(o,rx)=>{ if(!d.bonuses.some(b=>rx.test(String(b.source?.label||'')))) d.bonuses.push(o); };
+  if(n<CLS[k].sub) return;
+  if(sub==='gloomstalker') B({target:'initiative',mode:'add',expr:'[WIS]',source:{kind:'subclass',refId:sub,label:'Угроза из засады'}},/засад/i);
+  if(sub==='valor'&&n===3) ['armor-medium','armor-label','weapon-martial'].forEach(p=>mcProf('prof.'+p,'Коллегия доблести'));
+  if(sub==='light'&&n===6){ const wf=d.resources['resource:subclass:warding-flare']; if(wf){ wf.isShortRest=true; wf.icon='short-rest'; } }
+  if(sub==='champion'&&n===7) todoAdd({k:'multi',kind:'stylefighter',need:1,n:'Дополнительный боевой стиль (воин, мультикласс)',t:'Дополнительный боевой стиль — Воин 7 ур.: выбрать 1',L:lvl(),mc:k});
+  if((sub==='draconic'||sub==='dance')&&n===3){ const v=d.vitality; if(/^\s*10\s*\+\s*\[DEX\]\s*$/.test(String(v.ac?.value||'10+[DEX]'))) v.ac={...(v.ac||{}),value:'10+[DEX]+[CHA]'}; }
+  if(sub==='illusionist'&&n===3){ const id=spellByEn('Minor Illusion'); if(id&&(C.lss.spells?.prepared||[]).includes(id)) C.ui.extraCantrips=(+C.ui.extraCantrips||0)+1; }
+  if(sub==='land'&&C.ui.landType) (GRANT['sub:land:'+C.ui.landType]?.[n]||[]).forEach(en=>{ const id=spellByEn(en); if(id) luGrantId(id,'Круг земли: '+LAND_RU[C.ui.landType]); });
+  if(MC_THIRD[k]===sub&&n===3&&!spellAb()) d.spellsInfo={...(d.spellsInfo||{}),base:{code:'int'}}; }
+/* ресурсы класса и подкласса по текущему уровню; неистраченный остаток растёт вместе с максимумом */
+function mcResSync(e){ const d=C.d; d.resources=d.resources||{}; const had=new Set(Object.keys(d.resources));
+  luResAdd(d,mcResList(LU_RES[e.k],e.k,mcClsRes),+e.L,'class'); luResAdd(d,mcResList(LU_RES2[e.k],e.k,mcClsRes),+e.L,'class'); if(e.sub) luResAdd(d,mcResList(LU_RES_SUB[e.sub],e.k,mcSubRes),+e.L,'subclass');
+  Object.values(d.resources).forEach(r=>{ if(!had.has(r.id)) r.current=rmax(r); }); }
+/* начислить недостающие уровни (новый уровень или персонаж из v59 и раньше) */
+function mcFxRun(e){ const a=+e.fx||0; mcResSync(e); for(let n=a+1;n<=+e.L;n++) if(!(e.skip||[]).includes(n)) mcClsFx(e.k,n); e.fx=+e.L; if(e.sub) mcSubRun(e); }
+function mcSubRun(e){ mcResSync(e); for(let n=(+e.sfx||0)+1;n<=+e.L;n++) if(!(e.skip||[]).includes(n)) mcSubFx(e.k,e.sub,n); e.sfx=+e.L; delete e.skip; }
+(function(){ const _m=mcApply; mcApply=function(){ const k=MCS&&MCS.k, id=C&&C.id; if(!k||!C) return _m.apply(this,arguments); const e0=(C.ui.mc||[]).find(m=>m.k===k), L0=e0?+e0.L:0, old=e0&&e0.fx==null;
+  const R0={}; Object.values(C.d.resources||{}).forEach(r=>{ if(!r.isDeleted) R0[r.id]={max:rmax(r),cur:r.current}; });
+  const r=_m.apply(this,arguments); try{ const e=(C.ui.mc||[]).find(m=>m.k===k); if(!e||C.id!==id||+e.L!==L0+1) return r;
+    if(old){ /* персонаж из прежней версии: сейчас — только новый уровень, остальное — кнопкой «Добавить» */ mcResSync(e); mcClsFx(k,+e.L); if(e.sub) mcSubFx(k,e.sub,+e.L); (e.skip=e.skip||[]).push(+e.L); } else mcFxRun(e);
+    /* ПГ-5: максимум вырос (бонус владения, характеристика, уровень) — остаток растёт на столько же, как при повышении основного класса */
+    Object.values(C.d.resources||{}).forEach(x=>{ const o=R0[x.id]; if(!o) return; const dm=rmax(x)-o.max; if(dm>0) x.current=(o.cur==null||o.cur==='')?rmax(x):Math.min(rmax(x),+o.cur+dm); });
+    save(); render(); }catch(x){ console.warn('mcFx',x); } return r; }; })();
+(function(){ const _s=mcSubSet; mcSubSet=function(k,sub){ const e=(C.ui.mc||[]).find(m=>m.k===k), had=!!(e&&e.sub); const r=_s.apply(this,arguments); try{ if(e&&e.sub&&!had){ mcSubRun(e); save(); render(); if(e.sub==='land'&&!C.ui.landType) sheetAuto(()=>landPick(),500); } }catch(x){ console.warn('mcSubFx',x); } return r; }; })();
+/* персонаж, взявший второй класс в прежней версии: предложить добавить недостающее (сами лист не меняем) */
+function mcOldMiss(){ return (C?.ui?.mc||[]).filter(e=>CLS[e.k]&&e.fx==null&&+e.L>0); }
+function mcOldFix(k){ const e=(C.ui.mc||[]).find(m=>m.k===k); if(!e) return; const t0=todoList().length; /* скорость за прошлые уровни могли уже вписать вручную */ const v0=JSON.stringify(C.d.vitality?.speed||null), b0=JSON.stringify((C.d.bonuses||[]).filter(b=>b.target==='speed.walk')); mcFxRun(e); const sp=v0!==JSON.stringify(C.d.vitality?.speed||null)||b0!==JSON.stringify(C.d.bonuses.filter(b=>b.target==='speed.walk'));
+  save(); render(); toast('<b>'+CLASS_RU[k]+'</b>: ресурсы и постоянные заклинания добавлены'+(todoList().length>t0?', выборы — в «Незавершённых выборах» (сделанные раньше вручную отметьте «Не напоминать»)':'')+(sp?'. Скорость теперь '+ftN(speed())+' — если вы уже прибавляли её сами, поправьте':''),8000); }
+TODO_DYN.push(()=>mcOldMiss().map(e=>({id:'mcfx:'+e.k,t:CLASS_RU[e.k]+' (второй класс) взят в прежней версии приложения: могло не хватать ресурсов, постоянных заклинаний и выборов',b:'<button class="btn pri" style="margin:6px 6px 0 0" onclick="event.stopPropagation();mcOldFix(\''+jsq(e.k)+'\')">Добавить недостающее</button>'})));
+TODO_DYN.push(()=>lvOf('druid')>=3&&subOf('druid')==='land'&&!C.ui.landType?[{id:'land',t:'Круг земли: местность не выбрана',b:'<button class="btn pri" style="margin:6px 6px 0 0" onclick="event.stopPropagation();landPick()">Выбрать</button>'}]:[]);
+
+/* ПГ-7: Аура рвения (Клятва славы, паладин 7): Скорость +10 футов — считается, а не записывается */
+function spdGlory(){ return C&&lvOf('paladin')>=7&&subOf('paladin')==='glory'&&!(C.d.bonuses||[]).some(b=>/^speed/.test(String(b.target))&&/рвени|alacrity/i.test(String(b.source?.label||'')))?10:0; }
+(function(){ const _f=spdFactors; spdFactors=function(){ const L=_f.apply(this,arguments); try{ if(spdGlory()) L.push({k:'glory',lab:'Аура рвения (Клятва славы 7) +10 футов',act:true,eff:''}); }catch(e){} return L; }; })();
+
+/* ПГ-2: Жизненная сила Древа — при входе в Ярость временные хиты = уровню варвара (не складываются: остаётся большее) */
+function rageTemp(){ if(!C||lvOf('barbarian')<3||subOf('barbarian')!=='worldtree'||(typeof rageHeavy==='function'&&rageHeavy())) return; const v=C.d.vitality, was=+v['hp-temp']?.value||0, n=lvOf('barbarian'); const t=n>was; if(t) v['hp-temp']={...(v['hp-temp']||{}),value:n}; save(); render(); setTimeout(()=>toast('<b>Жизненная сила Древа</b>'+(t?'Временные хиты: '+n+' (уровень варвара)':'Временных хитов уже '+was+' — это больше '+n+', осталось прежнее')),80); }
+['resStep','addFx'].forEach(fn=>{ const _f=window[fn]; if(typeof _f!=='function') return; window[fn]=function(){ const was=C&&fxOn('Ярость'); const r=_f.apply(this,arguments); try{ if(C&&!was&&fxOn('Ярость')) rageTemp(); }catch(e){ console.warn('rageTemp',e); } return r; }; });
+
+/* ПГ-8: Неумолимая ярость (варвар 11): 0 хитов в Ярости — спасбросок Телосложения Сл 10, +5 за каждое применение до отдыха */
+(function(){ const _h=hpApply; hpApply=function(k){ const F0=(C?.ui?.fx||[]).map(f=>[...f]), was=C?hp():0, on=C&&k==='d'&&was>0&&fxOn('Ярость')&&lvOf('barbarian')>=11; const r=_h.apply(this,arguments); try{ if(on&&hp()===0&&!isDead()){ RELR=F0.find(f=>f[0]==='Ярость'); sheetAuto(()=>relRageAsk(),350); } }catch(e){ console.warn('relRage',e); } return r; }; })();
+let RELR=null;
+function relRageAsk(){ if(!C||hp()!==0||isDead()) return; const dc=10+5*(+C.ui.relRage||0), n=2*lvOf('barbarian'); openSheet('<h3>Неумолимая ярость <button class="done alt" onclick="closeSheet()">Закрыть</button></h3><div class="note">Хиты упали до 0 в Ярости. Спасбросок Телосложения <b>Сл '+dc+'</b> (ваш '+sg(saveV('con'))+'). Успех — хиты становятся '+n+' (удвоенный уровень варвара), Ярость продолжается. Каждое следующее применение — Сл на 5 выше, до короткого или долгого отдыха.</div><div class="grid2" style="margin-top:10px"><button class="btn pri" onclick="relRage(1)">Успех: '+n+' хитов</button><button class="btn" onclick="relRage(0)">Провал</button></div>'); }
+function relRage(ok){ if(!C) return; C.ui.relRage=(+C.ui.relRage||0)+1; if(ok&&hpRaise(2*lvOf('barbarian'),{what:'умение не поможет'})){ const F=C.ui.fx=C.ui.fx||[]; if(RELR&&!fxOn('Ярость')) F.push(RELR); } RELR=null; save(); render(); if(typeof fxRender==='function') fxRender(); closeSheet(); toast(ok?'<b>Неумолимая ярость</b>Хиты: '+hp()+'. Следующий спасбросок — Сл '+(10+5*C.ui.relRage):'Спасбросок провален — 0 хитов, бросайте спасброски от смерти'); }
+
+/* F47-7: погибший и зелье */
+(function(){ const _p=potDrink; potDrink=function(i){ const x=C?.ui?.loot?.[i], a=arguments, me=this; if(x&&isDead()&&!/лечени/i.test(x.n||'')){ askThen('Персонаж погиб — выпить зелье он не может. Всё равно потратить «'+x.n+'»?',()=>_p.apply(me,a),{yes:'Потратить'}); return; } return _p.apply(this,arguments); }; })();
+/* F47-2, F47-8: самая внешняя обёртка отдыха — погибшему отказ до любых изменений; короткий отдых при 0 хитов — предупреждение. Новые обёртки rest ставить ВЫШЕ */
+(function(){ const _r=rest; rest=function(k){ if(!C) return; if(isDead()){ closeSheet(); deadToast(k==='l'?'отдых его не вернёт':'короткий отдых не поможет, ничего не потрачено'); return; }
+  const z=k!=='l'&&hpMax()>0&&hp()===0; delete C.ui.relRage; const r=_r.apply(this,arguments); if(z) setTimeout(()=>toast('⚠ По правилам короткий отдых можно начать, только если есть хотя бы 1 хит (сейчас 0). Отдых отмечен, хиты не изменились.',8000),120); return r; }; })();
+
+/* ================= Р8 круг 36, К24-2: именные магпредметы с «+N» — из данных каталога (d — кратко, ts — основа), без кода на предмет ================= */
+/* основа для предметов, у которых в каталоге её нет */
+const MAGP_BASE=[[/^(чёрный клинок|чёрная погибель|ледяная скорбь|испепелитель|шаламейн)/i,['Двуручный меч']],[/^волна$/i,['Трезубец']],[/^(сокрушитель|сульфурас)/i,['Боевой молот','Молот']],[/^жезл величественной мощи/i,['Булава']],[/^парные клинки/i,['Скимитар']],[/^топор /i,['Секира','Боевой топор']]];
+const magStem=s=>String(s).toLowerCase().replace(/ё/g,'е').split(/[^а-яa-z]+/).filter(Boolean).map(w=>w.length>4?w.slice(0,-2):w).join(' ');
+function magWpOf(n,x){ const all=WEAPONS.filter(w=>w[0]!=='Безоружный удар'), nm=all.map(w=>w[0]); const b=MAGP_BASE.find(z=>z[0].test(n)); if(b){ const r=b[1].filter(z=>nm.includes(z)); if(r.length) return r; }
+  if(x.k==='посох') return ['Боевой посох']; const low=String(x.ts||'').toLowerCase().match(/\(([^)]*)\)/)?.[1]||'';
+  if(low&&!/люб/.test(low)){ const r=nm.filter(w=>low.split(/,| или /).some(p=>magStem(p)===magStem(w))); const al=typeof WEAPON_ALIAS!=='undefined'?Object.entries(WEAPON_ALIAS).filter(([a])=>low.split(/,| или /).some(p=>magStem(p)===magStem(a))).map(e=>e[1]):[]; if(r.length||al.length) return [...new Set(r.concat(al))]; }
+  const melee=w=>!/боеприпас/i.test(w[3]); if(/ближнего боя/.test(low)) return all.filter(melee).map(w=>w[0]);
+  const t=magStem(n+' '+String(x.d||'').slice(0,60)); const own=nm.filter(w=>(' '+t+' ').includes(' '+magStem(w)+' ')); if(own.length) return own;
+  if(/возвращающееся/i.test(n)) return all.filter(w=>/метательн/i.test(w[3])).map(w=>w[0]); if(/повторного выстрела|(^| )лук( |$)/i.test(n)) return all.filter(w=>!melee(w)).map(w=>w[0]);
+  if(/меч|клинок/i.test(n)) return all.filter(w=>/меч|рапира|скимитар/i.test(w[0])).map(w=>w[0]); return null; }
+function magArOf(x){ const low=String(x.ts||x.n).toLowerCase(); if(/чешуйчат/.test(low)) return ['scale']; const M=[[/полулат/,'halfplate'],[/латный|латы/,'plate'],[/кольчужная рубаха/,'chainshirt'],[/кольчуг(?!ж)/,'chain'],[/пённый кожан|паный кожан/,'studded']]; const r=/люб/.test(low)?[]:M.filter(([re])=>re.test(low)).map(e=>e[1]); return r.length?r:null; }
+function magPlusCat(n){ let x=null; try{ x=typeof CATX!=='undefined'&&CATX.byName?CATX.byName[n]:null; }catch(e){} if(!x||/^боеприпас|^обмотки/i.test(n)) return null; const d=String(x.d||'');
+  if(x.k==='доспех'||x.k==='щит'){ const m=d.match(/^\+(\d) к КЗ(?! против)/); return m?{kind:x.k==='щит'?'Щит':'Доспех',N:+m[1],gen:false,label:n,only:x.k==='щит'?null:magArOf(x)}:null; }
+  if(!/^(оружие|посох|жезл)$/.test(x.k)) return null; const m=d.match(/\+(\d) к атаке(?:, урону| и урону)/)||d.match(/(?:боевой посох|серп|кинжал|булава|молот[^:;]*|меч[^:;]*)[:,]? ?\+(\d)(?! к (?:сл|кз))/i)||d.match(/^\+(\d),/); if(!m) return null; return {kind:'Оружие',N:+m[1],gen:false,label:n,only:magWpOf(n,x),txt:d.replace(/\.$/,'')}; }
+/* преимущество на инициативу и проверки, безоружный удар, вид дракона */
+(function(){ const _i=initTag; initTag=function(){ let r=_i.apply(this,arguments); try{ const nw=mix2().filter(x=>x.m.init).map(x=>x.n); if(nw.length){ const adv=(r?r.adv:[]).concat(nw), dis=r?r.dis:[]; r={adv,dis,t:dis.length?'обычно':'преим.'}; } }catch(e){} return r; }; })();
+(function(){ const _m=fxRollMods; fxRollMods=function(kind,a){ const r=_m.apply(this,arguments); try{ if(C&&kind==='check') mix2().forEach(x=>{ if((x.m.chk||[]).includes(a)) r.adv.push(x.n); }); }catch(e){} return r; }; })();
+(function(){ const _w=wCalc; wCalc=function(w){ const R=_w.apply(this,arguments); try{ if(/^Безоружный удар/i.test(String(w?.name?.value||''))){ const f=mix2().filter(x=>x.m.fist).map(x=>[+(x.n.match(/\+\s*(\d)/)||[0,1])[1],x.n]).sort((a,b)=>b[0]-a[0])[0]; if(f){ R.atk+=f[0]; R.dmg+='+'+f[0]; R.extra.push(f[1]+': +'+f[0]+' к атаке и урону; урон можно сделать силовым'); } } }catch(e){} return R; }; })();
+(function(){ const _r=rsAuto; rsAuto=function(){ const R=_r.apply(this,arguments); try{ mix2().filter(x=>x.m.drag).forEach(x=>{ const v=x.n.replace(/^доспех из драконьей чешуи|^dragon scale mail/i,'').toLowerCase(), k=Object.keys(RS_DRAG_RU).find(z=>v.includes(z)), t=k?RS_DRAG[RS_DRAG_RU[k]]:rsType(v); R.push({t:t||'вид урона по дракону',k:'res',src:x.n,note:t?'':'укажите дракона в названии, например «Доспех из драконьей чешуи (красный)»'}); }); }catch(e){} return R; }; })();
+/* справочники и фолианты: +2 к характеристике навсегда, максимум 30 */
+const MAG_BOOK=[[/^справочник быстроты действий|manual of quickness/i,'dex'],[/^справочник полезных упражнений|manual of gainful/i,'str'],[/^справочник телесного здоровья|manual of bodily/i,'con'],[/^фолиант лидерства и влияния|tome of leadership/i,'cha'],[/^фолиант понимания|tome of understanding/i,'wis'],[/^фолиант чистых мыслей|tome of clear/i,'int']];
+function magBook(n){ return (MAG_BOOK.find(b=>b[0].test(String(n||'').trim()))||[])[1]||''; }
+function magBookUse(i){ const x=(C.ui.loot||[])[i], a=x&&magBook(x.n); if(!a) return; const s=+(C.d.stats?.[a]?.score||10), to=Math.min(30,s+2); if(to<=s) return toast(AB_RU[a]+' уже '+s+' — максимум 30');
+  askThen('Изучить «'+x.n+'» (48 часов за 6 дней или меньше)? '+AB_RU[a]+' станет '+to+' (было '+s+'). Книга теряет магию.',()=>{ C.d.stats[a]={...(C.d.stats[a]||{name:a}),score:to}; const n=x.n; if(x.qty!=null&&+x.qty>1) x.qty=+x.qty-1; else { C.ui.loot.splice(i,1); C.d.attunementsList=(C.d.attunementsList||[]).filter(z=>z.value!==n); } save(); render(); toast('<b>'+AB_RU[a]+' '+to+'</b>«'+esc(n)+'» изучен'); },{yes:'Изучить'}); }
