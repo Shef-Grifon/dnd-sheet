@@ -31,7 +31,7 @@ function blkSave(key,i){ const d=docData(key), t=$('bt').value.trim(); if(!t){ t
   const mi0=ft&&cur&&prev===MI_N&&!ftRec(cur)?miMap().B.find(x=>x.b===cur)?.g||[]:null; /* F59-4: выбор прежних версий помечаем, пока черта ещё узнаётся */
   if(i>=0) d.content[i]=nn; else d.content.push(nn); const now=ft?ftOf(key,nn):''; let fx=''; if(mi0&&now!==prev){ const r=ftOld(MI_N); r.gr=mi0.map(g=>g.id); const id=ftTag(nn,r); mi0.forEach(g=>g.fx=id); }
   /* круг 47: что черта дала, записывается за её блоком — и у вписанной вручную (F58-4), и у переименованной (F58-3) */
-  if(prev&&!now&&!ftRec(nn)) ftTag(nn,ftOld(prev)); else if(now&&now!==prev){ const s0=lfSnap(), id0=nn.attrs.fxId, sp0=!!C.ui.featSpd?.[now]; window.LF_TOOLS=[]; if(!had) fx=featApply(t); const r=lfDiff(now,s0,window.LF_TOOLS.splice(0)); r.man=1; if(!sp0&&C.ui.featSpd?.[now]) r.spd=1;
+  if(prev&&t!==t0&&featKnown(t0)&&!featKnown(t)){ if(!now&&!ftRec(nn)) ftTag(nn,ftOld(prev)); const r=ftRec(nn); if(r) r.nm=1; /* круг 49: своё название черте дали сейчас — вопроса не будет */ } else if(prev&&!now&&!ftRec(nn)) ftTag(nn,ftOld(prev)); else if(now&&now!==prev){ const s0=lfSnap(), id0=nn.attrs.fxId, sp0=!!C.ui.featSpd?.[now]; window.LF_TOOLS=[]; if(!had) fx=featApply(t); const r=lfDiff(now,s0,window.LF_TOOLS.splice(0)); r.man=1; if(!sp0&&C.ui.featSpd?.[now]) r.spd=1;
     if(cur) r.pv=ftPrev(id0,t0,prev); ftTag(nn,r); }
   save(); render(); closeSheet(); if(fx) toast(fx); }
 /* круг 48 (F59-1, F59-2): черта блока сменилась — запись новой помнит, что было до неё: pv={id — запись прежней черты, t — название, n — черта, bon — её числовые бонусы}.

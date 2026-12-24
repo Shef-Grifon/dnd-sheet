@@ -1147,7 +1147,7 @@ function weaponRows(){
   return W.map((w,wi)=>{ const R=wCalc(w), a=R.a, m=mod(a), p=R.p?prof():0, atk=R.atk;
     const dm=dice(R.dmg);
     const am=ammoOf(w); const br=/^Оружие дыхания/i.test(w.name?.value||'');
-    return '<div class="attack" onclick="this.classList.toggle(\'open\')"><button class="name"><b>'+esc(w.name?.value||'Оружие')+'</b><small>'+(R.p||!wCat(w)?'':'<span style="color:var(--dmgt)">⚠ нет владения — без бонуса владения. </span>')+esc(((w.notes?.value||'').trim()?(w.notes.value||''):(()=>{ const c=wCat(w); return c?[c[3],c[6]?'Мастерство: '+c[6]:''].filter(Boolean).join('. '):''; })()).replace(/\.?\s*Осталось:\s*\d+/,'').replace(/(\d*)d(\d+)/g,'$1к$2').replace(/Урон 1 \+ Сила/,m0=>lvOf('monk')?'Урон — кость Боевых искусств + Ловкость или Сила':hasStyle('Сражение без оружия')?'Урон 1к8 (1к6 с оружием или щитом) + Сила':m0))+'</small>'+(am!=null?'<span class="ammo" onclick="event.stopPropagation()"><span class="muted">'+(/лук|арбалет|праща|боеприпас/i.test((w.name?.value||'')+(w.notes?.value||''))?'Боеприпасы':'Осталось')+'</span><span class="pm s" onclick="ammoStep(\''+jsq(w.id)+'\',-1)">−</span><b>'+am+'</b><span class="pm s" onclick="ammoStep(\''+jsq(w.id)+'\',1)">+</span></span>':'')+'</button><div class="val">'+(br?'<small style="display:block;font-size:0.52941rem">Сл</small>'+(8+mod('con')+prof()):sg(atk)+fxAtk())+'</div><div class="val dmg">'+esc(diceRu(dm||'—'))+'<small>'+esc((w.dmgType?.value||'').toLowerCase())+(R.plus?'<br>'+esc(R.plus):'')+'</small></div><div class="why">'+(R.extra&&R.extra.length?'<div class="muted" style="font-size:0.70588rem">'+R.extra.map(esc).join(' · ')+'</div>':'')+(exhP()?'<div class="muted" style="font-size:0.70588rem">истощение −'+exhP()+' к атаке</div>':'')+(br?'<b>Сл '+(8+mod('con')+prof())+'</b> = 8 + Телосложение '+sg(mod('con'))+' + бонус владения +'+prof()+' · спасбросок, бонуса атаки нет':'<b>Атака: к20 '+(atk<0?'− ':'+ ')+Math.abs(atk)+'</b><br>Откуда '+sg(atk)+': '+atkWhy(atk,[[AB_RU[a],m]].concat(p?[['бонус владения',p]]:[],R.arch?[['боевой стиль «Стрельба»',R.arch]]:[],R.mag?[['магическое оружие',R.mag]]:[]))+(p?'':' (нет владения)'))+'<br><b>Урон</b> '+esc(lssCodeRu(String(R.dmg||w.dmg?.value||''),1))+' → '+esc(diceRu(dm))+'<br><button class="pen" onclick="event.stopPropagation();editWeapon('+wi+')">✎ Изменить оружие</button>'+(typeof infoHas==='function'&&infoHas(w.name?.value||'')?' <button class="pen" onclick="event.stopPropagation();infoCard(C.d.weaponsList['+wi+'].name.value)">ⓘ Что даёт</button>':'')+'</div></div>'; }).join('')+poleRow(W)+add;
+    return '<div class="attack" onclick="this.classList.toggle(\'open\')"><button class="name"><b>'+esc(w.name?.value||'Оружие')+'</b><small>'+(R.p||!wCat(w)?'':'<span style="color:var(--dmgt)">⚠ нет владения — без бонуса владения. </span>')+esc(((w.notes?.value||'').trim()?(w.notes.value||''):(()=>{ const c=wCat(w); return c?[c[3],c[6]?'Мастерство: '+c[6]:''].filter(Boolean).join('. '):''; })()).replace(/\.?\s*Осталось:\s*\d+/,'').replace(/(\d*)d(\d+)/g,'$1к$2').replace(/Урон 1 \+ Сила/,m0=>maOn()?'Урон — кость Боевых искусств + Ловкость или Сила':hasStyle('Сражение без оружия')?'Урон 1к8 (1к6 с оружием или щитом) + Сила':m0))+'</small>'+(am!=null?'<span class="ammo" onclick="event.stopPropagation()"><span class="muted">'+(/лук|арбалет|праща|боеприпас/i.test((w.name?.value||'')+(w.notes?.value||''))?'Боеприпасы':'Осталось')+'</span><span class="pm s" onclick="ammoStep(\''+jsq(w.id)+'\',-1)">−</span><b>'+am+'</b><span class="pm s" onclick="ammoStep(\''+jsq(w.id)+'\',1)">+</span></span>':'')+'</button><div class="val">'+(br?'<small style="display:block;font-size:0.52941rem">Сл</small>'+(8+mod('con')+prof()):sg(atk)+fxAtk())+'</div><div class="val dmg">'+esc(diceRu(dm||'—'))+'<small>'+esc((w.dmgType?.value||'').toLowerCase())+(R.plus?'<br>'+esc(R.plus):'')+'</small></div><div class="why">'+(R.extra&&R.extra.length?'<div class="muted" style="font-size:0.70588rem">'+R.extra.map(esc).join(' · ')+'</div>':'')+(exhP()?'<div class="muted" style="font-size:0.70588rem">истощение −'+exhP()+' к атаке</div>':'')+(br?'<b>Сл '+(8+mod('con')+prof())+'</b> = 8 + Телосложение '+sg(mod('con'))+' + бонус владения +'+prof()+' · спасбросок, бонуса атаки нет':'<b>Атака: к20 '+(atk<0?'− ':'+ ')+Math.abs(atk)+'</b><br>Откуда '+sg(atk)+': '+atkWhy(atk,[[AB_RU[a],m]].concat(p?[['бонус владения',p]]:[],R.arch?[['боевой стиль «Стрельба»',R.arch]]:[],R.mag?[['магическое оружие',R.mag]]:[]))+(p?'':' (нет владения)'))+'<br><b>Урон</b> '+esc(lssCodeRu(String(R.dmg||w.dmg?.value||''),1))+' → '+esc(diceRu(dm))+'<br><button class="pen" onclick="event.stopPropagation();editWeapon('+wi+')">✎ Изменить оружие</button>'+(typeof infoHas==='function'&&infoHas(w.name?.value||'')?' <button class="pen" onclick="event.stopPropagation();infoCard(C.d.weaponsList['+wi+'].name.value)">ⓘ Что даёт</button>':'')+'</div></div>'; }).join('')+poleRow(W)+add;
 }
 /* F1-5: Мастер древкового оружия — удар противоположным концом (бонусное действие после Атаки боевым посохом, копьём или тяжёлым оружием с досягаемостью) */
 function poleRow(W){ if(typeof luHasFeat!=='function'||!luHasFeat('Мастер древкового оружия')) return ''; const w=W.find(x=>{ const c=wCat(x); return c&&(['Боевой посох','Копьё'].includes(c[0])||/тяжёл/i.test(c[3])&&/досягаем/i.test(c[3])); }); if(!w) return '';
@@ -1686,18 +1686,18 @@ const DOM_READY=new Promise(r=>document.readyState==='loading'?document.addEvent
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>DOM_READY.then(()=>x)).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).catch(()=>{}).then(()=>DOM_READY).then(start);
 </script>
-<script src="levelup.js?v=70"></script>
-<script src="rules.js?v=70"></script>
-<script src="summons.js?v=70"></script>
-<script src="edit.js?v=70"></script>
-<script src="info.js?v=70"></script>
-<script src="create.js?v=70"></script>
-<script src="ref.js?v=70"></script>
-<script src="prof.js?v=70"></script>
-<script src="abil.js?v=70"></script>
-<script src="icons.js?v=70"></script>
-<script src="dsu.js?v=70"></script>
-<script src="catalog.js?v=70"></script>
-<script src="avatar.js?v=70"></script>
+<script src="levelup.js?v=71"></script>
+<script src="rules.js?v=71"></script>
+<script src="summons.js?v=71"></script>
+<script src="edit.js?v=71"></script>
+<script src="info.js?v=71"></script>
+<script src="create.js?v=71"></script>
+<script src="ref.js?v=71"></script>
+<script src="prof.js?v=71"></script>
+<script src="abil.js?v=71"></script>
+<script src="icons.js?v=71"></script>
+<script src="dsu.js?v=71"></script>
+<script src="catalog.js?v=71"></script>
+<script src="avatar.js?v=71"></script>
 </body>
 </html>

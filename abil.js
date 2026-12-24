@@ -16,34 +16,49 @@ const resNorm=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/^(за
 function resFor(title){ const t=resNorm(title); if(t.length<3) return null; return Object.values(C.d.resources||{}).find(r=>{ if(r.isDeleted) return false; const n=resNorm(r.name); return n===t||(n.length>5&&t.length>5&&(t.startsWith(n)||n.startsWith(t))); })||null; }
 function resInline(r){ const one=r.srOne||+r.shortRestRegain; return '<span class="rinl" onclick="event.stopPropagation()" title="'+(one?'+1 за короткий, все за долгий':(r.isShortRest?'короткий':'долгий')+' отдых')+'"><span class="rest">'+(one?'☀1':r.isShortRest?'☀':'☾')+'</span><span class="pm s" onclick="resStep(\''+jsq(r.id)+'\',-1)">−</span><b>'+(r.current??rmax(r))+'/'+rmax(r)+'</b><span class="pm s" onclick="resStep(\''+jsq(r.id)+'\',1)">+</span></span>'; }
 /* короткие «что нужно» из описания: кубики, спасбросок, дистанция, действие */
+/* F60-2: «Сл 8 + модификатор …» — это формула, а не «Сл 8»: считаем число персонажа. Из двух характеристик («Силы или Ловкости») — большая; незнакомую формулу не показываем */
+const DC_AB={сил:'str',лов:'dex',тел:'con',инт:'int',муд:'wis',хар:'cha'};
+function dcText(t){ const m=String(t||'').match(/Сл\s*(?:=|:|равна)?\s*(\d+)((?:\s*(?:\+|плюс)\s*(?:(?:ваш\S*|модификатор\S*|бонус\S*|владени\S*|мастерств\S*|(?:Сил|Ловкост|Телосложени|Интеллект|Мудрост|Харизм)[а-яё]*|или|и)(?![а-яё])\s*)+)*)/i); if(!m) return ''; let n=+m[1]; const f=m[2]||'';
+  if(!f.trim()) return /^\s*(\+|плюс)/.test(String(t).slice(m.index+m[0].length))?'':'Сл '+n; if(typeof C==='undefined'||!C) return '';
+  for(const p of f.split(/\+|плюс/i).slice(1)){ const a=[...p.matchAll(/(?:^|[^а-яё])(сил|лов|тел|инт|муд|хар)/gi)].map(x=>mod(DC_AB[x[1].toLowerCase()])); const pb=/владени|мастерств/i.test(p); if(!a.length&&!pb) return ''; if(a.length) n+=Math.max(...a); if(pb) n+=prof(); }
+  return 'Сл '+n; }
 function abilChips(txt){ const t=String(txt||''); const out=[]; const ab={Силы:'Сил',Ловкости:'Лов',Телосложения:'Тел',Интеллекта:'Инт',Мудрости:'Мдр',Харизмы:'Хар'};
   (t.match(/\b\d*[кd]\d+(\s*[+\-]\s*\d+)?/g)||[]).slice(0,2).forEach(x=>out.push(x.replace(/\s/g,'').replace('d','к')));
   const sv=t.match(/спасбросок?\w*\s+(Силы|Ловкости|Телосложения|Интеллекта|Мудрости|Харизмы)/i); if(sv) out.push('спасбросок '+sv[1][0].toUpperCase()+sv[1].slice(1).toLowerCase());
-  const dc=t.match(/Сл\s*(\d+)/); if(dc) out.push('Сл '+dc[1]);
+  const dc=dcText(t); if(dc) out.push(dc);
   const rg=t.match(/(\d+)\s*(?:фт|фут)/); if(rg) out.push(ftN(rg[1]));
   const ac=t.match(/(бонусным действием|реакцией|действием)/i); if(ac) out.push(ac[1].toLowerCase()==='действием'?'действие':ac[1].toLowerCase()==='реакцией'?'реакция':'бонусное');
   return [...new Set(out)].slice(0,4); }
 /* F1-7: кубики, растущие с уровнем класса, — метка по текущему уровню, а не из текста умения */
 const psiDie=L=>L>=17?12:L>=11?10:L>=5?8:6;
-/* [класс, название, кость по уровню этого класса, подкласс, какая кость в тексте] */
-const SCALE_DIE=[['cleric',/^Проведение божественности/,L=>(L>=18?4:L>=13?3:L>=7?2:1)+'к8',null,/^\d*к8/],['cleric',/^Благословенные удары/,L=>(L>=14?2:1)+'к8'],['druid',/^Ярость стихий/,L=>(L>=15?2:1)+'к8'],['druid',/^Помощь земли/i,L=>(L>=14?4:L>=10?3:2)+'к6'],['druid',/^Звёздный облик/,L=>(L>=10?2:1)+'к8'],['barbarian',/^Жестокий удар/,L=>(L>=17?2:1)+'к10'],['ranger',/^Ужасающие удары/,L=>L>=11?'1к6':'1к4'],['ranger',/^Угроза из засады/,L=>L>=11?'2к8':'2к6'],['fighter',/^Боевое превосходство/,L=>'к'+(L>=18?12:L>=10?10:8)],['fighter',/^Псионическая сила/,L=>'к'+psiDie(L),'psiwarrior'],['rogue',/^Псионическая сила/,L=>'к'+psiDie(L),'soulknife']];
-function abilScale(ttl,chips){ let die=null; const L0=clsLvl(), k0=cls(); let L, k;
-  const pick=c=>{ const l=lvOf(c); if(l){ k=c; L=l; return true; } return false; };
-  if(/^(Коварная|Скрытая) атака|Sneak Attack/i.test(ttl)) pick('rogue'); else if(/^Боевые искусства|Martial Arts/i.test(ttl)) pick('monk'); else if(/^(?:Бардовское вдохновение|Вдохновение барда)|Вдохновение барда|Bardic Inspiration/i.test(ttl)) pick('bard'); if(!k){ k=k0; L=L0; }
-  if(k==='rogue'&&/^(Коварная|Скрытая) атака|Sneak Attack/i.test(ttl)) die=Math.ceil(L/2)+'к6';
-  else if(k==='monk'&&/^Боевые искусства|Martial Arts/i.test(ttl)) die='1к'+(L>=17?12:L>=11?10:L>=5?8:6);
-  else if(k==='bard'&&/^(?:Бардовское вдохновение|Вдохновение барда)|Вдохновение барда|Bardic Inspiration/i.test(ttl)) die='1к'+(L>=15?12:L>=10?10:L>=5?8:6);
+/* круг 49 (F60-1, F60-2, F60-6): чьё это умение. Подпись «Плут, 3 ур.» / «Клинок души (Плут), 3 ур.» / название подкласса — точный ответ; без подписи — класс персонажа, у которого такое умение есть (основной первым). Своё умение с похожим названием ничьё: у него остаётся только то, что написано в тексте */
+const abTtl=t=>{ let s=String(t||'').replace(/^(?:Черта|Умение)\s*:\s*/,'').replace(/\s*\([^()]*\)\s*$/,'').trim(); const a=s.indexOf(': '); if(a>0) s=s.slice(0,a).trim(); return typeof luNameShow==='function'?luNameShow(s):s; };
+const abLow=s=>String(s||'').toLowerCase().replace(/ё/g,'е');
+function abHas(k,ttl){ const L=lvOf(k); if(!L||!CLS[k]) return false; const n=abLow(abTtl(ttl)), s=subOf(k), F=[CLS[k].f,s&&CLS[k].subs?.[s]?.f].filter(Boolean); return F.some(f=>Object.values(f).some(a=>a.some(x=>abLow(abTtl(x[0]))===n))); }
+function abOwn(ttl,lab){ if(!C) return ''; const K=[cls()].concat((C.ui.mc||[]).map(m=>m.k)).filter((k,i,a)=>k&&a.indexOf(k)===i), l=abLow(lab);
+  if(l){ const x=K.find(k=>CLASS_RU[k]&&new RegExp('(^|[^а-я])'+abLow(CLASS_RU[k])+'([^а-я]|$)').test(l))||K.find(k=>{ const s=CLS[k]?.subs?.[subOf(k)]; return s&&l.startsWith(abLow(s.n)); }); if(x) return abHas(x,ttl)||AB_EN.some(e=>e[0]===x&&e[1].test(ttl))?x:''; }
+  return K.find(k=>abHas(k,ttl))||(AB_EN.find(e=>lvOf(e[0])&&e[1].test(ttl))||[])[0]||''; }
+/* названия из старых файлов и английские */
+const AB_EN=[['rogue',/^(Коварная|Скрытая) атака|Sneak Attack/i],['monk',/^Боевые искусства|Martial Arts/i],['monk',/^Ошеломляющий удар|Stunning Strike/i],['monk',/^Отражение (атак|снарядов|энергии)|Deflect Attacks/i],['bard',/^(?:Бардовское вдохновение|Вдохновение барда)|Bardic Inspiration/i]];
+/* [класс, название, кость по уровню этого класса, подкласс, какая кость должна быть в тексте]. Возврат '' — кости у умения сейчас нет */
+const abPot=k=>ttl=>{ const m=String(ttl||'').match(/:\s*(.+)$/); const p=m?luNameShow(m[1].trim()):SPK[k==='cleric'?'bsc':'bsd']?.got?.()||''; return p==='Могущественные заклинания'||p==='Сильные заговоры'?'p':p?'s':''; };
+const SCALE_DIE=[['rogue',/^(Коварная|Скрытая) атака|Sneak Attack/i,L=>Math.ceil(L/2)+'к6'],['monk',/^Боевые искусства|Martial Arts/i,L=>'1к'+(L>=17?12:L>=11?10:L>=5?8:6)],['monk',/^Кость боевых искусств/,L=>'1к'+(L>=17?12:L>=11?10:L>=5?8:6)],['bard',/^(?:Бардовское вдохновение|Вдохновение барда)|Bardic Inspiration/i,L=>'1к'+(L>=15?12:L>=10?10:L>=5?8:6)],
+ ['cleric',/^Проведение божественности/,L=>(L>=18?4:L>=13?3:L>=7?2:1)+'к8',null,/^\d*к8/],['cleric',/^(Улучшенные б|Б)лагослов[а-яё]+ удары/,(L,t)=>abPot('cleric')(t)==='s'?(L>=14?2:1)+'к8':''],['druid',/^(Улучшенная я|Я)рость стихий/,(L,t)=>abPot('druid')(t)==='s'?(L>=15?2:1)+'к8':''],['druid',/^Помощь земли/i,L=>(L>=14?4:L>=10?3:2)+'к6','land'],['druid',/^Звёздный облик/,L=>(L>=10?2:1)+'к8','stars'],['druid',/^Мерцающие созвездия/,()=>'2к8','stars'],['barbarian',/^Жестокий удар/,L=>(L>=17?2:1)+'к10'],['ranger',/^Ужасающие удары/,L=>L>=11?'1к6':'1к4','feywanderer'],['ranger',/^Угроза из засады/,L=>L>=11?'2к8':'2к6','gloomstalker'],['ranger',/^Добыча охотника/,()=>C.ui.subPick?.prey==='Разрушитель орды'?'':'1к8','hunter'],['fighter',/^Боевое превосходство/,L=>'к'+(L>=18?12:L>=10?10:8),'battlemaster'],['fighter',/^Псионическая сила/,L=>'к'+psiDie(L),'psiwarrior'],['rogue',/^Псионическая сила/,L=>'к'+psiDie(L),'soulknife']];
+function abilScale(ttl,chips,lab){ const isD=c=>/^\d*к\d+/.test(c), k=abOwn(ttl,lab), L=k?lvOf(k):0;
   /* ПВ-25: метамагия «Отдалённое» — «5 футов» из описания не дистанция */ if(/^(Отдалённое|Удалённое|Дальнее)( заклинание)?$|Distant Spell/i.test(ttl)) chips=chips.filter(c=>!/фут/.test(c));
-  /* ПВ-19: Сл монаха и число Отражения атак */ const ML=typeof lvOf==='function'?lvOf('monk'):0;
-  if(ML&&/^Ошеломляющий удар|Stunning Strike/i.test(ttl)){ const dc='Сл '+(8+mod('wis')+prof()); chips=chips.filter(c=>!/^Сл /.test(c)); chips=[dc].concat(chips); return chips.slice(0,4); }
-  if(ML&&/^Отражение (атак|снарядов|энергии)|Deflect Attacks/i.test(ttl)){ const n=mod('dex')+ML; chips=chips.filter(c=>!/^\d*к\d+/.test(c)); return ['1к10'+(n<0?'−'+(-n):'+'+n)].concat(chips).slice(0,4); }
-  /* круг 48 (ПГ5-3, ПГ5-6): остальное, что растёт с уровнем своего класса */
-  if(!die){ const D=chips.find(c=>/^\d*к\d+/.test(c)); const S=SCALE_DIE.find(x=>x[1].test(ttl)&&lvOf(x[0])&&(!x[3]||subOf(x[0])===x[3])&&(!x[4]||x[4].test(D||''))); if(S) die=S[2](lvOf(S[0])); }
-  if(/^(Перемещение без доспеха|Движение без доспехов)/.test(ttl)&&ML) chips=chips.map(c=>/фут/.test(c)?'+'+ftN(MONK_SPD(ML)):c); if(/^Аура защиты/.test(ttl)&&lvOf('paladin')>=18) chips=chips.map(c=>/фут/.test(c)?ftN(30):c);
-  if(!die) return chips; { const f=chips.findIndex(c=>/^\d*к\d+/.test(c)); chips=chips.filter((c,j)=>j===f||!/^\d*к\d+/.test(c)); } const i=chips.findIndex(c=>/^\d*к\d+/.test(c)); const out=chips.slice(); if(i>=0) out[i]=die; else out.unshift(die); return out.slice(0,4); }
+  if(!k) return chips; const s=subOf(k);
+  /* ПВ-19: Сл монаха и число Отражения атак — в старых текстах Сл записана короче */
+  if(k==='monk'){ const dc='Сл '+(8+mod('wis')+prof()); if(/^Ошеломляющий удар|Stunning Strike/i.test(ttl)) return [dc].concat(chips.filter(c=>!/^Сл /.test(c))).slice(0,4);
+    if(/^Отражение (атак|снарядов|энергии)|Deflect Attacks/i.test(ttl)){ const n=mod('dex')+L; return ['1к10'+(n<0?'−'+(-n):'+'+n)].concat(chips.filter(c=>!isD(c)).map(c=>/^Сл /.test(c)?dc:c)).slice(0,4); }
+    if(/^(Перемещение без доспеха|Движение без доспехов)/.test(ttl)) chips=chips.map(c=>/фут/.test(c)?'+'+ftN(MONK_SPD(L)):c); }
+  if(k==='paladin'&&/^Аура защиты/.test(ttl)&&L>=18) chips=chips.map(c=>/фут/.test(c)?ftN(30):c);
+  if(k==='ranger'&&/^Добыча охотника/.test(ttl)&&s==='hunter'&&C.ui.subPick?.prey==='Убийца колоссов') chips=chips.filter(c=>!/фут/.test(c)); /* 5 футов — у «Разрушителя орды» */
+  if(k==='druid'&&/^Улучшенная ярость стихий/.test(ttl)&&abPot(k)(ttl)==='s') chips=chips.filter(c=>!/фут/.test(c)); /* 300 футов — у заговоров */
+  const N=abTtl(ttl), S=SCALE_DIE.find(x=>x[0]===k&&(x[1].test(ttl)||x[1].test(N))&&(!x[3]||s===x[3])&&(!x[4]||chips.some(c=>x[4].test(c)))); if(!S) return chips;
+  const die=S[2](L,ttl), i=chips.findIndex(isD), rest=chips.filter(c=>!isD(c)); if(!die) return rest; rest.splice(i<0?0:Math.min(i,rest.length),0,die); return rest.slice(0,4); }
 /* блок-спойлер: со встроенным счётчиком ресурса и подсказками */
 blk=function(n,key,i){ const sum=n.content?.find(c=>c.type==='spoilerSummary'), con=n.content?.find(c=>c.type==='spoilerContent'); const body=(con?.content||[]).map(node).join(''); const lab=n.attrs?.sourceLabel; const ttl=plainInl(sum||{});
-  const r=resFor(ttl)||(typeof luNameShow==='function'?resFor(luNameShow(ttl)):null); let chips=abilScale(ttl,abilChips(plain(con||{})));
+  const r=resFor(ttl)||(typeof luNameShow==='function'?resFor(luNameShow(ttl)):null); let chips=abilScale(ttl,abilChips(plain(con||{})),lab);
   /* круг 15: заголовок по новым именам (LSS → dnd.su); числа, которые есть в подписях, из заголовка убираются (F23-7) */
   let dt=typeof luNameShow==='function'&&!(key!=='feats'&&ttl.trim()==='Умелый')?luNameShow(ttl):ttl; /* ПГ4-7: особенность человека, а не черта */ chips.forEach(c=>{ const k=dt.replace(c,' ').replace(/\s{2,}/g,' ').trim(); if(k.length>=3) dt=k; });
   if(/^Оружие дыхания/i.test(dt)) chips=chips.filter(c=>!/^\d+ фут/.test(c)).concat(['конус 15 футов или линия 30 футов']);
@@ -339,7 +354,7 @@ const BA_TAB=[
  ['r',/^Защита$|Боевой стиль: Защита|^Защита \(/,'Помеха атаке по союзнику рядом (нужен щит)'],['r',/Перехват/,'Уменьшить урон союзнику на 1к10 + бонус владения'],
  ['r',/^Страж|Часовой/,'Атака по существу, атакующему союзника; остановить движение'],['r',/Оборонительный дуэлянт|Защитный дуэлянт|Парирующий дуэлянт/,'+ бонус владения к КЗ против атаки (оружие фехтовальное)'],['r',/Убийца магов/,'Атака по заклинателю рядом'],['r',/Боевой заклинатель/,'Заклинание вместо атаки по возможности'],['r',/Мастер щита/,'Щит: половина урона при спасброске Ловкости'],
  ['r',/Острое словцо|Острое слово/,'Вычесть кость вдохновения из броска врага',/вдохнов/i],['r',/Ограждающая вспышка/,'Помеха атаке по вам или союзнику',/Ограждающая вспышка/],['r',/Проецированный щит|Проецируемая защита/,'Магический щит поглощает урон союзника'],
- ['r',/Восстановление (баланса|равновесия)/,'Отменить преимущество/помеху броска',/Восстановление (баланса|равновесия)/],['r',/Искривление удачи|Подчинение удачи/,'+/−1к4 к броску (2 очка)',/Очки чародейства/],['r',/Теневое уклонение/,'Помеха атаке по вам'],
+ ['r',/Восстановление (баланса|равновесия)/,'Отменить преимущество/помеху броска',/Восстановление (баланса|равновесия)/],['r',/Искривление удачи|Подчинение удачи/,'К чужому броску к20 +1к4 или −1к4 (1 очко)',/Очки чародейства/],['r',/Теневое уклонение/,'Помеха атаке по вам'],
  ['r',/Каменная выносливость/,'Уменьшить урон на 1к12 + модификатор Телосложения (Голиаф)',/Каменная выносливость/],['r',/Гром бури|Штормовой гром/,'Урон звуком атакующему (Голиаф)',/Гром бури|Штормовой гром/],
  ['r',/^Псионическая сила/,()=>subOf('fighter')==='psiwarrior'?'Защитное поле: вы или видимое существо в 30 футах получает урон — потратьте кость, урон меньше на результат + модификатор Интеллекта (минимум на 1)':'',/псионическ/i],
  ['r',/Боевое превосходство|Превосходство в бою/,()=>typeof manGot==='function'&&manGot().length?'':'Приёмы-реакции (Парирование, Ответный удар), если выучены',/превосходств/i]];
@@ -1593,7 +1608,7 @@ TODO_DYN.push(()=>{ const L=gr42(); return L.length?[{id:'gr42:'+L.map(x=>x[0]).
 
 /* ===== Р15 круг 43 ===== */
 /* тексты, сверенные с next.dnd.su: прежний → новый; F54-2 — цепочки замен сводятся к последнему тексту (один заход) */
-(function(){ TXT_R43.concat(TXT_R48).forEach(([a,b])=>{ TXT_MIG[a]=b; }); Object.keys(TXT_MIG).forEach(k=>{ let v=TXT_MIG[k], g=0; while(TXT_MIG[v]&&TXT_MIG[v]!==v&&g++<9) v=TXT_MIG[v]; if(v===k) delete TXT_MIG[k]; else TXT_MIG[k]=v; }); Object.values(TXT_MIG).forEach(v=>TXT_NEW.add(v)); })();
+(function(){ TXT_R43.concat(TXT_R48,TXT_R49).forEach(([a,b])=>{ TXT_MIG[a]=b; }); Object.keys(TXT_MIG).forEach(k=>{ let v=TXT_MIG[k], g=0; while(TXT_MIG[v]&&TXT_MIG[v]!==v&&g++<9) v=TXT_MIG[v]; if(v===k) delete TXT_MIG[k]; else TXT_MIG[k]=v; }); Object.values(TXT_MIG).forEach(v=>TXT_NEW.add(v)); })();
 
 /* ПГ4-3: заклинания на выбор, которые умение даёт всегда подготовленными и вне лимита. Хранение — как у «Мастерства заклинателя»: выданное заклинание с источником,
    а если его уже даёт что-то другое — C.ui.wizPick {ячейка: id}. Ячейки: d1–2, t1–3, u1–2, b1–2, r1–2 */
