@@ -228,7 +228,7 @@ function crCreate(){ const k=CR8.cls, c=CLD[k], sp=SPEC[CR8.sp], bg=BG[CR8.bg];
   const stem=w=>{ w=w.toLowerCase().replace(/ё/g,'е'); return w.length<=4?w:w.slice(0,Math.max(4,w.length-2)); };
   [...C.ui.gear.flatMap(g=>g.items)].forEach(it=>{ const t=it.n.toLowerCase().replace(/ё/g,'е').replace(/коп(ий|ья|ьями?)(?![а-яё])/g,'копье'); if(/колчан|стрел|болт/.test(t)||(/фокусиров/.test(t)&&!/посох/.test(t))) return; const words=t.split(/[\s(),]+/);
     let best=null, bw=0; WEAPONS.forEach(w=>{ const ws=w[0].split(' ').map(stem); if(ws.every(x=>words.some(y=>y.startsWith(x)))&&ws.length>bw){ best=w; bw=ws.length; } });
-    if(best&&!d.weaponsList.some(x=>x.name.value===best[0])){ const x=weaponFromCat(best[0]); x.id+=Math.random().toString(36).slice(2,5); d.weaponsList.push(x); } });
+    if(best&&!d.weaponsList.some(x=>x.name.value===best[0])){ const x=weaponFromCat(best[0]); x.id+=Math.random().toString(36).slice(2,10); d.weaponsList.push(x); } });
   if(k==='monk') d.weaponsList.push(weaponFromCat('Безоружный удар'));
   if(CR8.sp==='dragonborn') d.weaponsList.push(breathWeapon(1,((SPEC.dragonborn.lin.find(l=>l[0]===CR8.lin)||[])[1]||'').split(' — ')[1]||''));
   const AMAP={'кольчужная рубаха':'chainshirt','кольчужный доспех':'chain','кольчуга':'chain','проклёпанный кожаный':'studded','проклёпанная кожа':'studded','кожаный доспех':'leather','чешуйчатый':'scale','латный':'plate','латы':'plate'}; const arm=Object.keys(AMAP).find(x=>all.includes(x));

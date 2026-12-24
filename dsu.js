@@ -240,7 +240,7 @@ function askBox(html,focusSel,onKey){ let b=$('askbox'); if(b) b.remove(); b=doc
 function askClose(){ const b=$('askbox'); if(!b) return; const p=b._prev; b.remove(); try{ if(history.state?.ask&&SHH.pending==null) shGo(-1,sheetHistCur()); }catch(e){} try{ p&&p.focus&&p.focus(); }catch(e){} }
 function ask(msg,o){ o=o||{}; if(window.confirm!==NATIVE_CF) return Promise.resolve(!!window.confirm(String(msg)));
   return new Promise(res=>{ const done=v=>{ askClose(); res(v); };
-    const b=askBox('<div style="white-space:pre-line;line-height:1.45;font-size:0.88235rem;overflow-wrap:anywhere">'+esc(String(msg))+'</div><div class="grid2" style="margin-top:14px"><button class="btn" data-a="no">'+esc(o.no||'Отмена')+'</button><button class="btn pri" data-a="yes" style="'+(o.danger?'background:var(--dmg);border-color:var(--dmg);color:#fff':'')+'">'+esc(o.yes||'Да')+'</button></div>','[data-a=yes]',k=>done(k==='enter'));
+    const b=askBox('<div style="white-space:pre-line;line-height:1.45;font-size:0.88235rem;overflow-wrap:anywhere">'+esc(String(msg))+'</div><div class="grid2" style="margin-top:14px"><button class="btn" data-a="no">'+esc(o.no||'Отмена')+'</button><button class="btn pri" data-a="yes" style="'+(o.danger?'background:var(--dmg-b);border-color:var(--dmg-b);color:#fff':'')+'">'+esc(o.yes||'Да')+'</button></div>','[data-a=yes]',k=>done(k==='enter'));
     b.querySelector('[data-a=yes]').onclick=()=>done(true); b.querySelector('[data-a=no]').onclick=()=>done(false); b.onclick=e=>{ if(e.target===b) done(false); }; }); }
 function askText(title,def,o){ o=o||{}; if(window.prompt!==NATIVE_PR) return Promise.resolve(window.prompt(title,def));
   return new Promise(res=>{ const done=v=>{ askClose(); res(v); };

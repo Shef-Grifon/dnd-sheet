@@ -14,7 +14,7 @@
 :root{
   --bg:#20222C; --panel:#272E43; --panel2:#283351; --line:#606B85;
   --text:rgba(255,255,255,.9); --muted:rgba(255,255,255,.62); --dim:#C9CBD0;
-  --accent:#8E54E9; --acct:#B795F5; --accent-soft:rgba(142,84,233,.25); --on-accent:#fff; /* --acct — акцентный цвет для текста (V2-14) */
+  --accent:#8E54E9; --acct:#B795F5; --accent-soft:rgba(142,84,233,.25); --on-accent:#fff; --accent-b:#8E54E9; --heal-b:#3D8261; --dmg-b:#BA564B; /* …-b — тот же цвет под белую подпись: не ниже 4,5:1 (к37) */ /* --acct — акцентный цвет для текста (V2-14) */
   --prof:rgba(71,118,230,.3); --hp:#629393;
   --tag-species:#86BB8E; --tag-class:#7FA9D4; --tag-feat:#D9A65B; --tag-bg:#C98BC2; --tag-other:#A9AEBB;
   --dmg:#E0685A; --dmgt:#F08A7E; --heal:#57B98A; --temp:#E6C55A; --link:#7FA9F0; --r:6px;
@@ -22,19 +22,19 @@
 body[data-theme="copper"]{
   --bg:#16181D; --panel:#1F232B; --panel2:#272C36; --line:#4A5263;
   --text:#ECEEF2; --muted:rgba(236,238,242,.68); --dim:#CDD1D8;
-  --accent:#D8904A; --acct:#D8904A; --accent-soft:rgba(216,144,74,.22); --on-accent:#1A1408;
+  --accent:#D8904A; --acct:#D8904A; --accent-soft:rgba(216,144,74,.22); --on-accent:#1A1408; --accent-b:var(--accent);
   --prof:rgba(216,144,74,.15); --hp:#6FBF9F; --tag-class:#8DB4E2; --tag-feat:#E3B266; --link:#9CC3F5;
 }
 body[data-theme="midnight"]{
   --bg:#0E1621; --panel:#17212B; --panel2:#202B36; --line:#2B3A4A;
   --text:#F5F7FA; --muted:#8B9DAF; --dim:#D5DCE3;
-  --accent:#5288C1; --acct:#74A6DC; --accent-soft:rgba(82,136,193,.22); --on-accent:#fff;
+  --accent:#5288C1; --acct:#74A6DC; --accent-soft:rgba(82,136,193,.22); --on-accent:#fff; --accent-b:#4978AB;
   --prof:rgba(82,136,193,.2); --hp:#6AB3F3; --tag-class:#6AB3F3; --tag-feat:#E9B96A; --link:#6AB3F3; --r:10px;
 }
 body[data-theme="graphite"]{
   --bg:#141414; --panel:#222222; --panel2:#2C2D2E; --line:#363738;
   --text:#E1E3E6; --muted:#A6A9AB; --dim:#C9CCCF;
-  --accent:#71AAEB; --acct:#71AAEB; --accent-soft:rgba(113,170,235,.18); --on-accent:#0B1A2B;
+  --accent:#71AAEB; --acct:#71AAEB; --accent-soft:rgba(113,170,235,.18); --on-accent:#0B1A2B; --accent-b:var(--accent); --heal-b:#378437; --dmg-b:#D24040;
   --prof:rgba(113,170,235,.14); --hp:#71AAEB; --tag-class:#71AAEB; --tag-feat:#E6B264; --link:#71AAEB;
   --dmg:#E64646; --heal:#4BB34B; --temp:#FFC044; --r:12px;
 }
@@ -56,7 +56,7 @@ textarea{width:100%;min-height:90px;resize:vertical;line-height:1.45}
 header{position:sticky;top:0;z-index:10;background:var(--panel);box-shadow:0 2px 8px rgba(0,0,0,.35);padding:calc(8px + env(safe-area-inset-top)) 12px 10px}
 /* iOS 26 Safari размывает край экрана под строкой состояния: в браузере отодвигаем содержимое ниже */
 @supports (-webkit-touch-callout:none){ header{padding-top:calc(env(safe-area-inset-top) + 38px)} .welcome{padding-top:calc(env(safe-area-inset-top) + 70px)} }
-.done{background:var(--heal);color:#fff;border-radius:16px;padding:5px 14px;font-size:0.76471rem;font-weight:700}
+.done{background:var(--heal-b);color:#fff;border-radius:16px;padding:5px 14px;font-size:0.76471rem;font-weight:700}
 .done.alt{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
 .top{display:flex;align-items:center;gap:10px}
 .avatar.big{width:120px;height:120px;font-size:2.35294rem;border-radius:14px}
@@ -66,7 +66,7 @@ header{position:sticky;top:0;z-index:10;background:var(--panel);box-shadow:0 2px
 .who span{font-size:0.70588rem;color:var(--muted)}
 .icon-btn{width:36px;height:36px;border:1px solid var(--line);border-radius:var(--r);display:grid;place-items:center;background:var(--panel2);flex:none}
 .xp{display:flex;margin-top:8px;height:16px;font-size:0.58824rem;font-weight:700}
-.xp .lvl{background:var(--accent);color:var(--on-accent);border-radius:10px 0 0 10px;padding:0 8px;display:flex;align-items:center;white-space:nowrap}
+.xp .lvl{background:var(--accent-b);color:var(--on-accent);border-radius:10px 0 0 10px;padding:0 8px;display:flex;align-items:center;white-space:nowrap}
 .xp .bar{flex:1;border:1px solid var(--accent);border-radius:0 10px 10px 0;background:var(--panel2);position:relative;overflow:hidden}
 .xp .fill{position:absolute;inset:0 auto 0 0;background:var(--accent-soft)}
 .xp .bar span{position:relative;display:block;text-align:center;line-height:14px}
@@ -101,7 +101,7 @@ h2 .act{order:3;font-weight:600;color:var(--acct);text-transform:none;font-size:
 .empty{color:var(--muted);font-size:0.76471rem;padding:10px 4px}
 .addbtn{display:block;width:100%;text-align:center;padding:8px;border:1px dashed var(--line);border-radius:var(--r);color:var(--muted);font-size:0.70588rem;margin-top:4px}
 .btn{border:1px solid var(--line);border-radius:var(--r);padding:8px 12px;background:var(--panel2);font-weight:600;font-size:0.76471rem;text-align:center}
-.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.pri{background:var(--accent-b);border-color:var(--accent-b);color:var(--on-accent)}
 .btn.danger{color:var(--dmgt)}
 .row{display:flex;gap:8px;align-items:center}
 .cref{color:var(--acct);text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}.tpop{position:fixed;z-index:60;background:var(--panel2);border:1px solid var(--accent);border-radius:var(--r);padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:0.76471rem;line-height:1.4}.tpop div{margin:4px 0 8px}.tpop .btn{width:100%}
@@ -205,14 +205,14 @@ h2 .act{order:3;font-weight:600;color:var(--acct);text-transform:none;font-size:
 .pick .pkrow .pkbox{align-items:start;padding-top:10px}
 .pick .pkbox{flex:none;width:52px;display:grid;place-items:center;padding:0;border:0}
 .pkbox span{width:26px;height:26px;border:2px solid var(--line);border-radius:6px;display:grid;place-items:center;font-size:0.88235rem;font-weight:800;color:var(--on-accent)}
-.pkrow.on .pkbox span{background:var(--accent);border-color:var(--accent)}
+.pkrow.on .pkbox span{background:var(--accent-b);border-color:var(--accent-b)}
 .pick .pkbody{flex:1;width:auto;min-width:0;padding:9px 10px 9px 0;border:0}
 .pkbody b{font-size:0.76471rem}.pkbody small{display:block;color:var(--muted);font-size:0.70588rem}
 .pkdesc{margin-top:8px;font-size:0.73529rem;line-height:1.5;color:var(--dim)}
 .pkdesc>div{margin-bottom:4px}.pkdesc .desc p{margin:4px 0}
 .sb p{margin:6px 0}.sbh{font-family:Georgia,"Times New Roman",serif;font-weight:700;border-bottom:2px solid var(--accent);margin:10px 0 4px}.sbab{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:8px 0;text-align:center}.sbab span{border:1px solid var(--line);border-radius:8px;padding:3px 0}.sbab small{display:block;font-size:0.58824rem;color:var(--muted)}.sbab em{display:block;font-style:normal;font-size:0.64706rem;color:var(--muted)}.wildb{border-left:4px solid var(--accent)}
-.xhint{margin-top:8px;font-size:0.82353rem;min-height:20px}.card .pkbox.att{width:40px;flex:none;display:grid;place-items:center;border:0;background:none}.pkbox.att.on span{background:var(--accent);border-color:var(--accent)}
-.lusteps{display:flex;gap:4px;margin:0 0 12px}.lusteps span{flex:1;height:4px;border-radius:2px;background:var(--line)}.lusteps .ok{background:var(--accent);opacity:.5}.lusteps .on{background:var(--accent)}.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.seg3 button{border:1px solid var(--line);border-radius:var(--r);padding:9px 4px;font-size:0.76471rem;background:var(--bg)}.seg3 button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}.pick button.on{background:var(--accent-soft)}.lul{margin:6px 0 0;padding-left:18px}.lul li{margin:3px 0}
+.xhint{margin-top:8px;font-size:0.82353rem;min-height:20px}.card .pkbox.att{width:40px;flex:none;display:grid;place-items:center;border:0;background:none}.pkbox.att.on span{background:var(--accent-b);border-color:var(--accent-b)}
+.lusteps{display:flex;gap:4px;margin:0 0 12px}.lusteps span{flex:1;height:4px;border-radius:2px;background:var(--line)}.lusteps .ok{background:var(--accent-b);opacity:.5}.lusteps .on{background:var(--accent-b)}.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.seg3 button{border:1px solid var(--line);border-radius:var(--r);padding:9px 4px;font-size:0.76471rem;background:var(--bg)}.seg3 button.on{background:var(--accent-b);color:var(--on-accent);border-color:var(--accent-b)}.pick button.on{background:var(--accent-soft)}.lul{margin:6px 0 0;padding-left:18px}.lul li{margin:3px 0}
 details.rule{border-bottom:1px solid color-mix(in srgb,var(--line) 50%,transparent);padding:9px 4px}details.rule summary{font-weight:700;cursor:pointer}details.rule div{margin-top:6px;font-size:0.82353rem}
 
 /* ---- шапка с крупным аватаром ---- */
@@ -267,16 +267,16 @@ h2 .chev{font-size:0.94118rem;width:30px;height:30px;flex:none;display:inline-gr
 .crop{width:100%;max-width:300px;aspect-ratio:1;margin:0 auto;border:2px solid var(--accent);border-radius:12px;overflow:hidden;touch-action:none}
 .crop canvas{width:100%;height:100%;display:block;cursor:grab}
 .note-e{padding:10px 12px;margin-bottom:6px}.note-e .nt{margin-top:4px;font-size:0.82353rem;line-height:1.45;cursor:pointer}
-.fab{position:fixed;right:14px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:20;width:52px;height:52px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-size:1.41176rem;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.fab{position:fixed;right:14px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:20;width:52px;height:52px;border-radius:50%;background:var(--accent-b);color:var(--on-accent);font-size:1.41176rem;box-shadow:0 4px 14px rgba(0,0,0,.45)}
 .luhelp{margin:0 0 10px;border:1px dashed var(--accent);border-radius:var(--r);padding:8px 10px;font-size:0.76471rem;line-height:1.5}.luhelp summary{font-weight:700;color:var(--acct);cursor:pointer}
 .luhelp div{margin-top:6px}
 .quotas{display:grid;gap:6px;margin:4px 0 10px}.quota{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}.quota b{font-size:1rem}.quota small{grid-column:1/3;font-size:0.64706rem;color:var(--muted)}.quota.full{border-color:var(--hp)}.quota.over{border-color:var(--dmg)}
 .lvbtn{width:100%;display:flex;font-size:0.82353rem!important;font-weight:700;color:var(--text)!important;text-transform:none!important;align-items:center;justify-content:space-between;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel2);margin:8px 0 4px}
-.rvf{margin:8px 0 0}.rvf>span{display:block;font-size:0.64706rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:4px}.rvf>div{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}.rvf button{flex:none;padding:7px 12px;border:1px solid var(--line);border-radius:16px;background:var(--panel);font-size:0.76471rem;white-space:nowrap}.rvf button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.rvf{margin:8px 0 0}.rvf>span{display:block;font-size:0.64706rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:4px}.rvf>div{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}.rvf button{flex:none;padding:7px 12px;border:1px solid var(--line);border-radius:16px;background:var(--panel);font-size:0.76471rem;white-space:nowrap}.rvf button.on{background:var(--accent-b);color:var(--on-accent);border-color:var(--accent-b)}
 .rvfd{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--panel)}.rvfd>summary{font-weight:700;font-size:0.82353rem;padding:4px 0}.rvfd #rvn{color:var(--acct);font-weight:600}
 .rvbar{display:grid;grid-template-columns:1fr auto;gap:6px;margin-top:10px}
 .sechid{display:none!important}.hidnote{font-size:0.70588rem;margin:6px 2px}
-.avedit{position:relative;width:200px!important;height:200px!important;border:2px solid var(--accent)!important}.avedit span{position:absolute;right:6px;bottom:6px;width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-size:1.05882rem}
+.avedit{position:relative;width:200px!important;height:200px!important;border:2px solid var(--accent)!important}.avedit span{position:absolute;right:6px;bottom:6px;width:34px;height:34px;border-radius:50%;background:var(--accent-b);color:var(--on-accent);display:grid;place-items:center;font-size:1.05882rem}
 .hidblk{margin:10px 0;border:1px dashed var(--line);border-radius:var(--r);padding:8px 10px}.hidblk>summary{color:var(--muted);font-weight:700;cursor:pointer;min-height:32px;display:flex;align-items:center}
 .arr.off{opacity:.55}.arr .pm{min-width:40px}
 h2 .act{padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
@@ -302,7 +302,7 @@ h2 .act{padding:6px 10px;border:1px solid var(--line);border-radius:8px;backgrou
 /* навыки списком */
 .seg{display:grid;grid-template-columns:1fr 1fr;margin-top:12px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 .seg button{padding:8px 0;text-align:center;font-size:0.70588rem;font-weight:600;color:var(--muted)}
-.seg button.on{background:var(--accent);color:var(--on-accent)}
+.seg button.on{background:var(--accent-b);color:var(--on-accent)}
 .sheetlist{display:grid;grid-template-columns:86px 1fr;gap:8px;margin-top:12px}
 .abcol{display:flex;flex-direction:column;gap:6px}.abcol .abt{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center}
 .abt{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);text-align:center;padding:6px 2px 4px;position:relative}
@@ -380,10 +380,10 @@ nav{transform:translateZ(0);-webkit-transform:translateZ(0)}
 .ib{flex:none;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:var(--r);background:var(--panel2);color:var(--acct);font-size:0.94118rem;padding:0}
 .chipw{display:flex;flex-wrap:wrap;gap:6px;max-width:100%}
 .chipw button{border:1px solid var(--line);border-radius:var(--r);padding:6px 10px;font-size:0.76471rem;background:var(--bg);max-width:100%;text-align:left}
-.chipw button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.chipw button.on{background:var(--accent-b);color:var(--on-accent);border-color:var(--accent-b)}
 .quick button{border:1px solid var(--line);border-radius:var(--r);padding:5px 10px;font-size:0.76471rem;background:var(--bg)}
 .big{border-radius:8px;padding:12px 0;font-weight:700;font-size:0.82353rem;text-align:center}
-.big.d{background:var(--dmg);color:#fff} .big.h{background:var(--heal);color:#fff} .big.t{background:var(--temp);color:#222}
+.big.d{background:var(--dmg-b);color:#fff} .big.h{background:var(--heal-b);color:#fff} .big.t{background:var(--temp);color:#222}
 .note{font-size:0.64706rem;color:var(--muted);text-align:center;margin-top:12px}
 .pick button{display:block;width:100%;padding:8px 10px;border-bottom:1px solid color-mix(in srgb,var(--line) 50%,transparent)}
 .pick button b{font-size:0.76471rem}.pick button small{display:block;color:var(--muted);font-size:0.70588rem}
@@ -537,14 +537,14 @@ nav button.on svg{background:var(--accent-soft);border-radius:8px;padding:3px;bo
 .r13p .tgl{flex:none}
 /* «Навыки»: квадратики и кружки */
 .sq{width:22px;height:22px;border:2px solid var(--line);border-radius:5px;display:inline-grid;place-items:center;flex:none;color:var(--on-accent);background:var(--bg);padding:0}
-.sq.on{background:var(--accent);border-color:var(--accent)}
+.sq.on{background:var(--accent-b);border-color:var(--accent-b)}
 .circ{width:36px;height:36px;border-radius:50%;border:2px solid var(--accent);display:grid;place-items:center;font-weight:800;font-size:0.88235rem;color:var(--hi);flex:none;background:var(--bg)}
 .r13insp{display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:0.70588rem;font-weight:700;width:100%;text-align:left}
 .r13pb{display:flex;align-items:center;gap:8px;padding:6px 8px;font-size:0.70588rem;font-weight:700;line-height:1.2}
 .r13exh{padding:9px 10px;margin-top:8px}
 .r13exh-h{display:flex;justify-content:space-between;gap:4px 8px;align-items:baseline;flex-wrap:wrap;font-size:0.70588rem}.r13exh-h b{font-size:0.76471rem;color:var(--hi)}
 .r13sqs{display:flex;gap:6px;margin-top:7px}.r13sqs .sq{width:auto;flex:1;max-width:44px;height:34px;font-weight:700;font-size:0.76471rem;color:var(--muted)}
-.r13sqs .sq.on{background:var(--dmg);border-color:var(--dmg);color:#fff}
+.r13sqs .sq.on{background:var(--dmg-b);border-color:var(--dmg-b);color:#fff}
 /* «Списком» — классический лист LSS 2024 */
 .sheetlist{grid-template-columns:80px minmax(0,1fr)}
 .abt{background:var(--panel);padding:6px 2px}
@@ -866,19 +866,21 @@ function bExpr(b){ const e=b.expr; if(e&&/\[LVL\]/.test(String(e))&&(C?.ui?.mc||
 function bset(t){ const x=B().filter(b=>b.target===t&&b.mode==='set'); return x.length?+(x[x.length-1].value??evalX(x[x.length-1].expr)):null; }
 function profLv(t,base){ let p=+(base===true?1:base||0); B().filter(b=>b.target===t&&b.mode==='upgrade').forEach(b=>p=Math.max(p,+b.value)); return p; }
 const saveP=a=>profLv('prof.save.'+a,C.d.saves?.[a]?.isProf);
-const protItems=()=>(C.d.attunementsList||[]).filter(a=>attAct(a)&&/плащ защиты|кольцо защиты(?!\s+разума)|cloak of protection|ring of protection/i.test(a.value)).length; // Плащ/Кольцо защиты: +1 КЗ и спасброски (при настройке)
-const attItems=re=>(C.d.attunementsList||[]).filter(a=>attAct(a)&&re.test(a.value));
-const luckStone=()=>attItems(/камень удачи/i).length?1:0; // F1-11: Камень удачи — +1 к проверкам характеристик и спасброскам
-const bracers=()=>attItems(/наручи защиты/i).length&&!(typeof wornArmor==='function'&&wornArmor())&&!shieldOn()?2:0; // F1-10: Наручи защиты — +2 КЗ без доспеха и щита
+/* к37, F48-2: C.ui.itemOff[предмет][вид]=1 — автоматический бонус выключен игроком */
+const itOff=(n,k)=>!!C?.ui?.itemOff?.[String(n||'').trim()]?.[k];
+const protItems=k=>(C.d.attunementsList||[]).filter(a=>attAct(a)&&!itOff(a.value,k)&&/плащ защиты|кольцо защиты(?!\s+разума)|cloak of protection|ring of protection/i.test(a.value)).length; // Плащ/Кольцо защиты: +1 КЗ и спасброски (при настройке)
+const attItems=(re,k)=>(C.d.attunementsList||[]).filter(a=>attAct(a)&&re.test(a.value)&&!(k&&itOff(a.value,k)));
+const luckStone=k=>attItems(/камень удачи/i,k).length?1:0; // F1-11: Камень удачи — +1 к проверкам характеристик и спасброскам
+const bracers=()=>attItems(/наручи защиты/i,'ac').length&&!(typeof wornArmor==='function'&&wornArmor())&&!shieldOn()?2:0; // F1-10: Наручи защиты — +2 КЗ без доспеха и щита
 /* F1-14: фокусировки +N (с настройкой) — бонус к атаке и Сл заклинаний своего класса; Палочка боевого мага — только атака */
 const FOCI=[[/жезл хранителя договора/i,['warlock'],1],[/амулет (благочестив|набожн)/i,['cleric','paladin'],1],[/(тайный|магический) гримуар/i,['wizard'],1],[/лунный серп/i,['druid','ranger'],1],[/палочка боевого мага/i,null,0],[/^фокус\s*\+\s*\d|фокус заклинателя\s*\+\s*\d/i,null,1]]; /* круг 23: «Фокус +1/+2/+3» — к атакам заклинаниями и Сл */
-function focusB(kind){ let best=0, why=''; (C.d.attunementsList||[]).forEach(a=>{ if(!attAct(a)) return; const f=FOCI.find(x=>x[0].test(a.value)); if(!f) return; if(f[1]&&!f[1].includes(cls())) return; if(kind==='dc'&&!f[2]) return; const n=+(String(a.value).match(/\+\s*(\d)/)||[0,1])[1]; if(n>best){ best=n; why=a.value; } }); return kind==='why'?why:best; }
+function focusB(kind){ let best=0, why=''; (C.d.attunementsList||[]).forEach(a=>{ if(!attAct(a)||itOff(a.value,kind==='why'?'atk':kind)) return; const f=FOCI.find(x=>x[0].test(a.value)); if(!f) return; if(f[1]&&!f[1].includes(cls())) return; if(kind==='dc'&&!f[2]) return; const n=+(String(a.value).match(/\+\s*(\d)/)||[0,1])[1]; if(n>best){ best=n; why=a.value; } }); return kind==='why'?why:best; }
 const exhP=()=>2*(C.ui?.exh||0); // истощение 2024: −2 × уровень к каждому к20
-const saveV=a=>ovr('save.'+a,mod(a)+(saveP(a)?prof():0)+bsum('save.'+a)+protItems()+luckStone()+(typeof mixSave==='function'?mixSave():0)-exhP());
+const saveV=a=>ovr('save.'+a,mod(a)+(saveP(a)?prof():0)+bsum('save.'+a)+protItems('save')+luckStone('save')+(typeof mixSave==='function'?mixSave():0)-exhP());
 const skillP=k=>profLv('prof.skill.'+k,C.d.skills?.[k]?.isProf);
 const jack=()=>lvOf('bard')>=2?Math.floor(prof()/2):0; // Мастер на все руки
-const skillV=k=>ovr('skill.'+k,mod(SKILLS[k][1])+(skillP(k)?skillP(k)*prof():jack())+bsum('skill.'+k)+luckStone()+(typeof mixSkill==='function'?mixSkill(k):0)-exhP());
-const init=()=>ovr('init',mod('dex')+bsum('initiative')+luckStone()-exhP()); // Мастер на все руки (2024) — только к проверкам навыков, инициатива без навыка
+const skillV=k=>ovr('skill.'+k,mod(SKILLS[k][1])+(skillP(k)?skillP(k)*prof():jack())+bsum('skill.'+k)+luckStone('check')+(typeof mixSkill==='function'?mixSkill(k):0)-exhP());
+const init=()=>ovr('init',mod('dex')+bsum('initiative')+luckStone('init')-exhP()); // Мастер на все руки (2024) — только к проверкам навыков, инициатива без навыка
 const ARMOR={none:['Без доспеха',10,'dex',0],padded:['Стёганый доспех',11,'dex',1,'light'],leather:['Кожаный доспех',11,'dex',0,'light'],studded:['Проклёпанный кожаный доспех',12,'dex',0,'light'],hide:['Шкурный доспех',12,'dex2',0,'medium'],chainshirt:['Кольчужная рубаха',13,'dex2',0,'medium'],scale:['Чешуйчатый доспех',14,'dex2',1,'medium'],breastplate:['Кираса',14,'dex2',0,'medium'],halfplate:['Полулаты',15,'dex2',1,'medium'],ring:['Колечный доспех',14,'',1,'heavy'],chain:['Кольчужный доспех',16,'',1,'heavy',13],splint:['Пластинчатый доспех',17,'',1,'heavy',15],plate:['Латный доспех',18,'',1,'heavy',15]};
 const medMax=()=>typeof luHasFeat==='function'&&luHasFeat('Мастер средних доспехов')?3:2;
 const acNoShieldUnarm=()=>(typeof lvOf==='function'?lvOf('monk')>0:cls()==='monk')||(typeof luSubKey==='function'&&luSubKey()==='dance'); // у монаха и коллегии танца защита без доспехов не работает со щитом
@@ -909,7 +911,7 @@ function ac(){ const a=armorAc(); let v;
     /* Ф-11: число из LSS совпало с доспехом из снаряжения — дальше КЗ следует за Ловкостью */ try{ if(!(raw===''||raw==null||/\[/.test(String(raw)))){ const inv=invArmor(); if(inv){ if(+raw===armorAcOf(inv)) AC_INV.set(C.d,inv); else if(AC_INV.get(C.d)===inv) v=armorAcOf(inv); } } }catch(e){}
     if(sh&&hasProf('shield')) v+=2; }
   if(fxOn('Ускорение')) v+=2; if(fxOn('Щит веры')) v+=2;
-  return v+protItems()+bracers()+bsum('ac'); }
+  return v+protItems('ac')+bracers()+bsum('ac'); }
 function hasProf(k){ const ks=(k==='shield'||k==='armor-label')?['shield','armor-label']:[k]; return ks.some(x=>B().some(b=>b.target==='prof.'+x)||!!C.d.prof?.[x]?.value); } // LSS пишет щиты как prof.armor-label
 /* доспех, записанный в вещах (текст «Снаряжение»): «Кольчуга» = Кольчужный доспех */
 const ARMOR_SYN={'кольчуга':'chain','латы':'plate','лат':'plate','шкура':'hide','кожаная броня':'leather','чешуйчатая броня':'scale','кольчужная рубаха':'chainshirt'};
@@ -1410,10 +1412,10 @@ function attRows(){ const L=(C.d.attunementsList||[]); const on=L.filter(a=>a.va
   return '<div class="note" style="margin-top:0">Некоторые магические предметы (кольца, плащи, посохи, амулеты) работают, только если на них <b>настроиться</b>: провести короткий отдых, держа предмет. Одновременно можно быть настроенным максимум на <b>3</b> предмета. Зелья, свитки и обычные вещи настройки не требуют — им место в «Предметах и сокровищах».</div>'+
    L.map((a,i)=>a.value?'<div class="card res"><button class="pkbox att'+(a.checked?' on':'')+'" onclick="attTog('+i+')" title="Настроен"><span>'+(a.checked?'✔':'')+'</span></button><button class="t" style="text-align:left" onclick="attEdit('+i+')"><b>'+esc(a.value)+'</b><small>'+(a.checked?'настроен — работает':'не настроен — свойства не действуют')+'</small></button>'+(typeof infoBtn==='function'?infoBtn(a.value,'infoCard(C.d.attunementsList['+i+'].value)'):'')+'<button class="x" onclick="attDel('+i+')">✕</button></div>':'').join('')+
    (on>3?'<div class="note" style="color:var(--dmgt)">Настроено больше 3 предметов — по правилам так нельзя.</div>':'')+'<button class="addbtn" onclick="attEdit(-1)">+ предмет, требующий настройки</button>'; }
-function attTog(i){ const a=C.d.attunementsList[i]; a.checked=!a.checked; save(); renderItems(); applyCollapse(); }
-function attDel(i){ askThen('Убрать «'+C.d.attunementsList[i].value+'»?',()=>{ const id=C.d.attunementsList[i].id; C.d.attunementsList.splice(i,1); if(C.ui.attOrder) C.ui.attOrder=C.ui.attOrder.filter(x=>x!==id); /* Ф-15 */ save(); renderItems(); applyCollapse(); },{yes:'Убрать',danger:1}); }
+function attTog(i){ const a=C.d.attunementsList[i]; a.checked=!a.checked; save(); renderItems(); applyCollapse(); if(a.checked&&typeof itDupToast==='function') itDupToast(a.value); }
+function attDel(i){ askThen('Убрать «'+C.d.attunementsList[i].value+'»?',()=>{ const id=C.d.attunementsList[i].id; const v0=C.d.attunementsList[i].value.trim(); C.d.attunementsList.splice(i,1); if(C.ui.itemOff&&!C.d.attunementsList.some(x=>String(x.value||'').trim()===v0)){ delete C.ui.itemOff[v0]; if(!Object.keys(C.ui.itemOff).length) delete C.ui.itemOff; } if(C.ui.attOrder) C.ui.attOrder=C.ui.attOrder.filter(x=>x!==id); /* Ф-15 */ save(); renderItems(); applyCollapse(); },{yes:'Убрать',danger:1}); }
 function attEdit(i){ const a=i>=0?C.d.attunementsList[i]:{value:'',checked:true}; openSheet('<h3>'+(i>=0?'Предмет':'Новый предмет')+' <button class="done" onclick="attSave('+i+')">Готово</button></h3><input id="attn" style="width:100%" placeholder="например, Плащ защиты" value="'+esc(a.value)+'"><label class="chk" style="margin-top:10px;display:block"><input type="checkbox" id="attc" '+(a.checked?'checked':'')+'> настроен</label>'); }
-function attSave(i){ const v=$('attn').value.trim(); if(!v){ closeSheet(); return; } const L=C.d.attunementsList=C.d.attunementsList||[]; if(i>=0){ L[i].value=v; L[i].checked=$('attc').checked; } else L.push({id:'attunement-'+Date.now(),value:v,checked:$('attc').checked}); save(); renderItems(); applyCollapse(); closeSheet(); }
+function attSave(i){ const v=$('attn').value.trim(); if(!v){ closeSheet(); return; } const L=C.d.attunementsList=C.d.attunementsList||[]; if(i>=0){ L[i].value=v; L[i].checked=$('attc').checked; } else L.push({id:'attunement-'+Date.now(),value:v,checked:$('attc').checked}); save(); renderItems(); applyCollapse(); closeSheet(); if(typeof itDupToast==='function') itDupToast(v); }
 function openCoins(k){ const co=C.d.coins=C.d.coins||{};
   openSheet('<h3>Монеты <button class="done" onclick="closeSheet()">Готово</button></h3><div class="coins">'+COIN_ORDER.slice().reverse().map(c=>'<button class="coin'+(c===k?' gp':'')+'" onclick="openCoins(\''+c+'\')">'+coinB(co[c])+'<small>'+COIN[c][0]+'</small></button>').join('')+'</div>'+
   '<div class="lvl-h">'+COIN[k][0]+': добавить или потратить</div><input class="num" id="camt" type="number" inputmode="numeric" placeholder="сколько">'+
@@ -1591,18 +1593,18 @@ const DOM_READY=new Promise(r=>document.readyState==='loading'?document.addEvent
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>DOM_READY.then(()=>x)).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).catch(()=>{}).then(()=>DOM_READY).then(start);
 </script>
-<script src="levelup.js?v=58"></script>
-<script src="rules.js?v=58"></script>
-<script src="summons.js?v=58"></script>
-<script src="edit.js?v=58"></script>
-<script src="info.js?v=58"></script>
-<script src="create.js?v=58"></script>
-<script src="ref.js?v=58"></script>
-<script src="prof.js?v=58"></script>
-<script src="abil.js?v=58"></script>
-<script src="icons.js?v=58"></script>
-<script src="dsu.js?v=58"></script>
-<script src="catalog.js?v=58"></script>
-<script src="avatar.js?v=58"></script>
+<script src="levelup.js?v=59"></script>
+<script src="rules.js?v=59"></script>
+<script src="summons.js?v=59"></script>
+<script src="edit.js?v=59"></script>
+<script src="info.js?v=59"></script>
+<script src="create.js?v=59"></script>
+<script src="ref.js?v=59"></script>
+<script src="prof.js?v=59"></script>
+<script src="abil.js?v=59"></script>
+<script src="icons.js?v=59"></script>
+<script src="dsu.js?v=59"></script>
+<script src="catalog.js?v=59"></script>
+<script src="avatar.js?v=59"></script>
 </body>
 </html>

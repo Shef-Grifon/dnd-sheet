@@ -409,22 +409,23 @@ function luApply(){ if(!LV||!C) return; /* ПБ-24: второе нажатие 
   const was=LV.steps.includes('spells')&&luCT(K); LV=null; save(); render(); closeSheet(); toast('<b>'+L+' уровень!</b>Изменения внесены. Откатить можно в окне опыта.'+(dead0?'<br>⚠ Персонаж погиб: максимум хитов вырос, текущие остались 0. Вернули к жизни — «Возвращён к жизни» на вкладке «Бой».':''),dead0?8000:5000);
   if(was) sheetAuto(()=>openSpellEdit(),400); }
 /* к36: числа класса по уровню — одни и те же для основного (luApply) и второго класса (mcFxRun, abil.js) */
+const luSpdAt=(k,n)=>(k==='barbarian'&&n===5)||(k==='ranger'&&n===6)?10:k==='monk'?({2:10,6:5,10:5,14:5,18:5})[n]||0:0;
 function luClassFx(d,K,L,src){
-  if(K==='bard'&&L>=5){ const r=d.resources['resource:class:bardic-inspiration']; if(r) r.isShortRest=true; }
+  if(K==='bard') L=Math.max(L,lvOf('bard')); /* уровни могут начисляться не по порядку (к37) */ if(K==='bard'&&L>=5){ const r=d.resources['resource:class:bardic-inspiration']; if(r) r.isShortRest=true; }
   if(K==='bard'){ const r=d.resources['resource:class:bardic-inspiration']; if(r&&/^(?:Бардовское вдохновение|Вдохновение барда)( \(к\d+\))?$/.test(String(r.name||'').trim())) r.name='Вдохновение барда (к'+(L>=15?12:L>=10?10:L>=5?8:6)+')'; } // F2-8
   // скорость: Быстрое передвижение, Странствие, Перемещение без доспеха
-  if(K==='barbarian'&&L===5) luSpeedAdd(d,10); if(K==='ranger'&&L===6) luSpeedAdd(d,10); if(K==='monk'&&[2,6,10,14,18].includes(L)) luSpeedAdd(d,L===2?10:5);
+  const sp=luSpdAt(K,L); if(sp) luSpeedAdd(d,sp);
   // спасброски: Дисциплинированный выживальщик, Изворотливый ум; Аура защиты
   if(K==='monk'&&L===14) AB.forEach(a=>d.saves[a]={...(d.saves[a]||{}),isProf:true});
   if(K==='rogue'&&L===15) ['wis','cha'].forEach(a=>d.saves[a]={...(d.saves[a]||{}),isProf:true});
-  if(K==='paladin'&&L===6) AB.forEach(a=>d.bonuses.push({target:'save.'+a,mode:'add',expr:'max(1,[CHA])',source:src('classFeature','Аура защиты')}));
+  if(K==='paladin'&&L===6) AB.forEach(a=>{ if(!d.bonuses.some(b=>b.target==='save.'+a&&/^Аура защиты/.test(String(b.source?.label||'')))) d.bonuses.push({target:'save.'+a,mode:'add',expr:'max(1,[CHA])',source:src('classFeature','Аура защиты')}); });
 }
 function luStyleAdd(d,n,src){ const st=STYLES.concat(Object.values(STYLES_ALT)).find(x=>x[0]===n); if(!st) return; luSpoiler('feats','Боевой стиль: '+st[0],phbText(st[0],st[1]),'Черта боевого стиля'); if(st[0]==='Оборона') d.bonuses.push({target:'ac',mode:'add',value:1,cond:'armor',source:src('feat','Оборона')}); }
 /* к36 (F47-1, F47-6, ПГ-4): снимок перед повышением — всё, что зависит от уровня и боя. Вещи, оружие, монеты, настройка, заметки, внешность — остаются как сейчас */
 const LVL_UI=['wild','slotsUsed','pactUsed','hdUsed','mc','fx','exh','aidLv','wm','todo','todoOff','extraCantrips','landType','featFx','featSpd','natRecUsed','relentUsed','relRage','wAspect','spellOv','resMan','agon','wProfX'];
 const LVL_TXT=['traits','feats','features','prof'];
-function lvlSnap(from,hadMc){ const ui={}; LVL_UI.forEach(k=>{ if(C.ui[k]!==undefined&&!(k==='mc'&&hadMc===false)) ui[k]=C.ui[k]; }); C.ui.lvlUndo=(C.ui.lvlUndo||[]).slice(-4); C.ui.lvlUndo.push({v:2,from,d:JSON.stringify(C.d),spells:JSON.stringify(C.lss.spells||{}),ui:JSON.stringify(ui)}); }
-function lvlUndo(){ const u=(C.ui.lvlUndo||[]).slice(-1)[0]; if(!u) return; askThen('Откатить повышение до '+u.from+' уровня?\n\nХиты, ячейки, ресурсы, эффекты, характеристики, навыки, умения, черты и заклинания вернутся к состоянию перед повышением — вместе с правками, сделанными в них позже. Вещи, оружие, монеты, заметки и внешность останутся как сейчас.',()=>{ C.ui.lvlUndo.pop(); lvlUndoGo(u); },{yes:'Откатить',danger:1}); }
+function lvlSnap(from,hadMc){ const ui={}; LVL_UI.forEach(k=>{ if(C.ui[k]!==undefined&&!(k==='mc'&&hadMc===false)) ui[k]=C.ui[k]; }); C.ui.lvlUndo=(C.ui.lvlUndo||[]).slice(-4); C.ui.lvlUndo.push({v:3,from,d:JSON.stringify(C.d),spells:JSON.stringify(C.lss.spells||{}),ui:JSON.stringify(ui)}); }
+function lvlUndo(){ const u=(C.ui.lvlUndo||[]).slice(-1)[0]; if(!u) return; askThen('Откатить повышение до '+u.from+' уровня?\n\nХиты, ячейки, ресурсы, эффекты, характеристики, навыки, умения, черты и заклинания вернутся к состоянию перед повышением — вместе с правками, сделанными в них позже. Вещи, оружие, монеты, заметки и внешность останутся как сейчас.'+((u.books||[]).length?' Изученные после повышения книги вернутся в вещи: '+u.books.map(b=>'«'+b.x.n+'»').join(', ')+'.':''),()=>{ C.ui.lvlUndo.pop(); lvlUndoGo(u); },{yes:'Откатить',danger:1}); }
 /* что из текущего листа переносится через откат */
 function lvlKeep(d,now){ ['coins','attunementsList','name','avatar','subInfo'].forEach(k=>{ if(now[k]!==undefined) d[k]=now[k]; });
   const T=d.text=d.text||{}, N=now.text||{}; Object.keys(N).forEach(k=>{ if(!LVL_TXT.includes(k)) T[k]=N[k]; });
@@ -433,6 +434,7 @@ function lvlKeep(d,now){ ['coins','attunementsList','name','avatar','subInfo'].f
 function lvlUndoGo(u){
   C.d=lvlKeep(JSON.parse(u.d),C.d); C.lss.spells=JSON.parse(u.spells); const x=JSON.parse(u.ui||'{}');
   if(u.v>=2) LVL_UI.forEach(k=>{ if(x[k]!==undefined) C.ui[k]=x[k]; else delete C.ui[k]; }); else { if(x.wild) C.ui.wild=x.wild; if(x.slotsUsed) C.ui.slotsUsed=x.slotsUsed; if(x.mc) C.ui.mc=x.mc; else delete C.ui.mc; }
+  (u.books||[]).forEach(b=>{ const L=C.ui.loot=C.ui.loot||[], o=L.find(y=>y.n===b.x.n); if(o) o.qty=(+o.qty||1)+1; else L.push({...b.x}); if(b.at){ const A=C.d.attunementsList=C.d.attunementsList||[]; if(!A.some(z=>z.value===b.at.value)) A.push({...b.at}); } }); /* F48-7 */
   if(!C.ui.slotsUsed) C.ui.slotsUsed={}; if(!C.ui.fx) C.ui.fx=[]; if(C.ui.exh==null) C.ui.exh=0;
   /* снимок старой версии: напоминание о подклассе, до которого класс уже не дорос */ if(C.ui.todo) C.ui.todo=todoList().filter(t=>!(t.k==='mcsub'&&!((C.ui.mc||[]).some(m=>m.k===t.cls&&+m.L>=CLS[t.cls].sub))));
   save(); render(); if(typeof fxRender==='function') fxRender(); closeSheet(); toast('Откат: снова '+u.from+' уровень'); }
