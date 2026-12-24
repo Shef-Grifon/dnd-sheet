@@ -512,6 +512,7 @@ const CATX={items:[],gear:[],byName:{},added:{items:0,gear:0},skipped:[],done:fa
 }catch(e){ console.warn('catalog k20',e); } })();
 /* ===== Круг 26: поправки данных заклинаний по PHB 2024 (spells.json / spells-phb.json не трогаем — правим CAT после загрузки) ===== */
 (function(){ try{ if(typeof CAT==='undefined') return;
+  const sv=(a,d,t,up)=>y=>{ y.actionType='save'; y.save=Object.assign({},y.save,{ability:a}); if(d) y.damage={parts:[[d,t]]}; if(up) y.scaling={mode:'level',formula:up}; };
   const P={
     'Phantasmal Killer':y=>{ y.save=Object.assign({},y.save,{ability:'wis'}); },
     'Grasping Vine':y=>{ y.actionType='msak'; y.save={ability:''};
@@ -521,7 +522,22 @@ const CATX={items:[],gear:[],byName:{},added:{items:0,gear:0},skipped:[],done:fa
     'Arcane Sword':y=>{ y.actionType='msak'; y.damage={parts:[['4d12 + @mod','force']]}; },
     'Crown of Stars':y=>{ y.source={book:'XGE',rules:'2014'}; const d=y.description||{}; if(!/Нет в Книге игрока 2024/.test(d.value||'')) y.description={value:'<p><strong>Нет в Книге игрока 2024</strong> — заклинание из «Руководства Занатара обо всём» (правила 2014). Используйте с согласия Мастера.</p>'+(d.value||'')}; },
     'Dream of the Blue Veil':y=>{ y.source={book:'TCE',rules:'2014'}; const d=y.description||{}; if(!/Нет в Книге игрока 2024/.test(d.value||'')) y.description={value:'<p><strong>Нет в Книге игрока 2024</strong> — заклинание из «Котла Таши со всякой всячиной» (правила 2014). Используйте с согласия Мастера.</p>'+(d.value||'')}; },
-    'Freezing Sphere':y=>{ const p=(y.damage&&y.damage.parts)||[]; if(p[0]) p[0][1]='cold'; else y.damage={parts:[['10d6','cold']]}; }
+    'Freezing Sphere':y=>{ const p=(y.damage&&y.damage.parts)||[]; if(p[0]) p[0][1]='cold'; else y.damage={parts:[['10d6','cold']]}; },
+    /* круг 34, К6: урон и спасбросок, которых нет в данных */
+    'Flaming Sphere':sv('dex','2d6','fire','1d6'),
+    'Heat Metal':sv('con','2d8','fire','1d8'),
+    'Delayed Blast Fireball':sv('dex','12d6','fire','1d6'),
+    'Conjure Animals':sv('dex','3d10','slashing','1d10'),
+    'Conjure Celestial':sv('dex','6d12','radiant','1d12'),
+    'Conjure Elemental':sv('dex','8d8','lightning','1d8'),
+    'Prismatic Wall':sv('dex','12d6','fire'),
+    'Symbol':sv('con','10d10','necrotic'),
+    'Glyph of Warding':sv('dex','5d8','','1d8'),
+    'Dragon\'s Breath':sv('dex','3d6','','1d6'),
+    'Guardian of Faith':sv('dex','20','radiant'),
+    'Forbiddance':y=>{ y.damage={parts:[['5d10','radiant']]}; },
+    'Lightning Arrow':y=>{ y.scaling={mode:'level',formula:'1d8'}; },
+    'Power Word Stun':sv('con'),'Holy Aura':sv('con'),'Sanctuary':sv('wis'),'Antipathy/Sympathy':sv('wis'),'Forcecage':sv('cha'),'Magic Jar':sv('cha'),'Wall of Stone':sv('dex')
   };
   const fix=()=>{ let n=0; Object.values(CAT).forEach(o=>{ const m=String(o&&o.name||'').match(/\[(.*)\]\s*$/); const f=m&&P[m[1]]; if(f&&!o._k26){ o.system=o.system||{}; f(o.system); o._k26=1; n++; } }); return n; };
   const t0=Date.now(); (function w(){ if(Object.keys(CAT).length){ const n=fix(); window._K26n=n; if(n&&typeof C!=='undefined'&&C&&typeof render==='function') try{ render(); }catch(e){} return; } if(Date.now()-t0<15000) setTimeout(w,150); })();
