@@ -427,7 +427,7 @@ function luClassFx(d,K,L,src){
 }
 function luStyleAdd(d,n,src){ const st=STYLES.concat(Object.values(STYLES_ALT)).find(x=>x[0]===n); if(!st) return; luSpoiler('feats','Боевой стиль: '+st[0],phbText(st[0],st[1]),'Черта боевого стиля'); if(st[0]==='Оборона') d.bonuses.push({target:'ac',mode:'add',value:1,cond:'armor',source:src('feat','Оборона')}); }
 /* к36 (F47-1, F47-6, ПГ-4): снимок перед повышением — всё, что зависит от уровня и боя. Вещи, оружие, монеты, настройка, заметки, внешность — остаются как сейчас */
-const LVL_UI=['wild','slotsUsed','pactUsed','hdUsed','mc','fx','exh','aidLv','wm','todo','todoOff','extraCantrips','landType','featFx','featSpd','natRecUsed','relentUsed','relRage','wAspect','spellOv','resMan','agon','wProfX','slotWas','wizPick','subPick','resHold'];
+const LVL_UI=['wild','slotsUsed','pactUsed','hdUsed','mc','fx','exh','aidLv','wm','todo','todoOff','extraCantrips','landType','featFx','featSpd','natRecUsed','relentUsed','relRage','wAspect','spellOv','resMan','agon','wProfX','slotWas','wizPick','subPick','resHold','man','lesson','pactOwn','pactWas'];
 const LVL_TXT=['traits','feats','features','prof'];
 function lvlSnap(from,hadMc){ slotMark(); const ui={}; LVL_UI.forEach(k=>{ if(C.ui[k]!==undefined&&!(k==='mc'&&hadMc===false)) ui[k]=C.ui[k]; }); C.ui.lvlUndo=(C.ui.lvlUndo||[]).slice(-4); C.ui.lvlUndo.push({v:3,from,d:JSON.stringify(C.d),spells:JSON.stringify(C.lss.spells||{}),ui:JSON.stringify(ui)}); }
 function lvlUndo(){ const u=(C.ui.lvlUndo||[]).slice(-1)[0]; if(!u) return; askThen('Откатить повышение до '+u.from+' уровня?\n\nХиты, ячейки, ресурсы, эффекты, характеристики, навыки, умения, черты и заклинания вернутся к состоянию перед повышением — вместе с правками, сделанными в них позже. Вещи, оружие, монеты, заметки и внешность останутся как сейчас.'+((u.books||[]).length?' Изученные после повышения книги вернутся в вещи: '+u.books.map(b=>'«'+b.x.n+'»').join(', ')+'.':''),()=>{ C.ui.lvlUndo.pop(); lvlUndoGo(u); },{yes:'Откатить',danger:1}); }
@@ -741,7 +741,7 @@ function mcThirdBack(B){ let o=null; try{ o=typeof C.lss?.data==='string'&&C.lss
   const same=(+o.info?.level?.value||0)===lvl(), put=same?was:hand.filter(b=>b.mode==='add'); if(!put.length) return; C.d.bonuses=(C.d.bonuses||[]).filter(b=>!same||!slotRec(b)).concat(JSON.parse(JSON.stringify(put))); setTimeout(()=>toast('Ячейки заклинаний: возвращено внесённое вами — '+esc(put.filter(b=>b.source?.kind!=='classFeature').map(slotTxt).join('; ')),8000),300); }
 const slotTxt=b=>b.target.slice(10)+' круг: '+(b.mode==='add'?sg(slotVal(b)):slotVal(b))+(b.source?.label?' («'+b.source.label+'»)':'');
 /* круги, где записано меньше, чем по таблице: [круг, в листе, по таблице] */
-function mcThirdLow(){ if(!mcThirds().length) return []; const E=mcSlots(); return Object.keys(E).map(k=>[k,+bset('spellSlot.'+k)||0,E[k]]).filter(x=>x[1]<x[2]); }
+function mcThirdLow(){ if(!mcThirds().length) return []; const E=mcSlots(); return Object.keys(E).map(k=>[k,+bset('spellSlot.'+k)||0,E[k]]).filter(x=>x[1]<x[2]&&!slotOwn(x[0])); }
 function mcThirdGo(){ const L=mcThirdLow(); C.d.bonuses=(C.d.bonuses||[]).filter(b=>!(slotRec(b)&&b.mode==='set'&&L.some(x=>b.target==='spellSlot.'+x[0]))); L.forEach(([k,,n])=>C.d.bonuses.push(slotNew(k,n))); mcThirds().forEach(m=>{ m.sl=2; }); save(); render(); toast('Ячейки по таблице: '+L.map(x=>x[0]+' круг — '+x[2]).join(', ')); }
 (function(){ const _r=render; render=function(){ try{ mcThirdFix(); }catch(e){ console.warn('mcThirdFix',e); } return _r.apply(this,arguments); }; })();
 const slotNew=(k,n,l)=>({target:'spellSlot.'+k,mode:'set',value:n,source:{kind:'classFeature',refId:'spell-slots',label:l||'Ячейки (мультикласс)'}});
@@ -753,7 +753,7 @@ function slotPut(d,E,label){ const U=C.ui, T=SLOT0&&SLOT0.id===C.id?SLOT0.t:{}, 
   if(has){ (d.bonuses||[]).forEach(b=>{ if(slotRec(b)&&b.mode==='set') L[b.target.slice(10)]=b; }); Object.entries(L).forEach(([k,b])=>{ if(!hand(b)) return; const v=slotVal(b), n=+E[k]||0; if(v===n||v===(+T[k]||0)) return; /* F53-5: было ровно по таблице — и у колдуна, когда круг договора сменился */ (U.slotWas=U.slotWas||{})[k]=JSON.parse(JSON.stringify(b)); }); }
   /* F52-7: таблицы нет — внесённое не трогать */ d.bonuses=(d.bonuses||[]).filter(b=>!slotRec(b)||slotAdd(b)||(!has&&hand(b))); Object.entries(E).forEach(([k,n])=>{ if(n) d.bonuses.push(slotNew(k,n,label)); }); }
 /* [круг, прежняя запись, сейчас] */
-function slotLost(){ return Object.entries(C?.ui?.slotWas||{}).map(([k,b])=>[k,b,+bset('spellSlot.'+k)||0]).filter(([k,b,n])=>slotVal(b)!==n&&!(!n&&cls()==='warlock'&&!(C.ui.mc||[]).length&&[...Array(clsLvl())].some((_,i)=>+luSlots('warlock',i+1)[k]===slotVal(b)))); /* F53-5: и записанное v65 */ }
+function slotLost(){ return Object.entries(C?.ui?.slotWas||{}).map(([k,b])=>[k,b,+bset('spellSlot.'+k)||0]).filter(([k,b,n])=>slotVal(b)!==n&&!(!n&&!C.ui.pactWas&&cls()==='warlock'&&!(C.ui.mc||[]).length&&[...Array(clsLvl())].some((_,i)=>+luSlots('warlock',i+1)[k]===slotVal(b)))); /* F53-5: и записанное v65 */ }
 function slotBack(){ const L=slotLost(); if(!L.length) return; const K=L.map(x=>'spellSlot.'+x[0]); C.d.bonuses=(C.d.bonuses||[]).filter(b=>!(slotRec(b)&&b.mode==='set'&&K.includes(b.target))).concat(L.map(x=>JSON.parse(JSON.stringify(x[1])))); delete C.ui.slotWas; save(); render(); toast('Ячейки заклинаний: возвращено — '+esc(L.map(x=>slotTxt(x[1])).join('; '))); }
 function mcSetSlots(d){ if(!(C.ui.mc||[]).length) return; slotPut(d,mcSlots()); } /* надбавки игрока остаются */
 function mcApply(){ if(!MCS||!C) return; /* круг 43: второе нажатие «Применить» */ const k=MCS.k; if(!k) return; const hadMc='mc' in C.ui; const d=C.d, mc=C.ui.mc=C.ui.mc||[]; let e=mc.find(m=>m.k===k); const n=(e?.L||0)+1, TL=lvl()+1;
@@ -823,7 +823,7 @@ const NAME_REV={}; Object.keys(NAME_ALIAS).forEach(k=>{ (NAME_REV[NAME_ALIAS[k]]
 /* F12-1: ячейки договора колдуна — отдельной строкой «договор · вернутся после короткого отдыха» (при мультиклассе не смешиваются с обычными).
    Модель данных прежняя (одна шкала на круг, короткий отдых возвращает первые p): строка договора — первые p отметок, обычная — остальные. */
 (function(){ const _sr=slotRows; slotRows=function(){ const wl=cls()==='warlock'?clsLvl():+((C.ui.mc||[]).find(m=>m.k==='warlock')?.L||0); if(!wl||typeof luSlots!=='function') return _sr.apply(this,arguments);
-  const sl=slots(), P=luSlots('warlock',wl)||{}; const ks=Object.keys(sl); if(!ks.length) return _sr.apply(this,arguments); const U=C.ui.slotsUsed=C.ui.slotsUsed||{};
+  const sl=slots(), P=pactTab(); const ks=Object.keys(sl); if(!ks.length) return _sr.apply(this,arguments); const U=C.ui.slotsUsed=C.ui.slotsUsed||{};
   const row=(k,n,used,off,lab)=>{ let dots=''; for(let i=0;i<n;i++) dots+='<button class="dot'+(i<used?' used':'')+'" onclick="slotTap('+k+','+(off+i)+')"></button>'; return '<div class="card slots"><span class="lv"><b>'+k+'</b> круг'+(lab?'<small class="slab" title="'+(/договор/.test(lab)?'Ячейки договора: вернутся после короткого отдыха':'Обычные ячейки: вернутся после долгого отдыха')+'" style="display:block;font-size:0.58824rem;color:var(--acct);white-space:nowrap">'+(/договор/.test(lab)?'договор ☀':'обычные ☾')+'</small>':'')+'</span><span class="dotrow">'+dots+'</span><span class="muted" style="margin-left:auto;font-size:0.70588rem">'+(n-used)+'/'+n+'</span></div>'; };
   const sp=pactMig(), PU=C.ui.pactUsed||{};
   let h=''; ks.forEach(k=>{ const n=sl[k], u=+U[k]||0, p=Math.min(n,+P[k]||0); if(sp){ if(p) h+=row(k,p,Math.min(p,+PU[k]||0),0,'договор · вернутся после короткого отдыха'); if(n-p>0) h+=row(k,n-p,Math.min(n-p,u),p,'обычные · долгий отдых'); return; } if(p) h+=row(k,p,Math.min(u,p),0,'договор · вернутся после короткого отдыха'); if(n-p>0) h+=row(k,n-p,Math.max(0,u-p),p,p?'обычные · долгий отдых':''); });
@@ -831,13 +831,13 @@ const NAME_REV={}; Object.keys(NAME_ALIAS).forEach(k=>{ (NAME_REV[NAME_ALIAS[k]]
 /* F14-7: мультикласс с колдуном — договорные ячейки учитываются отдельно (C.ui.pactUsed), обычные — в C.ui.slotsUsed */
 function pactWl(){ return C?(cls()==='warlock'?clsLvl():+((C.ui.mc||[]).find(m=>m.k==='warlock')?.L||0)):0; }
 function pactSplit(){ return !!(C&&pactWl()&&(C.ui.mc||[]).length&&typeof luSlots==='function'); }
-function pactMig(){ if(!pactSplit()) return false; const P=luSlots('warlock',pactWl())||{}, U=C.ui.slotsUsed=C.ui.slotsUsed||{}, sl=slots();
+function pactMig(){ if(!pactSplit()) return false; const P=pactTab(), U=C.ui.slotsUsed=C.ui.slotsUsed||{}, sl=slots();
   if(!C.ui.pactUsed){ const PU={}; Object.keys(P).forEach(k=>{ const u=+U[k]||0, p=Math.min(u,+P[k]||0); if(p){ PU[k]=p; U[k]=u-p; } }); C.ui.pactUsed=PU; }
-  const PU=C.ui.pactUsed; Object.keys(P).forEach(k=>{ const p=Math.min(+sl[k]||0,+P[k]||0), reg=Math.max(0,(+sl[k]||0)-p), u=+U[k]||0; if(u>reg){ PU[k]=Math.min(p,(+PU[k]||0)+u-reg); U[k]=reg; } }); /* старый общий счёт: сверх обычных — договорные */
+  const PU=C.ui.pactUsed; Object.keys(P).forEach(k=>{ const p=Math.min(+sl[k]||0,+P[k]||0), reg=Math.max(0,(+sl[k]||0)-p), u=+U[k]||0; if(u>reg&&!slotOwn(k)){ PU[k]=Math.min(p,(+PU[k]||0)+u-reg); U[k]=reg; } }); /* старый общий счёт: сверх обычных — договорные */
   return true; }
 function pactUsedAt(k){ return pactSplit()?(+(C.ui.pactUsed||{})[k]||0):0; }
-(function(){ const _t=slotTap; slotTap=function(k,i){ if(!pactMig()) return _t.apply(this,arguments); const P=luSlots('warlock',pactWl())||{}, n=slots()[k]||0, p=Math.min(n,+P[k]||0);
-  if(i<p){ const PU=C.ui.pactUsed, u=+PU[k]||0; PU[k]=i<u?Math.max(0,u-1):Math.min(p,u+1); } else { const U=C.ui.slotsUsed=C.ui.slotsUsed||{}, u=+U[k]||0, j=i-p; U[k]=j<u?Math.max(0,u-1):Math.min(n-p,u+1); }
+(function(){ const _t=slotTap; slotTap=function(k,i){ if(!pactMig()) return _t.apply(this,arguments); const P=pactTab(), n=slots()[k]||0, p=Math.min(n,+P[k]||0);
+  if(i<p){ const PU=C.ui.pactUsed, u=Math.min(p,+PU[k]||0); PU[k]=i<u?Math.max(0,u-1):Math.min(p,u+1); } else { const U=C.ui.slotsUsed=C.ui.slotsUsed||{}, u=Math.min(n-p,+U[k]||0), j=i-p; U[k]=j<u?Math.max(0,u-1):Math.min(n-p,u+1); }
   save(); renderFight(); renderMagic(); applyCollapse(); }; })();
 
 /* ---------- Р, круг 5 ---------- */

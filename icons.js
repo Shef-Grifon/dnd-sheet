@@ -104,7 +104,7 @@ const icObs=new MutationObserver(ms=>{ for(const m of ms) m.addedNodes.forEach(n
 icSweep(document.body); icObs.observe(document.body,{childList:true,subtree:true});
 
 /* ===== круг 13: цвет и значок у каждого раздела (заголовок h2 + его карточки) ===== */
-const SEC_C=[[/^(Оружие|Атаки и заклинания|Доспехи)/,'red','swords'],[/^Состояния/,'amber','clock'],[/^Бонусные действия/,'blue','bolt'],[/^Ячейки/,'violet','target'],[/^Заговоры/,'violet','finger'],[/^(Заклинания|Подготовленные|Книга заклинаний)/,'violet','sbook'],
+const SEC_C=[[/^(Оружие|Атаки и заклинания|Доспехи)/,'red','swords'],[/^Приёмы мастера боя/,'red','swords'],[/^Состояния/,'amber','clock'],[/^Бонусные действия/,'blue','bolt'],[/^Ячейки/,'violet','target'],[/^Заговоры/,'violet','finger'],[/^(Заклинания|Подготовленные|Книга заклинаний)/,'violet','sbook'],
  [/^Ресурсы/,'teal','boxes'],[/^Спасброски/,'green','shcheck'],[/^Характеристики/,'green','dice'],[/^Пассивные/,'green','eye'],[/^Чувства/,'green','sun'],[/^Сопротивления/,'green','shhalf'],[/^(Владения|Языки)/,'gray','globe'],[/^Инструменты/,'gray','tools'],
  [/^Монеты/,'gold','coin'],[/^Настройка/,'violet','gem'],[/^Предметы/,'gold','chest'],[/^Снаряжение/,'gold','pack'],[/^Вес/,'gold','weight'],[/^Умения/,'orange','fist'],[/^Черты/,'orange','rosette'],[/^Дополнительные/,'orange','starplus'],[/^Существа/,'green','paw'],
  [/^Характер/,'pink','masks'],[/^Внешность/,'pink','user'],[/^Предыстория/,'pink','scroll'],[/^Союзники/,'pink','castle'],[/^Цели/,'pink','arrowt'],[/^Заметки/,'pink','note'],[/^Оформление/,'gray','palette'],[/^Файл/,'gray','folder'],[/^Основное/,'gray','idcard']];
