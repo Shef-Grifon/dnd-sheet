@@ -822,7 +822,7 @@ async function importFiles(files){
   const rep=[]; let okN=0;
   for(const f of files){ try{ let raw; try{ raw=JSON.parse(await f.text()); }catch(e){ throw new Error('файл повреждён или это не JSON-файл персонажа'); } const c=importLss(raw); { const K=C; C=c; window._renderStrict=1; try{ render(); }catch(e){ /* F34-1: сначала пробуем без данных приложения */ const keep=c.ui; try{ c.ui={...(c.ui||{}),fx:[],todo:[],wild:undefined,mc:c.ui?.mc}; render(); setTimeout(()=>toast('⚠ Часть данных приложения в файле повреждена (эффекты, задачи) — она пропущена, остальное загружено',7000),400); }catch(e2){ c.ui=keep; throw new Error('данные персонажа в файле повреждены — лист не удаётся показать'); } }finally{ window._renderStrict=0; C=K; } } okN++; const nm=c.d.name?.value||f.name;
     const same=chars.find(x=>(x.d.name?.value||'')===nm&&(x.d.info?.charClass?.id||'')===(c.d.info?.charClass?.id||'')); // F3-3: тот же персонаж уже есть
-    if(same&&await ask('«'+nm+'» уже есть на этом устройстве.\n\n«Заменить» — обновить его данными из файла (заметки и отметки приложения сохранятся).\n«Копией» — добавить отдельной копией.',{yes:'Заменить',no:'Копией'})){ c.id=same.id; c.ui=Object.assign({},same.ui,c.appUi||{},{exh:c.ui.exh}); if(same.ava) c.ava=same.ava; chars=chars.map(x=>x.id===same.id?c:x); C=c; rep.push('✔ '+nm+' — заменён'); continue; }
+    if(same&&await ask('«'+nm+'» уже есть на этом устройстве.\n\n«Заменить» — обновить его данными из файла (заметки и отметки приложения сохранятся).\n«Копией» — добавить отдельной копией.',{yes:'Заменить',no:'Копией'})){ c.id=same.id; c.ui=Object.assign({},same.ui,c.appUi||{},{exh:c.ui.exh}); if(c.ui.avatar!==same.ui?.avatar){ delete c.ui.avatarSrc; delete c.ui.avatarCrop; } /* к41: портрет из файла — исходник прежнего фото к нему не подходит */ if(same.ava) c.ava=same.ava; chars=chars.map(x=>x.id===same.id?c:x); C=c; rep.push('✔ '+nm+' — заменён'); continue; }
     if(same){ c.d.name={...(c.d.name||{}),value:nm+' (копия)'}; } chars.push(c); C=c; rep.push('✔ '+(c.d.name?.value||f.name)); }catch(e){ rep.push('✖ Не удалось импортировать «'+esc(f.name)+'»: '+esc(/[а-яё]/i.test(e.message)?e.message:'файл повреждён или имеет неизвестный формат')); } } /* круг 24, F31-8/F31-9 */
   if(okN){ save(); start(); } toast('<b>Импорт</b><br>'+rep.join('<br>'),okN?undefined:7000);
   if(C&&okN) showReport();
@@ -976,17 +976,22 @@ function spKs(){ if(!C||typeof mcCT!=='function') return []; const m=cls(); retu
 function spPrim(){ const K=spKs(); if(!K.length) return ''; if(K[0]===cls()) return K[0]; return K.find(k=>spAbOf(k)===spellAb())||(C.ui.spBase?K[0]:''); }
 const spKAb=k=>k&&k===spPrim()?spellAb()||spAbOf(k):spAbOf(k), spBest=()=>spellAb()||['int','wis','cha'].reduce((x,y)=>mod(y)>mod(x)?y:x);
 /* класс по источнику выданного заклинания: класс, подкласс, арканум */
-function spSrc(src){ src=String(src||''); if(/^Мистический арканум/.test(src)) return 'warlock'; if(/^Круг земли/.test(src)) return 'druid'; return [cls(),...(C.ui.mc||[]).map(m=>m.k)].find(k=>k&&(src===CLASS_RU[k]||Object.values(CLS[k]?.subs||{}).some(x=>x.n===src)))||''; }
+function spSrc(src){ src=String(src||''); { /* F52-6: источники файла LSS — «srd-2024:paladin», «srd-2024:acolyte» */ const l=spLss(src); if(l) return [cls(),...(C.ui.mc||[]).map(m=>m.k)].find(k=>k&&(k===l||(CLS[k]?.subs||{})[l]))||(l===C.d.info?.charSubclass?.id?cls():''); } if(/^Мистический арканум/.test(src)) return 'warlock'; if(/^Круг земли/.test(src)) return 'druid'; return [cls(),...(C.ui.mc||[]).map(m=>m.k)].find(k=>k&&(src===CLASS_RU[k]||Object.values(CLS[k]?.subs||{}).some(x=>x.n===src)))||''; }
 function spTop(k){ const L=lvOf(k), i=spKs().indexOf(k), t=mcCT(k,k===cls()?0:i||1); const S=t==='third'?LU_FULL[Math.max(0,Math.ceil(L/3)-1)].map((x,j)=>x?j+1:0):Object.entries(luSlots(k,L)).map(([l,n])=>n?+l:0); return Math.max(0,...S,k==='warlock'&&typeof mystMax==='function'?mystMax():0); }
+const spLss=src=>(String(src||'').match(/^srd-2024:([^#]+)/)||[])[1]||'';
+/* предыстория, вид или черта из файла LSS */
+function spLssFeat(src){ const l=spLss(src), I=C.d.info||{}; return !!l&&!spSrc(src)&&(/^(magic-initiate|acolyte|sage|criminal|soldier|elf|gnome|tiefling|aasimar|human|dwarf|halfling|orc|dragonborn|goliath)/.test(l)||[I.background?.id,I.race?.id].includes(l)); }
 const spLists=k=>!LU_CASTER[k]?['wizard']:k==='bard'&&lvOf('bard')>=10?['bard','cleric','druid','wizard']:[k];
 function spWho(s){ if(!C) return {k:'',ab:''}; const P=spPrim(), hd=()=>({k:P,ab:P?spKAb(P):spBest()}), K=spKs(), S=C.lss?.spells||{}, o=C.ui.spAb?.[s.id];
   if(o){ const [t,v]=o.split(':'); if(t==='ab') return {k:'-',ab:v,man:1}; if(lvOf(v)>0) return {k:v,ab:spKAb(v),man:1}; }
   const G=(S.granted||[]).filter(g=>g&&g.id===s.id), a=G.find(g=>g.ab); if(a) return {k:'-',ab:a.ab,src:a.source};
   for(const g of G){ const k=spSrc(g.source); if(k) return {k,ab:spKAb(k)}; }
-  if(!(S.prepared||[]).includes(s.id)){ const g=G.find(g=>g.source&&g.source!=='manual'&&(g.source===C.d.info?.race?.value||(typeof FEAT_SPELL!=='undefined'&&(FEAT_SPELL[luFeatBase(g.source)]||/^Телекинетик/.test(g.source))))); if(g) return {k:'-',ab:spBest(),src:g.source,ask:1}; }
+  if(!(S.prepared||[]).includes(s.id)){ const g=G.find(g=>g.source&&g.source!=='manual'&&(g.source===C.d.info?.race?.value||spLssFeat(g.source)||(typeof FEAT_SPELL!=='undefined'&&(FEAT_SPELL[luFeatBase(g.source)]||/^Телекинетик/.test(g.source))))); if(g) return {k:'-',ab:spBest(),src:g.source,ask:1}; }
   if(!K.length||(K.length===1&&P)) return hd(); if(K.length===1) return {k:K[0],ab:spKAb(K[0])};
   let L=K.filter(k=>spLists(k).some(c=>(s.cls||[]).includes(c))); if(s.l>0){ const T=L.filter(k=>spTop(k)>=s.l); if(T.length) L=T; if(L.length>1&&L.includes('wizard')&&(S.prepared||[]).includes(s.id)) L=(S.book||[]).includes(s.id)?['wizard']:L.filter(k=>k!=='wizard'); }
   const k=L.includes(P)?P:L[0]; return k?{k,ab:spKAb(k),amb:L.length>1?L:null}:hd(); }
+/* F52-5: «Амулет набожного +2» + « +2» читалось как +4 */
+const fwName=s=>String(s||'').replace(/\s*\+\s*\d+(?=\s*(,|$))/g,'');
 function spNums(k,ab){ const o=FOC_K; FOC_K=k||''; try{ const m=mod(ab), fd=focusB('dc'), fa=focusB('atk'); return {k,ab,fd,fa,fw:fd||fa?focusB('why'):'',dc:8+prof()+m+fd,at:prof()+m+fa-exhP()}; } finally{ FOC_K=o; } }
 const SP_GEN={barbarian:'варвара',monk:'монаха',fighter:'мистического рыцаря',rogue:'мистического ловкача',warlock:'колдуна',cleric:'жреца',paladin:'паладина',wizard:'волшебника',druid:'друида',ranger:'следопыта',bard:'барда',sorcerer:'чародея'};
 /* числа заклинания по английскому названию — для скакуна, духов призыва */
@@ -1144,7 +1149,7 @@ function spellRow(s,opts={}){
   const pin=opts.pin?'<span class="pin'+(opts.pinned?' on':'')+'" data-pin="'+s.id+'" title="Закрепить вне лимита">📌</span>':'';
   const prep=opts.prep!=null?'<span class="prep'+(opts.prep?' on':'')+'" data-prep="'+s.id+'" title="Подготовлено"></span>':'';
   const sub=opts.sub||[s.r,s.t,s.d].filter(Boolean).join(' · ');
-  const why=(s.kind==='atk'?'<b>Атака: к20 '+(at<0?'− ':'+ ')+Math.abs(at)+'</b><br>Откуда '+sg(at)+': '+atkWhy(at,[[AB_RU[ab],mod(ab)],['бонус владения',prof()]].concat(N.fa?[[N.fw,N.fa]]:[]))+'<br>':'')+(s.kind==='save'?'<b>Сл '+dc+'</b> = 8 + '+AB_RU[ab]+' '+sg(mod(ab))+' + бонус владения +'+prof()+(N.fd?' + '+esc(N.fw||'фокусировка')+' +'+N.fd:'')+' · спасбросок '+AB_RU[s.save]+'<br>':'')+spWhoHtml(s,W)+'<span class="muted">'+[s.l===0?'Заговор':s.l?s.l+' круг':'',s.sch,s.t,s.r,s.d,s.comp?'Компоненты: '+s.comp:''].filter(Boolean).map(esc).join(' · ')+'</span><br>'+(s.html?'<div class="desc">'+s.html+'</div>':esc(s.txt||''))+(s.kind!=='heal'&&(s.dmg||EVO_MULTI.has(s.en))&&evokerOn(s)?'<br><b>'+sg(mod('int'))+' — «Усиленное воплощение»</b>: модификатор Интеллекта к одному броску урона'+(EVO_MULTI.has(s.en)?' — добавьте сами к одному '+(s.en==='Magic Missile'?'дротику':'лучу'):' (уже в уроне)')+'.':'')+(SPELL_NOTE[s.en]?'<br><b>Ещё:</b> '+esc(SPELL_NOTE[s.en]):'')+(s.up&&!/^0\s*[dк]/i.test(String(s.up))?'<br>+'+esc(s.up)+' за каждый круг ячейки выше '+s.l+'-го':'')+(s.rit?'<br><b>Ритуал</b>':'')+(s.en?'<br><span class="muted">'+esc(s.en)+(s.src?' · '+esc(s.src):'')+'</span>':'')+(typeof spellCreatureBtn==="function"?spellCreatureBtn(s):"")+(typeof spellFreeBtn==='function'?spellFreeBtn(s):'');
+  const why=(s.kind==='atk'?'<b>Атака: к20 '+(at<0?'− ':'+ ')+Math.abs(at)+'</b><br>Откуда '+sg(at)+': '+atkWhy(at,[[AB_RU[ab],mod(ab)],['бонус владения',prof()]].concat(N.fa?[[fwName(N.fw),N.fa]]:[]))+'<br>':'')+(s.kind==='save'?'<b>Сл '+dc+'</b> = 8 + '+AB_RU[ab]+' '+sg(mod(ab))+' + бонус владения +'+prof()+(N.fd?' + '+esc(fwName(N.fw)||'фокусировка')+' +'+N.fd:'')+' · спасбросок '+AB_RU[s.save]+'<br>':'')+spWhoHtml(s,W)+'<span class="muted">'+[s.l===0?'Заговор':s.l?s.l+' круг':'',s.sch,s.t,s.r,s.d,s.comp?'Компоненты: '+s.comp:''].filter(Boolean).map(esc).join(' · ')+'</span><br>'+(s.html?'<div class="desc">'+s.html+'</div>':esc(s.txt||''))+(s.kind!=='heal'&&(s.dmg||EVO_MULTI.has(s.en))&&evokerOn(s)?'<br><b>'+sg(mod('int'))+' — «Усиленное воплощение»</b>: модификатор Интеллекта к одному броску урона'+(EVO_MULTI.has(s.en)?' — добавьте сами к одному '+(s.en==='Magic Missile'?'дротику':'лучу'):' (уже в уроне)')+'.':'')+(SPELL_NOTE[s.en]?'<br><b>Ещё:</b> '+esc(SPELL_NOTE[s.en]):'')+(s.up&&!/^0\s*[dк]/i.test(String(s.up))?'<br>+'+esc(s.up)+' за каждый круг ячейки выше '+s.l+'-го':'')+(s.rit?'<br><b>Ритуал</b>':'')+(s.en?'<br><span class="muted">'+esc(s.en)+(s.src?' · '+esc(s.src):'')+'</span>':'')+(typeof spellCreatureBtn==="function"?spellCreatureBtn(s):"")+(typeof spellFreeBtn==='function'?spellFreeBtn(s):'');
   return '<div class="attack'+(s.unknown?' unknown':'')+(opts.pinned?' pinned':'')+'" onclick="this.classList.toggle(\'open\')"><button class="name"><b>'+prep+esc(s.n)+marks+pin+'</b><small>'+esc(sub)+'</small></button><div class="'+cl1+'">'+v1+'</div><div class="'+cl2+'">'+v2+'</div><div class="why">'+why+'</div></div>';
 }
 function spellState(){
@@ -1283,8 +1288,8 @@ function spellAtk(){ return prof()+mod(spellAb())+focusB('atk')-exhP(); }
 function editSpellNums(){ const ab=spellAb(), m=mod(ab), fd=focusB('dc'), fa=focusB('atk'), fw=focusB('why'), e=exhP();
   const row=(l,v)=>'<div class="ovr-r"><span class="ovr-l">'+l+'</span><b>'+v+'</b><span></span></div>';
   openSheet('<h3>Сл и бонус атаки заклинаний <button class="done" onclick="saveSpellNums()">Готово</button></h3><div class="note">Считается автоматически из базовой характеристики, бонуса владения и магического фокуса.</div>'+
-   '<div class="lvl-h">Сл спасброска: '+spellDC()+'</div>'+row('База','8')+row('Модификатор характеристики',sg(m))+row('Бонус владения',sg(prof()))+(fd?row(esc(fw),sg(fd)):'')+
-   '<div class="lvl-h">Бонус атаки: '+sg(spellAtk())+'</div>'+row('Модификатор характеристики',sg(m))+row('Бонус владения',sg(prof()))+(fa?row(esc(fw),sg(fa)):'')+(e?row('Истощение',sg(-e)):'')+
+   '<div class="lvl-h">Сл спасброска: '+spellDC()+'</div>'+row('База','8')+row('Модификатор характеристики',sg(m))+row('Бонус владения',sg(prof()))+(fd?row(esc(fwName(fw)),sg(fd)):'')+
+   '<div class="lvl-h">Бонус атаки: '+sg(spellAtk())+'</div>'+row('Модификатор характеристики',sg(m))+row('Бонус владения',sg(prof()))+(fa?row(esc(fwName(fw)),sg(fa)):'')+(e?row('Истощение',sg(-e)):'')+
    '<div class="lvl-h">Базовая характеристика</div><select id="sab">'+AB.map(a=>'<option value="'+a+'"'+(a===ab?' selected':'')+'>'+AB_RU[a]+'</option>').join('')+'</select>'+mcFocusHtml()); }
 function saveSpellNums(){ const v=$('sab')?.value; if(v&&v!==spellAb()){ C.d.spellsInfo=C.d.spellsInfo||{}; C.d.spellsInfo.base=Object.assign(C.d.spellsInfo.base||{},{code:v}); } delete C.ui.spellOv; if(v&&v!==(SP_AB[cls()]||'')) C.ui.spBase=1; else delete C.ui.spBase; save(); render(); closeSheet(); }
 function openSpellEdit(){ if(!C) return; const S=C.lss.spells=C.lss.spells||{}; S.prepared=S.prepared||[]; S.book=S.book||[]; const st=spellState();
@@ -1645,18 +1650,18 @@ const DOM_READY=new Promise(r=>document.readyState==='loading'?document.addEvent
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>DOM_READY.then(()=>x)).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).catch(()=>{}).then(()=>DOM_READY).then(start);
 </script>
-<script src="levelup.js?v=62"></script>
-<script src="rules.js?v=62"></script>
-<script src="summons.js?v=62"></script>
-<script src="edit.js?v=62"></script>
-<script src="info.js?v=62"></script>
-<script src="create.js?v=62"></script>
-<script src="ref.js?v=62"></script>
-<script src="prof.js?v=62"></script>
-<script src="abil.js?v=62"></script>
-<script src="icons.js?v=62"></script>
-<script src="dsu.js?v=62"></script>
-<script src="catalog.js?v=62"></script>
-<script src="avatar.js?v=62"></script>
+<script src="levelup.js?v=63"></script>
+<script src="rules.js?v=63"></script>
+<script src="summons.js?v=63"></script>
+<script src="edit.js?v=63"></script>
+<script src="info.js?v=63"></script>
+<script src="create.js?v=63"></script>
+<script src="ref.js?v=63"></script>
+<script src="prof.js?v=63"></script>
+<script src="abil.js?v=63"></script>
+<script src="icons.js?v=63"></script>
+<script src="dsu.js?v=63"></script>
+<script src="catalog.js?v=63"></script>
+<script src="avatar.js?v=63"></script>
 </body>
 </html>

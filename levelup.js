@@ -389,7 +389,7 @@ function luApply(){ if(!LV||!C) return; /* ПБ-24: второе нажатие 
   LV.inv.forEach(n=>{ const x=INV.find(y=>y[0]===n); luSpoiler('features',n,'Воззвание: '+x[2],'Воззвание'); });
   luFeatures(L,LV.sub).forEach(f=>{ if(f[3]!=='style') luSpoiler('traits',f[0],f[1],f[2]+', '+L+' ур.'); });
   if(luThird(K)) d.spellsInfo={...(d.spellsInfo||{}),base:{code:'int'}};
-  if(luCT(K)){ d.bonuses=(d.bonuses||[]).filter(b=>!slotRec(b)||slotAdd(b)); Object.entries(luSlots(K,L)).forEach(([k,n])=>d.bonuses.push({target:'spellSlot.'+k,mode:'set',value:n,source:{kind:'classFeature',refId:'spell-slots',label:'Ячейки'}})); }
+  if(luCT(K)) slotPut(d,(C.ui.mc||[]).length?mcSlots():luSlots(K,L),'Ячейки');
   d.resources=d.resources||{}; luResMigrate(d); luResAdd(d,LU_RES[K],L,'class');
   luResAdd(d,LU_RES2[K],L,'class'); luResAdd(d,LU_RES_SUB[LV.sub||luSubKey()],L,'subclass'); { const SK=LV.sub||luSubKey(), upP=t=>{ if(!d.bonuses.some(b=>b.target===t)) d.bonuses.push({target:t,mode:'upgrade',value:1,source:{kind:'subclass',label:'Коллегия доблести'}}); };
     if(K==='bard'&&SK==='valor'&&L>=3){ upP('prof.armor-medium'); upP('prof.armor-label'); upP('prof.weapon-martial'); } // Боевая подготовка
@@ -423,9 +423,9 @@ function luClassFx(d,K,L,src){
 }
 function luStyleAdd(d,n,src){ const st=STYLES.concat(Object.values(STYLES_ALT)).find(x=>x[0]===n); if(!st) return; luSpoiler('feats','Боевой стиль: '+st[0],phbText(st[0],st[1]),'Черта боевого стиля'); if(st[0]==='Оборона') d.bonuses.push({target:'ac',mode:'add',value:1,cond:'armor',source:src('feat','Оборона')}); }
 /* к36 (F47-1, F47-6, ПГ-4): снимок перед повышением — всё, что зависит от уровня и боя. Вещи, оружие, монеты, настройка, заметки, внешность — остаются как сейчас */
-const LVL_UI=['wild','slotsUsed','pactUsed','hdUsed','mc','fx','exh','aidLv','wm','todo','todoOff','extraCantrips','landType','featFx','featSpd','natRecUsed','relentUsed','relRage','wAspect','spellOv','resMan','agon','wProfX'];
+const LVL_UI=['wild','slotsUsed','pactUsed','hdUsed','mc','fx','exh','aidLv','wm','todo','todoOff','extraCantrips','landType','featFx','featSpd','natRecUsed','relentUsed','relRage','wAspect','spellOv','resMan','agon','wProfX','slotWas'];
 const LVL_TXT=['traits','feats','features','prof'];
-function lvlSnap(from,hadMc){ const ui={}; LVL_UI.forEach(k=>{ if(C.ui[k]!==undefined&&!(k==='mc'&&hadMc===false)) ui[k]=C.ui[k]; }); C.ui.lvlUndo=(C.ui.lvlUndo||[]).slice(-4); C.ui.lvlUndo.push({v:3,from,d:JSON.stringify(C.d),spells:JSON.stringify(C.lss.spells||{}),ui:JSON.stringify(ui)}); }
+function lvlSnap(from,hadMc){ slotMark(); const ui={}; LVL_UI.forEach(k=>{ if(C.ui[k]!==undefined&&!(k==='mc'&&hadMc===false)) ui[k]=C.ui[k]; }); C.ui.lvlUndo=(C.ui.lvlUndo||[]).slice(-4); C.ui.lvlUndo.push({v:3,from,d:JSON.stringify(C.d),spells:JSON.stringify(C.lss.spells||{}),ui:JSON.stringify(ui)}); }
 function lvlUndo(){ const u=(C.ui.lvlUndo||[]).slice(-1)[0]; if(!u) return; askThen('Откатить повышение до '+u.from+' уровня?\n\nХиты, ячейки, ресурсы, эффекты, характеристики, навыки, умения, черты и заклинания вернутся к состоянию перед повышением — вместе с правками, сделанными в них позже. Вещи, оружие, монеты, заметки и внешность останутся как сейчас.'+((u.books||[]).length?' Изученные после повышения книги вернутся в вещи: '+u.books.map(b=>'«'+b.x.n+'»').join(', ')+'.':''),()=>{ C.ui.lvlUndo.pop(); lvlUndoGo(u); },{yes:'Откатить',danger:1}); }
 /* что из текущего листа переносится через откат */
 function lvlKeep(d,now){ ['coins','attunementsList','name','avatar','subInfo'].forEach(k=>{ if(now[k]!==undefined) d[k]=now[k]; });
@@ -733,13 +733,23 @@ function mcThirdFix(){ const L=mcThirds(); if(!L.length||L.every(m=>m.sl===2)) r
 /* v63 один раз могла заменить внесённое в LSS расчётом. Исходный файл хранится в C.lss.data: тот же уровень — вернуть записи как были; уровень уже другой — ячейки пересчитало повышение, вернуть только надбавки */
 function mcThirdBack(B){ let o=null; try{ o=typeof C.lss?.data==='string'&&C.lss.data?JSON.parse(C.lss.data):null; }catch(e){} if(!o) return; const was=(o.bonuses||[]).filter(slotRec), hand=was.filter(b=>b.source?.kind!=='classFeature'); if(!hand.length||B.some(b=>b.source?.label!=='Ячейки (мультикласс)')) return;
   const same=(+o.info?.level?.value||0)===lvl(), put=same?was:hand.filter(b=>b.mode==='add'); if(!put.length) return; C.d.bonuses=(C.d.bonuses||[]).filter(b=>!same||!slotRec(b)).concat(JSON.parse(JSON.stringify(put))); setTimeout(()=>toast('Ячейки заклинаний: возвращено внесённое вами — '+esc(put.filter(b=>b.source?.kind!=='classFeature').map(slotTxt).join('; ')),8000),300); }
-const slotTxt=b=>b.target.slice(10)+' круг: '+(b.mode==='add'?sg(+b.value||0):b.value)+(b.source?.label?' («'+b.source.label+'»)':'');
+const slotTxt=b=>b.target.slice(10)+' круг: '+(b.mode==='add'?sg(slotVal(b)):slotVal(b))+(b.source?.label?' («'+b.source.label+'»)':'');
 /* круги, где записано меньше, чем по таблице: [круг, в листе, по таблице] */
 function mcThirdLow(){ if(!mcThirds().length) return []; const E=mcSlots(); return Object.keys(E).map(k=>[k,+bset('spellSlot.'+k)||0,E[k]]).filter(x=>x[1]<x[2]); }
 function mcThirdGo(){ const L=mcThirdLow(); C.d.bonuses=(C.d.bonuses||[]).filter(b=>!(slotRec(b)&&b.mode==='set'&&L.some(x=>b.target==='spellSlot.'+x[0]))); L.forEach(([k,,n])=>C.d.bonuses.push(slotNew(k,n))); mcThirds().forEach(m=>{ m.sl=2; }); save(); render(); toast('Ячейки по таблице: '+L.map(x=>x[0]+' круг — '+x[2]).join(', ')); }
 (function(){ const _r=render; render=function(){ try{ mcThirdFix(); }catch(e){ console.warn('mcThirdFix',e); } return _r.apply(this,arguments); }; })();
-const slotNew=(k,n)=>({target:'spellSlot.'+k,mode:'set',value:n,source:{kind:'classFeature',refId:'spell-slots',label:'Ячейки (мультикласс)'}});
-function mcSetSlots(d){ if(!(C.ui.mc||[]).length) return; d.bonuses=(d.bonuses||[]).filter(b=>!slotRec(b)||slotAdd(b)); Object.entries(mcSlots()).forEach(([k,n])=>{ if(n) d.bonuses.push(slotNew(k,n)); }); } /* надбавки игрока остаются */
+const slotNew=(k,n,l)=>({target:'spellSlot.'+k,mode:'set',value:n,source:{kind:'classFeature',refId:'spell-slots',label:l||'Ячейки (мультикласс)'}});
+/* круг 41 (остаток F51-6): повышение ставит ячейки по таблице; число, вписанное не приложением, запоминается в C.ui.slotWas {круг: запись} — напоминание с кнопкой «Вернуть прежнее».
+   Не запоминается, если число совпадало с прежней таблицей (выросло само) или совпало с новой. SLOT0 — таблица до повышения */
+let SLOT0=null; const slotVal=b=>Math.max(b.mode==='add'?-99:0,+(b.value??evalX(b.expr))||0);
+function slotMark(){ try{ SLOT0=C?{id:C.id,t:mcSlots()}:null; }catch(e){ SLOT0=null; } }
+function slotPut(d,E,label){ const U=C.ui, T=SLOT0&&SLOT0.id===C.id?SLOT0.t:{}, L={}, has=Object.values(E).some(n=>n>0), hand=b=>slotRec(b)&&b.source?.kind!=='classFeature';
+  if(has){ (d.bonuses||[]).forEach(b=>{ if(slotRec(b)&&b.mode==='set') L[b.target.slice(10)]=b; }); Object.entries(L).forEach(([k,b])=>{ if(!hand(b)) return; const v=slotVal(b), n=+E[k]||0; if(v===n||(v===(+T[k]||0)&&n>v)) return; (U.slotWas=U.slotWas||{})[k]=JSON.parse(JSON.stringify(b)); }); }
+  /* F52-7: таблицы нет — внесённое не трогать */ d.bonuses=(d.bonuses||[]).filter(b=>!slotRec(b)||slotAdd(b)||(!has&&hand(b))); Object.entries(E).forEach(([k,n])=>{ if(n) d.bonuses.push(slotNew(k,n,label)); }); }
+/* [круг, прежняя запись, сейчас] */
+function slotLost(){ return Object.entries(C?.ui?.slotWas||{}).map(([k,b])=>[k,b,+bset('spellSlot.'+k)||0]).filter(([k,b,n])=>slotVal(b)!==n); }
+function slotBack(){ const L=slotLost(); if(!L.length) return; const K=L.map(x=>'spellSlot.'+x[0]); C.d.bonuses=(C.d.bonuses||[]).filter(b=>!(slotRec(b)&&b.mode==='set'&&K.includes(b.target))).concat(L.map(x=>JSON.parse(JSON.stringify(x[1])))); delete C.ui.slotWas; save(); render(); toast('Ячейки заклинаний: возвращено — '+esc(L.map(x=>slotTxt(x[1])).join('; '))); }
+function mcSetSlots(d){ if(!(C.ui.mc||[]).length) return; slotPut(d,mcSlots()); } /* надбавки игрока остаются */
 function mcApply(){ const k=MCS.k; if(!k) return; const hadMc='mc' in C.ui; const d=C.d, mc=C.ui.mc=C.ui.mc||[]; let e=mc.find(m=>m.k===k); const n=(e?.L||0)+1, TL=lvl()+1;
   lvlSnap(TL-1,hadMc);
   if(e) e.L=n; else mc.push(e={k,L:1}); if(k==='warlock'&&n===1&&cls()!=='warlock') C.ui.pactUsed={}; /* F48-8: ячейки договора только появились — прежние траты остаются обычными */
@@ -749,7 +759,7 @@ function mcApply(){ const k=MCS.k; if(!k) return; const hadMc='mc' in C.ui; cons
   if(n===1) MC_PROF[k].forEach(p=>{ if(!hasProf(p)) d.bonuses.push({target:'prof.'+p,mode:'upgrade',value:1,source:src(CLASS_RU[k]+' (мультикласс)')}); });
   (CLS[k].f[n]||[]).forEach(f=>{ if(f&&f[0]) luSpoiler('traits',f[0],f[1]||'',CLASS_RU[k]+', '+n+' ур.'); });
   d.resources=d.resources||{};
-  mcSetSlots(d); if(n===1&&LU_CASTER[k]&&(!spellAb()||(spKs().length===1&&!C.ui.spBase))) d.spellsInfo={...(d.spellsInfo||{}),base:{code:({wizard:'int',cleric:'wis',druid:'wis',ranger:'wis',paladin:'cha',bard:'cha',sorcerer:'cha',warlock:'cha'})[k]}};
+  mcSetSlots(d); if(n===1&&LU_CASTER[k]&&(!spellAb()||(spKs().length===1&&!C.ui.spBase))) d.spellsInfo={...(d.spellsInfo||{}),base:{code:spAbOf(spKs()[0]||k)}}; /* F52-8: первый заклинатель, а не новый класс */
   MCS=null; save(); render(); closeSheet(); toast('<b>'+CLASS_RU[k]+' '+n+' ур.</b> — общий уровень '+TL+(n===1&&MC_NOTE[k]?'<br>'+MC_NOTE[k]:''));
  }
 (function(){ const _a=luApply; luApply=function(){ const r=_a.apply(this,arguments); try{ if((C.ui.mc||[]).length){ mcSetSlots(C.d); save(); render(); } }catch(e){} return r; }; })();
@@ -781,7 +791,7 @@ function mcCasterParts(){ return (C.ui.mc||[]).filter(m=>LU_CASTER[m.k]||mcCT(m.
 function mcSubOpen(k){ if(!C) return; const e=(C.ui.mc||[]).find(m=>m.k===k); if(!e||+e.L<CLS[k].sub) return; const S=CLS[k].subs||{};
   openSheet('<h3>Подкласс: '+CLASS_RU[k]+' <button class="done alt" onclick="closeSheet()">Позже</button></h3><div class="pick">'+Object.entries(S).map(([id,s])=>'<button class="'+(e.sub===id?'on':'')+'" onclick="mcSubSet(\''+k+'\',\''+jsq(id)+'\')"><b>'+(e.sub===id?'✔ ':'')+esc(s.n)+'</b><small>'+esc(Object.values(s.f||{})[0]?.map(x=>x[0]).join(', ')||'')+'</small></button>').join('')+'</div>'); }
 function mcSubFeat(k,sub,from,to){ const s=CLS[k].subs?.[sub]; if(!s) return; if(k==='sorcerer'&&sub==='draconic'&&from<=CLS[k].sub){ const B=C.d.bonuses=C.d.bonuses||[]; if(!B.some(b=>/Драконья (стойкость|устойчивость)/.test(String(b.source?.label||'')))) B.push({target:'hp.max',mode:'add',expr:'[LVL]',source:{kind:'subclass',refId:'draconic',label:'Драконья устойчивость'}}); } for(let l=from;l<=to;l++){ (s.f?.[l]||[]).forEach(f=>{ if(f&&f[0]) luSpoiler('traits',f[0],f[1]||'',s.n+' ('+CLASS_RU[k]+'), '+l+' ур.'); }); (GRANT['sub:'+sub]?.[l]||[]).forEach(en=>{ const id=spellByEn(en); if(id) luGrantId(id,s.n); }); } }
-function mcSubSet(k,sub){ const e=(C.ui.mc||[]).find(m=>m.k===k); if(!e) return; if(e.sub&&e.sub!==sub){ toast('Подкласс уже выбран — для смены откатите уровень'); return; } if(!e.sub){ e.sub=sub; mcSubFeat(k,sub,CLS[k].sub,e.L); if(mcCT(k,1+C.ui.mc.indexOf(e))==='third') mcSetSlots(C.d); }
+function mcSubSet(k,sub){ const e=(C.ui.mc||[]).find(m=>m.k===k); if(!e) return; if(e.sub&&e.sub!==sub){ toast('Подкласс уже выбран — для смены откатите уровень'); return; } if(!e.sub){ slotMark(); e.sub=sub; mcSubFeat(k,sub,CLS[k].sub,e.L); if(mcCT(k,1+C.ui.mc.indexOf(e))==='third') mcSetSlots(C.d); }
   save(); render(); closeSheet(); toast('Подкласс: <b>'+esc(CLS[k].subs[sub].n)+'</b>'); if(typeof spDupToast==='function') setTimeout(spDupToast,700); }
 (function(){ const _mc=mcApply; mcApply=function(){ const k=MCS&&MCS.k; const r=_mc.apply(this,arguments); try{ const e=(C.ui.mc||[]).find(m=>m.k===k); if(e){ if(e.sub&&e.L>CLS[k].sub){ mcSubFeat(k,e.sub,e.L,e.L); save(); render(); } else if(!e.sub&&e.L>=CLS[k].sub) setTimeout(()=>mcSubOpen(k),400); } }catch(x){} return r; }; })();
 
