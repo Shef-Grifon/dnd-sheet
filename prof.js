@@ -48,8 +48,8 @@ function pfWriteText(tools,langs){ const D=docData('prof'), cont=D.content||(D.c
 /* раздел на листе: сводка по владениям + кнопка изменить; текст LSS — под спойлером */
 function profBlock(){ const st=pfState(); const chip=n=>'<button data-q="'+esc(n)+'" onclick="infoCard(this.dataset.q)">'+esc(n)+'</button>';
   const row=(t,arr)=>'<div class="pfrow"><span class="muted">'+t+'</span><div class="chipw">'+(arr.length?arr.map(chip).join(''):'<span class="muted">нет</span>')+'</div></div>';
-  const ar=PF_AR.filter(([t])=>st.b[t]).map(([,l])=>l), wp=PF_WP.filter(([t])=>st.b[t]).map(([,l])=>l).concat(st.b['weapon-martial']?[]:st.wx);
-  const raw=C.d.text?.prof; return '<div class="card pfcard">'+row('Доспехи',ar)+row('Оружие',wp)+row('Инструменты',st.tools)+row('Языки',st.langs)+'<button class="btn" style="width:100%;margin-top:8px" onclick="PE=null;openProfEdit()">Изменить владения</button></div>'+
+  const ar=PF_AR.filter(([t])=>st.b[t]).map(([,l])=>l), wp=PF_WP.filter(([t])=>st.b[t]).map(([,l])=>l).concat(st.b['weapon-martial']?[]:st.wx), k=cls(), wq=st.b['weapon-martial']?'':k==='monk'?'Воинское: только «Лёгкое»':k==='rogue'?'Воинское: «Фехтовальное» или «Лёгкое»':''; /* ПВ-26: часть воинского оружия — как в wProfOk */
+  const raw=C.d.text?.prof; return '<div class="card pfcard">'+row('Доспехи',ar)+row('Оружие',wp).replace(/<\/div><\/div>$/,wq?'<button data-q="Воинское оружие" onclick="infoCard(this.dataset.q)">'+wq+'</button></div></div>':'$&')+row('Инструменты',st.tools)+row('Языки',st.langs)+'<button class="btn" style="width:100%;margin-top:8px" onclick="PE=null;openProfEdit()">Изменить владения</button></div>'+
     (raw?.value?.data?.content?.length?'<details class="pfd"><summary>Исходный текст</summary>'+doc(raw,'prof')+'</details>':''); }
 /* отдельные виды воинского оружия — в проверку владения оружием */
 if(typeof wProfOk==='function'){ const _wpo=wProfOk; wProfOk=function(w){ const c=wCat(w); if(c&&(C.ui.wProfX||[]).includes(c[0])) return true; return _wpo(w); }; }

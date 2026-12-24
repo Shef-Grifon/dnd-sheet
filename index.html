@@ -1086,9 +1086,9 @@ function renderHeader(){
 }
 function inspTog(){ C.d.inspiration=!C.d.inspiration; save(); renderHeader(); renderFight(); renderSkills(); applyCollapse(); toast(C.d.inspiration?'<b>Героическое вдохновение</b> получено: можно перебросить один к20':'Героическое вдохновение потрачено'); }
 /* спасброски от смерти (P46) — хранятся в C.d.vitality как в LSS */
-function dsBlock(){ const v=C.d.vitality||{}; if(hp()>0) return ''; const s=+v.deathSuccesses||0, f=+v.deathFails||0;
+function dsBlock(){ const v=C.d.vitality||{}; if(hp()>0) return ''; const ch=typeof subOf==='function'&&subOf('fighter')==='champion'&&lvOf('fighter')>=18; /* F61-3: «Вызов смерти» */ const s=+v.deathSuccesses||0, f=+v.deathFails||0;
   const dots=(k,n,cl)=>[0,1,2].map(i=>'<button class="ds '+cl+(i<n?' on':'')+'" onclick="dsTog(\''+k+'\','+i+')" aria-label="'+(i+1)+'"></button>').join('');
-  return '<div class="card dsv"><div class="dsr"><span>Успехи</span>'+dots('deathSuccesses',s,'ok')+'</div><div class="dsr"><span>Провалы</span>'+dots('deathFails',f,'bad')+'</div>'+(f>=3?'<div class="dsm bad">Персонаж погиб</div>':s>=3?'<div class="dsm ok">Стабилизирован — без сознания, но не умирает</div>':'')+(f>=3?'<button class="btn" style="width:100%;margin-top:6px" onclick="dsRevive()">Возвращён к жизни заклинанием — 1 хит</button><div class="note" style="margin:6px 0 0">Мёртвого не поднимает обычное лечение и не нужны спасброски от смерти. Вернуть к жизни могут заклинания «Возрождение» (3 круг), «Возвращение к жизни» (5 круг) и подобные — хиты по описанию заклинания.</div>':'<button class="btn" style="width:100%;margin-top:6px" onclick="dsNat20()">Выпала 20 — встать с 1 хитом</button>')+'<div class="note" style="margin:6px 0 0">Спасбросок от смерти в начале хода — к20 без модификаторов: 10+ успех, 9− провал, 1 — два провала, 20 — встаёте с 1 хитом. Урон при 0 хитов — провал (критический — два). 3 успеха — стабилизирован, 3 провала — смерть. Лечение сбрасывает счётчики.</div></div>'; }
+  return '<div class="card dsv"><div class="dsr"><span>Успехи</span>'+dots('deathSuccesses',s,'ok')+'</div><div class="dsr"><span>Провалы</span>'+dots('deathFails',f,'bad')+'</div>'+(f>=3?'<div class="dsm bad">Персонаж погиб</div>':s>=3?'<div class="dsm ok">Стабилизирован — без сознания, но не умирает</div>':'')+(f>=3?'<button class="btn" style="width:100%;margin-top:6px" onclick="dsRevive()">Возвращён к жизни заклинанием — 1 хит</button><div class="note" style="margin:6px 0 0">Мёртвого не поднимает обычное лечение и не нужны спасброски от смерти. Вернуть к жизни могут заклинания «Возрождение» (3 круг), «Возвращение к жизни» (5 круг) и подобные — хиты по описанию заклинания.</div>':'<button class="btn" style="width:100%;margin-top:6px" onclick="dsNat20()">Выпал'+(ch?'о 18–20':'а 20')+' — встать с 1 хитом</button>')+'<div class="note" style="margin:6px 0 0">Спасбросок от смерти в начале хода — к20 без модификаторов: 10+ успех, 9− провал, 1 — два провала, '+(ch?'18, 19 и 20 — встаёте с 1 хитом («Вызов смерти»; бросок — с преимуществом)':'20 — встаёте с 1 хитом')+'. Урон при 0 хитов — провал (критический — два). 3 успеха — стабилизирован, 3 провала — смерть. Лечение сбрасывает счётчики.</div></div>'; }
 function dsTog(k,i){ const v=C.d.vitality; const n=+v[k]||0; v[k]=n>i?i:i+1; v.isDying=true; if(k==='deathSuccesses'&&v[k]>=3&&+v.deathFails){ v.deathFails=0; toast('<b>Стабилизирован</b> — счётчик провалов обнулён'); } save(); renderFight(); applyCollapse(); if(k==='deathFails'&&v[k]>=3) toast('<b>Персонаж погиб</b> — три провала. Лист не удаляется.'); }
 /* Р7, F46-1…3: ЕДИНСТВЕННЫЙ путь роста текущих хитов (лечение, зелья, отдых, «Помощь», повышение уровня). Погибшему не помогает; с 0 — сознание и сброс спасбросков. o.force — «Возвращён к жизни», o.what — текст отказа. Не писать vitality['hp-current'] напрямую! */
 function isDead(){ return !!C&&hpMax()>0&&hp()===0&&(+C.d.vitality?.deathFails||0)>=3; }
@@ -1155,7 +1155,7 @@ function poleRow(W){ if(typeof luHasFeat!=='function'||!luHasFeat('Мастер 
   return '<div class="attack" onclick="this.classList.toggle(\'open\')"><button class="name"><b>Удар древком ('+esc(w.name?.value||'')+')</b><small>Бонусное действие после действия Атака этим оружием</small></button><div class="val">'+sg(R.atk)+'</div><div class="val dmg">'+esc(dm)+'<small>дробящий</small></div><div class="why"><b>Мастер древкового оружия</b>: тем же оружием, бонус атаки как у него; урон 1к4 + '+AB_RU[R.a]+' '+sg(m)+'. Также: атака реакцией, когда существо входит в зону досягаемости.</div></div>'; }
 function ammoOf(w){ C.ui.ammo=C.ui.ammo||{}; if(C.ui.ammo[w.id]!=null) return C.ui.ammo[w.id]; const t=(w.name?.value||'')+' '+(w.notes?.value||''); const m=t.match(/Осталось:\s*(\d+)/); if(m) return +m[1];
   { const nm=(w.name?.value||'').toLowerCase().replace(/ё/g,'е'), want=/(^|[^а-я])лук/.test(nm)?/^стрел/:/арбалет/.test(nm)?/^болт/:/праща/.test(nm)?/^пул/:/трубк/.test(nm)?/^игл/:null; // F2-4: количество из «Снаряжения»
-    const nn=x=>String(x.n).toLowerCase().replace(/ё/g,'е'), G=(C.ui.gear||[]).flatMap(g=>g.items||[]).filter(x=>x.qty!=null&&(want?want.test(nn(x)):nn(x)===nm)); if(G.length) return G.filter(x=>nn(x)===nn(G[0])).reduce((a,x)=>a+(+x.qty||0),0); /* ПГ2-2: одинаковое оружие из двух наборов складывается */ } return /метательн|боеприпас|\bлук|арбалет|праща|дротик/i.test(t)?1:null; }
+    const nn=x=>String(x.n).toLowerCase().replace(/ё/g,'е'), G=(C.ui.gear||[]).flatMap(g=>g.items||[]).filter(x=>want?x.qty!=null&&want.test(nn(x)):nn(x)===nm); if(G.some(x=>x.qty!=null)) return G.filter(x=>nn(x)===nn(G[0])).reduce((a,x)=>a+(x.qty==null?1:+x.qty||0),0); /* ПГ5-14: вещь без числа — одна */ /* ПГ2-2: одинаковое оружие из двух наборов складывается */ } return /метательн|боеприпас|\bлук|арбалет|праща|дротик/i.test(t)?1:null; }
 function ammoStep(id,d){ const w=(C.d.weaponsList||[]).find(x=>x.id===id); C.ui.ammo[id]=Math.max(0,ammoOf(w)+d); save(); renderFight(); applyCollapse(); }
 function agonOn(s){ if(!s||s.l!==0||typeof luHasFeat!=='function'||!luHasFeat('Мучительный взрыв')) return false; const a=C.ui?.agon; return a&&a.length?a.includes(s.id):/eldritch blast/i.test(s.en||''); }
 function potentOn(){ if(Math.max(lvOf('cleric'),lvOf('druid'))<7||typeof luHasFeat!=='function') return false; return ['Могущественные заклинания','Благословенные удары: Могущественные заклинания','Ярость стихий: Могущественные заклинания','Potent Spellcasting'].some(n=>luHasFeat(n)); }
@@ -1177,7 +1177,7 @@ function spellRow(s,opts={}){
   const pin=opts.pin?'<span class="pin'+(opts.pinned?' on':'')+'" data-pin="'+esc(s.id)+'" title="Закрепить вне лимита">📌</span>':'';
   const prep=opts.prep!=null?'<span class="prep'+(opts.prep?' on':'')+'" data-prep="'+s.id+'" title="Подготовлено"></span>':'';
   const rng=s.en==='Spare the Dying'?(L=>(L>=17?120:L>=11?60:L>=5?30:15)+' футов')(lvl()):s.r; const sub=[rng,s.t,s.d,opts.sub].filter(Boolean).join(' · '); /* ПГ5-9, ПГ5-10 */
-  const why=(s.kind==='atk'?'<b>Атака: к20 '+(at<0?'− ':'+ ')+Math.abs(at)+'</b><br>Откуда '+sg(at)+': '+atkWhy(at,[[AB_RU[ab],mod(ab)],['бонус владения',prof()]].concat(N.fa?[[fwName(N.fw),N.fa]]:[]))+'<br>':'')+(s.kind==='save'?'<b>Сл '+dc+'</b> = 8 + '+AB_RU[ab]+' '+sg(mod(ab))+' + бонус владения +'+prof()+(N.fd?' + '+esc(fwName(N.fw)||'фокусировка')+' +'+N.fd:'')+' · спасбросок '+AB_RU[s.save]+'<br>':'')+spWhoHtml(s,W)+'<span class="muted">'+[s.l===0?'Заговор':s.l?s.l+' круг':'',s.sch,s.t,s.r,s.d,s.comp?'Компоненты: '+s.comp:''].filter(Boolean).map(esc).join(' · ')+'</span><br>'+(s.html?'<div class="desc">'+s.html+'</div>':esc(s.txt||''))+(s.kind!=='heal'&&(s.dmg||EVO_MULTI.has(s.en))&&evokerOn(s)?'<br><b>'+sg(mod('int'))+' — «Усиленное воплощение»</b>: модификатор Интеллекта к одному броску урона'+(EVO_MULTI.has(s.en)?' — добавьте сами к одному '+(s.en==='Magic Missile'?'дротику':'лучу'):' (уже в уроне)')+'.':'')+(typeof elemWhy==='function'?elemWhy(s):'')+(SPELL_NOTE[s.en]?'<br><b>Ещё:</b> '+esc(SPELL_NOTE[s.en]):'')+(s.up&&!/^0\s*[dк]/i.test(String(s.up))?'<br>+'+esc(s.up)+' за каждый круг ячейки выше '+s.l+'-го':'')+(s.rit?'<br><b>Ритуал</b>':'')+(s.en?'<br><span class="muted">'+esc(s.en)+(s.src?' · '+esc(s.src):'')+'</span>':'')+(typeof spellCreatureBtn==="function"?spellCreatureBtn(s):"")+(typeof spellFreeBtn==='function'?spellFreeBtn(s):'');
+  const why=(s.kind==='atk'?'<b>Атака: к20 '+(at<0?'− ':'+ ')+Math.abs(at)+'</b><br>Откуда '+sg(at)+': '+atkWhy(at,[[AB_RU[ab],mod(ab)],['бонус владения',prof()]].concat(N.fa?[[fwName(N.fw),N.fa]]:[]))+'<br>':'')+(s.kind==='save'?'<b>Сл '+dc+'</b> = 8 + '+AB_RU[ab]+' '+sg(mod(ab))+' + бонус владения +'+prof()+(N.fd?' + '+esc(fwName(N.fw)||'фокусировка')+' +'+N.fd:'')+' · спасбросок '+AB_RU[s.save]+'<br>':'')+spWhoHtml(s,W)+'<span class="muted">'+[s.l===0?'Заговор':s.l?s.l+' круг':'',s.sch,s.t,rng,s.d,s.comp?'Компоненты: '+s.comp:''].filter(Boolean).map(esc).join(' · ')+'</span><br>'+(s.html?'<div class="desc">'+s.html+'</div>':esc(s.txt||''))+(s.kind!=='heal'&&(s.dmg||EVO_MULTI.has(s.en))&&evokerOn(s)?'<br><b>'+sg(mod('int'))+' — «Усиленное воплощение»</b>: модификатор Интеллекта к одному броску урона'+(EVO_MULTI.has(s.en)?' — добавьте сами к одному '+(s.en==='Magic Missile'?'дротику':'лучу'):' (уже в уроне)')+'.':'')+(typeof elemWhy==='function'?elemWhy(s):'')+(SPELL_NOTE[s.en]?'<br><b>Ещё:</b> '+esc(SPELL_NOTE[s.en]):'')+(s.up&&!/^0\s*[dк]/i.test(String(s.up))?'<br>+'+esc(s.up)+' за каждый круг ячейки выше '+s.l+'-го':'')+(s.rit?'<br><b>Ритуал</b>':'')+(s.en?'<br><span class="muted">'+esc(s.en)+(s.src?' · '+esc(s.src):'')+'</span>':'')+(typeof spellCreatureBtn==="function"?spellCreatureBtn(s):"")+(typeof spellFreeBtn==='function'?spellFreeBtn(s):'');
   return '<div class="attack'+(s.unknown?' unknown':'')+(opts.pinned?' pinned':'')+'" onclick="this.classList.toggle(\'open\')"><button class="name"><b>'+prep+esc(s.n)+marks+pin+'</b><small>'+esc(sub)+'</small></button><div class="'+cl1+'">'+v1+'</div><div class="'+cl2+'">'+v2+'</div><div class="why">'+why+'</div></div>';
 }
 function spellState(){
@@ -1686,18 +1686,18 @@ const DOM_READY=new Promise(r=>document.readyState==='loading'?document.addEvent
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>DOM_READY.then(()=>x)).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).catch(()=>{}).then(()=>DOM_READY).then(start);
 </script>
-<script src="levelup.js?v=71"></script>
-<script src="rules.js?v=71"></script>
-<script src="summons.js?v=71"></script>
-<script src="edit.js?v=71"></script>
-<script src="info.js?v=71"></script>
-<script src="create.js?v=71"></script>
-<script src="ref.js?v=71"></script>
-<script src="prof.js?v=71"></script>
-<script src="abil.js?v=71"></script>
-<script src="icons.js?v=71"></script>
-<script src="dsu.js?v=71"></script>
-<script src="catalog.js?v=71"></script>
-<script src="avatar.js?v=71"></script>
+<script src="levelup.js?v=72"></script>
+<script src="rules.js?v=72"></script>
+<script src="summons.js?v=72"></script>
+<script src="edit.js?v=72"></script>
+<script src="info.js?v=72"></script>
+<script src="create.js?v=72"></script>
+<script src="ref.js?v=72"></script>
+<script src="prof.js?v=72"></script>
+<script src="abil.js?v=72"></script>
+<script src="icons.js?v=72"></script>
+<script src="dsu.js?v=72"></script>
+<script src="catalog.js?v=72"></script>
+<script src="avatar.js?v=72"></script>
 </body>
 </html>
