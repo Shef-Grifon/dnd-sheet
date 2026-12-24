@@ -64,7 +64,7 @@ if(typeof C!=='undefined'&&C&&document.getElementById('avatar')) try{ avaSet(doc
 /* Р3, F38-1/2, F39-1..4: временное состояние окон привязано к персонажу — при смене персонажа сбрасывается */
 (function(){ let lastId=null;
   window.r3ResetState=function(){ try{ MCS=null; }catch(e){} try{ SRX={arc:{},nat:{},sp:0}; }catch(e){} try{ SR={n:1,roll:''}; }catch(e){} try{ STEED={L:2,t:'celestial'}; }catch(e){} try{ SM={k:'beast',v:'land',L:2}; }catch(e){} try{ ARC=null; }catch(e){}
-    try{ PK.q=''; PK.l='all'; PK.all=false; delete PK.cls; delete PK.open; }catch(e){} };
+    try{ PK.q=''; PK.l='all'; PK.all=false; PK.cls='mine'; delete PK.open; }catch(e){} };
   if(typeof render==='function'){ const _r=render; render=function(){ const id=C&&C.id; if(id!==lastId){ if(lastId!==null) r3ResetState(); lastId=id; } return _r.apply(this,arguments); }; }
   if(typeof luApply==='function'){ const _a=luApply; luApply=function(){ if(typeof LV!=='undefined'&&LV&&LV.cid&&C&&LV.cid!==C.id){ LV=null; try{ closeSheet(); }catch(e){} toast('Повышение готовилось для другого персонажа — откройте его заново'); return; } return _a.apply(this,arguments); }; }
   if(typeof mcApply==='function'){ const _m=mcApply; mcApply=function(){ if(typeof MCS!=='undefined'&&MCS&&MCS.k&&MCS.k===cls()){ toast('Это основной класс — выберите другой'); return; } return _m.apply(this,arguments); }; }

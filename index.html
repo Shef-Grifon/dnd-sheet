@@ -822,7 +822,7 @@ async function importFiles(files){
   const rep=[]; let okN=0;
   for(const f of files){ try{ let raw; try{ raw=JSON.parse(await f.text()); }catch(e){ throw new Error('файл повреждён или это не JSON-файл персонажа'); } const c=importLss(raw); { const K=C; C=c; window._renderStrict=1; try{ render(); }catch(e){ /* F34-1: сначала пробуем без данных приложения */ const keep=c.ui; try{ c.ui={...(c.ui||{}),fx:[],todo:[],wild:undefined,mc:c.ui?.mc}; render(); setTimeout(()=>toast('⚠ Часть данных приложения в файле повреждена (эффекты, задачи) — она пропущена, остальное загружено',7000),400); }catch(e2){ c.ui=keep; throw new Error('данные персонажа в файле повреждены — лист не удаётся показать'); } }finally{ window._renderStrict=0; C=K; } } okN++; const nm=c.d.name?.value||f.name;
     const same=chars.find(x=>(x.d.name?.value||'')===nm&&(x.d.info?.charClass?.id||'')===(c.d.info?.charClass?.id||'')); // F3-3: тот же персонаж уже есть
-    if(same&&await ask('«'+nm+'» уже есть на этом устройстве.\n\n«Заменить» — обновить его данными из файла (заметки и отметки приложения сохранятся).\n«Копией» — добавить отдельной копией.',{yes:'Заменить',no:'Копией'})){ c.id=same.id; c.ui=Object.assign({},same.ui,c.appUi||{},{exh:c.ui.exh}); if(c.ui.avatar!==same.ui?.avatar){ delete c.ui.avatarSrc; delete c.ui.avatarCrop; } /* к41: портрет из файла — исходник прежнего фото к нему не подходит */ if(same.ava) c.ava=same.ava; chars=chars.map(x=>x.id===same.id?c:x); C=c; rep.push('✔ '+nm+' — заменён'); continue; }
+    if(same&&await ask('«'+nm+'» уже есть на этом устройстве.\n\n«Заменить» — обновить его данными из файла (заметки и отметки приложения сохранятся).\n«Копией» — добавить отдельной копией.',{yes:'Заменить',no:'Копией'})){ c.id=same.id; const kA=!!c.appUi?.armor||armKeep(same,c); c.ui=Object.assign({},same.ui,c.appUi||{},{exh:c.ui.exh}); delete c.ui.lvlUndo; /* F53-4: снимки прежнего листа затёрли бы данные файла */ if(!c.appUi?.armor&&!kA) delete c.ui.armor; if(c.ui.avatar!==same.ui?.avatar){ delete c.ui.avatarSrc; delete c.ui.avatarCrop; } /* к41: портрет из файла — исходник прежнего фото к нему не подходит */ if(same.ava) c.ava=same.ava; chars=chars.map(x=>x.id===same.id?c:x); C=c; rep.push('✔ '+nm+' — заменён'); continue; }
     if(same){ c.d.name={...(c.d.name||{}),value:nm+' (копия)'}; } chars.push(c); C=c; rep.push('✔ '+(c.d.name?.value||f.name)); }catch(e){ rep.push('✖ Не удалось импортировать «'+esc(f.name)+'»: '+esc(/[а-яё]/i.test(e.message)?e.message:'файл повреждён или имеет неизвестный формат')); } } /* круг 24, F31-8/F31-9 */
   if(okN){ save(); start(); } toast('<b>Импорт</b><br>'+rep.join('<br>'),okN?undefined:7000);
   if(C&&okN) showReport();
@@ -915,7 +915,7 @@ const shieldOn=()=>C.ui.armor?!!C.ui.armor.shield:!!C.d.vitality?.shield?.value;
 function acUnarmored(sh){ // КЗ без доспеха: наибольшая из формул (10+Лов, своя формула персонажа — варвар/монах/драконья чешуя/танец, Магический доспех)
   const dx=mod('dex'), raw=C.d.vitality?.ac?.value; let v=10+dx;
   if(raw!==''&&raw!=null&&/\[/.test(String(raw))&&!(sh&&acNoShieldUnarm()&&!/\[CON\]/i.test(String(raw)))) v=Math.max(v,evalX(String(raw)));
-  /* ПБ3-4: Защита без доспехов второго класса (варвар / монах); берётся одна — наибольшая */ if(typeof lvOf==='function'){ if(lvOf('barbarian')>0) v=Math.max(v,10+dx+mod('con')); if(lvOf('monk')>0&&!sh) v=Math.max(v,10+dx+mod('wis')); if((C.ui.mc||[]).some(m=>m.k==='sorcerer'&&m.sub==='draconic')) v=Math.max(v,10+dx+mod('cha')); /* Р4, ПБ-23: Драконья устойчивость второго класса */ }
+  /* ПБ3-4: Защита без доспехов второго класса (варвар / монах); берётся одна — наибольшая */ if(typeof lvOf==='function'){ if(lvOf('barbarian')>0) v=Math.max(v,10+dx+mod('con')); if(lvOf('monk')>0&&!sh) v=Math.max(v,10+dx+mod('wis')); const sb=typeof luSubKey==='function'?luSubKey():''; if(sb==='draconic'||(sb==='dance'&&!sh)||(C.ui.mc||[]).some(m=>(m.k==='sorcerer'&&m.sub==='draconic')||(m.k==='bard'&&m.sub==='dance'&&!sh))) v=Math.max(v,10+dx+mod('cha')); /* Р4, ПБ-23: Драконья устойчивость второго класса */ }
   if(fxOn('Магический доспех')) v=Math.max(v,13+dx);
   return v; }
 function armorAc(){ const A=C.ui.armor; if(!A) return null; const id=A.id||'none', a=ARMOR[id]||ARMOR.none, dx=mod('dex'); let v;
@@ -976,7 +976,7 @@ function spKs(){ if(!C||typeof mcCT!=='function') return []; const m=cls(); retu
 function spPrim(){ const K=spKs(); if(!K.length) return ''; if(K[0]===cls()) return K[0]; return K.find(k=>spAbOf(k)===spellAb())||(C.ui.spBase?K[0]:''); }
 const spKAb=k=>k&&k===spPrim()?spellAb()||spAbOf(k):spAbOf(k), spBest=()=>spellAb()||['int','wis','cha'].reduce((x,y)=>mod(y)>mod(x)?y:x);
 /* класс по источнику выданного заклинания: класс, подкласс, арканум */
-function spSrc(src){ src=String(src||''); { /* F52-6: источники файла LSS — «srd-2024:paladin», «srd-2024:acolyte» */ const l=spLss(src); if(l) return [cls(),...(C.ui.mc||[]).map(m=>m.k)].find(k=>k&&(k===l||(CLS[k]?.subs||{})[l]))||(l===C.d.info?.charSubclass?.id?cls():''); } if(/^Мистический арканум/.test(src)) return 'warlock'; if(/^Круг земли/.test(src)) return 'druid'; return [cls(),...(C.ui.mc||[]).map(m=>m.k)].find(k=>k&&(src===CLASS_RU[k]||Object.values(CLS[k]?.subs||{}).some(x=>x.n===src)))||''; }
+function spSrc(src){ src=String(src||''); { /* F52-6: источники файла LSS — «srd-2024:paladin», «srd-2024:acolyte» */ const l=spLss(src); if(l) return [cls(),...(C.ui.mc||[]).map(m=>m.k)].find(k=>k&&(k===l||(CLS[k]?.subs||{})[l]))||(l===C.d.info?.charSubclass?.id?cls():''); } if(/^Мистический арканум/.test(src)) return 'warlock'; if(/^(Мастерство заклинателя|Фирменные заклинания)/.test(src)) return 'wizard'; if(/^Круг земли/.test(src)) return 'druid'; return [cls(),...(C.ui.mc||[]).map(m=>m.k)].find(k=>k&&(src===CLASS_RU[k]||Object.values(CLS[k]?.subs||{}).some(x=>x.n===src)))||''; }
 function spTop(k){ const L=lvOf(k), i=spKs().indexOf(k), t=mcCT(k,k===cls()?0:i||1); const S=t==='third'?LU_FULL[Math.max(0,Math.ceil(L/3)-1)].map((x,j)=>x?j+1:0):Object.entries(luSlots(k,L)).map(([l,n])=>n?+l:0); return Math.max(0,...S,k==='warlock'&&typeof mystMax==='function'?mystMax():0); }
 const spLss=src=>(String(src||'').match(/^srd-2024:([^#]+)/)||[])[1]||'';
 /* предыстория, вид или черта из файла LSS */
@@ -1002,7 +1002,7 @@ function spWhoHtml(s,w){ if(!(s.kind==='atk'||s.kind==='save'||/\+MOD/.test(s.dm
 function spAbOpen(id){ const s=spell(id), w=spWho(s), o=C.ui.spAb?.[id]||'', B=(v,t,d)=>'<button class="'+(o===v?'on':'')+'" onclick="spAbSet(\''+jsq(id)+'\',\''+v+'\')"><b>'+(o===v?'✔ ':'')+t+'</b><small>'+d+'</small></button>', d=(k,a)=>{ const n=spNums(k,a); return AB_RU[a]+' '+sg(mod(a))+' · Сл '+n.dc+' · атака '+sg(n.at); };
   openSheet('<h3>'+esc(s.n)+' <button class="done alt" onclick="closeSheet()">Закрыть</button></h3><div class="note" style="text-align:left">Сл и бонус атаки считаются по характеристике того класса, от которого получено заклинание. У заклинаний вида и черты характеристику выбирает игрок.</div><div class="pick">'+B('','Автоматически',o?'как определит приложение':d(w.k,w.ab))+spKs().map(k=>B('cls:'+k,'Заклинание '+SP_GEN[k],d(k,spKAb(k)))).join('')+'<h4>От вида или черты</h4>'+['int','wis','cha'].map(a=>B('ab:'+a,AB_RU[a],d('-',a))).join('')+'</div>'); }
 function spAbSet(id,v){ const O=C.ui.spAb=C.ui.spAb||{}; if(v) O[id]=v; else delete O[id]; if(!Object.keys(O).length) delete C.ui.spAb; save(); render(); closeSheet(); }
-function slots(){ const r={}; for(let i=1;i<=9;i++){ const v=(bset('spellSlot.'+i)||0)+bsum('spellSlot.'+i); if(v>0) r[i]=v; } return r; } /* F51-6: и внесённые надбавки */
+function slots(){ const r={}; for(let i=1;i<=9;i++){ const v=(bset('spellSlot.'+i)||0)+bsum('spellSlot.'+i); if(v>0) r[i]=Math.min(99,Math.floor(v)); } return r; } /* F51-6: и внесённые надбавки */
 let CAT={}; // полный каталог заклинаний: id -> объект в формате LSS
 const SCH={abj:'Ограждение',con:'Вызов',div:'Прорицание',enc:'Очарование',evo:'Воплощение',ill:'Иллюзия',nec:'Некромантия',trs:'Преобразование'};
 const DT={fire:'огонь',cold:'холод',acid:'кислота',lightning:'электричество',thunder:'звук',poison:'яд',necrotic:'некротика',radiant:'излучение',force:'силовое поле',psychic:'психика',bludgeoning:'дробящий',piercing:'колющий',slashing:'рубящий',healing:'лечение',temphp:'врем. хиты'};
@@ -1064,7 +1064,7 @@ function inspTog(){ C.d.inspiration=!C.d.inspiration; save(); renderHeader(); re
 /* спасброски от смерти (P46) — хранятся в C.d.vitality как в LSS */
 function dsBlock(){ const v=C.d.vitality||{}; if(hp()>0) return ''; const s=+v.deathSuccesses||0, f=+v.deathFails||0;
   const dots=(k,n,cl)=>[0,1,2].map(i=>'<button class="ds '+cl+(i<n?' on':'')+'" onclick="dsTog(\''+k+'\','+i+')" aria-label="'+(i+1)+'"></button>').join('');
-  return '<div class="card dsv"><div class="dsr"><span>Успехи</span>'+dots('deathSuccesses',s,'ok')+'</div><div class="dsr"><span>Провалы</span>'+dots('deathFails',f,'bad')+'</div>'+(f>=3?'<div class="dsm bad">Персонаж погиб</div>':s>=3?'<div class="dsm ok">Стабилизирован — без сознания, но не умирает</div>':'')+(f>=3?'<button class="btn" style="width:100%;margin-top:6px" onclick="dsRevive()">Возвращён к жизни заклинанием — 1 хит</button><div class="note" style="margin:6px 0 0">Мёртвого не поднимает обычное лечение и не нужны спасброски от смерти. Вернуть к жизни могут заклинания «Возрождение» (3 круг), «Оживление» (5 круг) и подобные — хиты по описанию заклинания.</div>':'<button class="btn" style="width:100%;margin-top:6px" onclick="dsNat20()">Выпала 20 — встать с 1 хитом</button>')+'<div class="note" style="margin:6px 0 0">Спасбросок от смерти в начале хода — к20 без модификаторов: 10+ успех, 9− провал, 1 — два провала, 20 — встаёте с 1 хитом. Урон при 0 хитов — провал (критический — два). 3 успеха — стабилизирован, 3 провала — смерть. Лечение сбрасывает счётчики.</div></div>'; }
+  return '<div class="card dsv"><div class="dsr"><span>Успехи</span>'+dots('deathSuccesses',s,'ok')+'</div><div class="dsr"><span>Провалы</span>'+dots('deathFails',f,'bad')+'</div>'+(f>=3?'<div class="dsm bad">Персонаж погиб</div>':s>=3?'<div class="dsm ok">Стабилизирован — без сознания, но не умирает</div>':'')+(f>=3?'<button class="btn" style="width:100%;margin-top:6px" onclick="dsRevive()">Возвращён к жизни заклинанием — 1 хит</button><div class="note" style="margin:6px 0 0">Мёртвого не поднимает обычное лечение и не нужны спасброски от смерти. Вернуть к жизни могут заклинания «Возрождение» (3 круг), «Возвращение к жизни» (5 круг) и подобные — хиты по описанию заклинания.</div>':'<button class="btn" style="width:100%;margin-top:6px" onclick="dsNat20()">Выпала 20 — встать с 1 хитом</button>')+'<div class="note" style="margin:6px 0 0">Спасбросок от смерти в начале хода — к20 без модификаторов: 10+ успех, 9− провал, 1 — два провала, 20 — встаёте с 1 хитом. Урон при 0 хитов — провал (критический — два). 3 успеха — стабилизирован, 3 провала — смерть. Лечение сбрасывает счётчики.</div></div>'; }
 function dsTog(k,i){ const v=C.d.vitality; const n=+v[k]||0; v[k]=n>i?i:i+1; v.isDying=true; if(k==='deathSuccesses'&&v[k]>=3&&+v.deathFails){ v.deathFails=0; toast('<b>Стабилизирован</b> — счётчик провалов обнулён'); } save(); renderFight(); applyCollapse(); if(k==='deathFails'&&v[k]>=3) toast('<b>Персонаж погиб</b> — три провала. Лист не удаляется.'); }
 /* Р7, F46-1…3: ЕДИНСТВЕННЫЙ путь роста текущих хитов (лечение, зелья, отдых, «Помощь», повышение уровня). Погибшему не помогает; с 0 — сознание и сброс спасбросков. o.force — «Возвращён к жизни», o.what — текст отказа. Не писать vitality['hp-current'] напрямую! */
 function isDead(){ return !!C&&hpMax()>0&&hp()===0&&(+C.d.vitality?.deathFails||0)>=3; }
@@ -1412,7 +1412,7 @@ function renderChar(){
   h+=sec('Заметки',journalHtml()+notes.map(k=>doc(T[k],k)).join('')+(C.ui.notes?editable('notes',''):''),notes.length?' <span class="cnt">'+(notes.length+1)+'</span>':'');
   if(T.attacks) h+=sec('Атаки и заклинания (текст из LSS)',doc(T.attacks,'attacks'));
   h+=sec('Оформление','<div class="themes">'+[['','Аметист','#8E54E9'],['copper','Медь','#D8904A'],['midnight','Полночь','#5288C1'],['graphite','Графит','#71AAEB']].map(t=>'<button class="'+((localStorage.getItem('dnd.theme')||'')===t[0]?'on':'')+'" onclick="setTheme(\''+t[0]+'\')"><span class="swatch" style="background:'+t[2]+'"></span>'+t[1]+'</button>').join('')+'</div>');
-  h+=sec('Файл','<div class="grid2"><button class="btn" onclick="exportJson()">Сохранить файл для Long Story Short (JSON)</button><button class="btn" onclick="showReport()">Что распознано</button></div>');
+  h+=sec('Файл','<div class="grid2"><button class="btn" onclick="exportJson()">Сохранить файл для Long Story Short (JSON)</button><button class="btn" onclick="showReport()">Что распознано</button></div>'+(C.ui.avatar&&!C.ui.avaOff?'<div class="note">В файл попадёт и портрет персонажа. Выключить — в окне портрета.</div>':''));
   $('tab-char').innerHTML=h;
 }
 
@@ -1650,18 +1650,18 @@ const DOM_READY=new Promise(r=>document.readyState==='loading'?document.addEvent
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>DOM_READY.then(()=>x)).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).catch(()=>{}).then(()=>DOM_READY).then(start);
 </script>
-<script src="levelup.js?v=63"></script>
-<script src="rules.js?v=63"></script>
-<script src="summons.js?v=63"></script>
-<script src="edit.js?v=63"></script>
-<script src="info.js?v=63"></script>
-<script src="create.js?v=63"></script>
-<script src="ref.js?v=63"></script>
-<script src="prof.js?v=63"></script>
-<script src="abil.js?v=63"></script>
-<script src="icons.js?v=63"></script>
-<script src="dsu.js?v=63"></script>
-<script src="catalog.js?v=63"></script>
-<script src="avatar.js?v=63"></script>
+<script src="levelup.js?v=64"></script>
+<script src="rules.js?v=64"></script>
+<script src="summons.js?v=64"></script>
+<script src="edit.js?v=64"></script>
+<script src="info.js?v=64"></script>
+<script src="create.js?v=64"></script>
+<script src="ref.js?v=64"></script>
+<script src="prof.js?v=64"></script>
+<script src="abil.js?v=64"></script>
+<script src="icons.js?v=64"></script>
+<script src="dsu.js?v=64"></script>
+<script src="catalog.js?v=64"></script>
+<script src="avatar.js?v=64"></script>
 </body>
 </html>
