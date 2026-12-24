@@ -976,7 +976,7 @@ function spKs(){ if(!C||typeof mcCT!=='function') return []; const m=cls(); retu
 function spPrim(){ const K=spKs(); if(!K.length) return ''; if(K[0]===cls()) return K[0]; return K.find(k=>spAbOf(k)===spellAb())||(C.ui.spBase?K[0]:''); }
 const spKAb=k=>k&&k===spPrim()?spellAb()||spAbOf(k):spAbOf(k), spBest=()=>spellAb()||['int','wis','cha'].reduce((x,y)=>mod(y)>mod(x)?y:x);
 /* класс по источнику выданного заклинания: класс, подкласс, арканум */
-function spSrc(src){ src=String(src||''); { /* F52-6: источники файла LSS — «srd-2024:paladin», «srd-2024:acolyte» */ const l=spLss(src); if(l) return [cls(),...(C.ui.mc||[]).map(m=>m.k)].find(k=>k&&(k===l||(CLS[k]?.subs||{})[l]))||(l===C.d.info?.charSubclass?.id?cls():''); } if(/^Мистический арканум/.test(src)) return 'warlock'; if(/^(Мастерство заклинателя|Фирменные заклинания)/.test(src)) return 'wizard'; if(/^Круг земли/.test(src)) return 'druid'; return [cls(),...(C.ui.mc||[]).map(m=>m.k)].find(k=>k&&(src===CLASS_RU[k]||Object.values(CLS[k]?.subs||{}).some(x=>x.n===src)))||''; }
+function spSrc(src){ src=String(src||''); { /* F52-6: источники файла LSS — «srd-2024:paladin», «srd-2024:acolyte» */ const l=spLss(src); if(l) return [cls(),...(C.ui.mc||[]).map(m=>m.k)].find(k=>k&&(k===l||(CLS[k]?.subs||{})[l]))||(l===C.d.info?.charSubclass?.id?cls():''); } if(/^(Мистический арканум|Книга теней)/.test(src)) return 'warlock'; if(/^Магические открытия/.test(src)) return 'bard'; if(/^Благословенный воин/.test(src)) return 'paladin'; if(/^Друидический воин/.test(src)) return 'ranger'; if(/^(Мастерство заклинателя|Фирменные заклинания)/.test(src)) return 'wizard'; if(/^Круг земли/.test(src)) return 'druid'; return [cls(),...(C.ui.mc||[]).map(m=>m.k)].find(k=>k&&(src===CLASS_RU[k]||Object.values(CLS[k]?.subs||{}).some(x=>x.n===src)))||''; }
 function spTop(k){ const L=lvOf(k), i=spKs().indexOf(k), t=mcCT(k,k===cls()?0:i||1); const S=t==='third'?LU_FULL[Math.max(0,Math.ceil(L/3)-1)].map((x,j)=>x?j+1:0):Object.entries(luSlots(k,L)).map(([l,n])=>n?+l:0); return Math.max(0,...S,k==='warlock'&&typeof mystMax==='function'?mystMax():0); }
 const spLss=src=>(String(src||'').match(/^srd-2024:([^#]+)/)||[])[1]||'';
 /* предыстория, вид или черта из файла LSS */
@@ -1553,15 +1553,15 @@ function goRes(i){ const r=window._res[i]; if(!r) return; if(r.kind==='stat'){ c
   const hd=document.querySelector('header'); const hh=(hd&&getComputedStyle(hd).position==='sticky')?hd.offsetHeight:0; box.style.scrollMarginTop=(hh+8)+'px'; box.scrollIntoView({block:'start'}); /* F25-8: заголовок карточки не уходит под липкую шапку */
   box.classList.add('srflash'); setTimeout(()=>box.classList.remove('srflash'),1600); }
 
-function showReport(){ const d=C.d, S=C.lss.spells||{}; const ids=[...(S.prepared||[]),...(S.book||[]),...(S.granted||[]).map(g=>g.id)]; const unk=[...new Set(ids)].filter(id=>!SP[id.slice(-4)]);
+function showReport(){ const d=C.d, S=C.lss.spells||{}; const ids=[...(S.prepared||[]),...(S.book||[]),...(S.granted||[]).map(g=>g.id)]; const unk=[...new Set(ids)].filter(id=>{ const s=spell(id); return !s||s.l==='?'; }); /* ПГ4-1: весь справочник и свои заклинания */ const RS=Object.values(d.resources||{}).filter(r=>r&&!r.isDeleted).length, NM=[['имя',d.name?.value],['класс',d.info?.charClass?.value],['вид',d.info?.race?.value],['предыстория',d.info?.background?.value]], NO=NM.filter(x=>!String(x[1]||'').trim()).map(x=>x[0]), OK=NM.filter(x=>String(x[1]||'').trim()).map(x=>x[0]).concat('уровень','опыт').join(', ');
   const TN={prof:'владения и языки',traits:'умения класса и вида',feats:'черты',equipment:'снаряжение',features:'дополнительные способности',appearance:'внешность',background:'предыстория',allies:'союзники и организации',personality:'черты характера',ideals:'идеалы',bonds:'привязанности',flaws:'слабости',attacks:'атаки и заклинания',quests:'цели',items:'предметы'}; const T=Object.keys(d.text||{}).filter(k=>/^notes-\d+$/.test(k)||TN[k]).map(k=>TN[k]||'заметки').filter((x,i,a)=>a.indexOf(x)===i);
   openSheet('<h3>Что распознано <button class="done alt" onclick="closeSheet()">Закрыть</button></h3><ul class="report">'+
-  '<li>✔ Имя, класс, вид, предыстория, уровень, опыт</li><li>✔ Характеристики с бонусами: '+AB.map(a=>AB_SH[a]+' '+score(a)).join(', ')+'</li>'+
+  '<li>✔ '+OK[0].toUpperCase()+OK.slice(1)+(NO.length?' — <span style="color:var(--temp)">не указано: '+NO.join(', ')+'</span>':'')+'</li><li>✔ Характеристики с бонусами: '+AB.map(a=>AB_SH[a]+' '+score(a)).join(', ')+'</li>'+
   '<li>✔ Спасброски и навыки с владением ('+((n)=>n+' '+ruPl(n,'навык','навыка','навыков'))(Object.keys(SKILLS).filter(k=>skillP(k)).length)+')</li><li>✔ КЗ '+ac()+', инициатива '+sg(init())+', скорость '+speed()+', хиты '+hp()+'/'+hpMax()+'</li>'+
   '<li>✔ Оружие: '+(d.weaponsList||[]).length+'</li><li>✔ Ячейки: '+(Object.entries(slots()).map(([k,v])=>k+' круг × '+v).join(', ')||'нет')+'</li>'+
-  '<li>✔ Заклинания: '+new Set(ids).size+(unk.length?' — <span style="color:var(--temp)">'+unk.length+' нет в справочнике приложения</span>':'')+'</li>'+
-  '<li>✔ Ресурсы: '+Object.keys(d.resources||{}).length+'</li><li>✔ Монеты: '+COIN_ORDER.filter(k=>d.coins?.[k]?.value).map(k=>d.coins[k].value+' '+COIN[k][0]).join(', ')+'</li>'+
-  '<li>✔ Текстовые разделы: '+T.length+' ('+T.join(', ')+')</li></ul>'); }
+  '<li>✔ Заклинания: '+new Set(ids).size+(unk.length?' — <span style="color:var(--temp)">'+unk.length+' нет в справочнике приложения: '+esc(unk.slice(0,5).map(id=>spell(id)?.n||id).join(', '))+(unk.length>5?'…':'')+'</span>':'')+'</li>'+
+  '<li>✔ Ресурсы: '+(RS||'нет')+'</li><li>✔ Монеты: '+(COIN_ORDER.filter(k=>d.coins?.[k]?.value).map(k=>d.coins[k].value+' '+COIN[k][0]).join(', ')||'нет')+'</li>'+
+  '<li>✔ Текстовые разделы: '+(T.length?T.length+' ('+T.join(', ')+')':'нет')+'</li></ul>'); }
 /* F35-1: имя файла без / \\ : * ? " < > |, пустое → «персонаж», до 80 символов */
 function fileSafe(n){ let t=String(n==null?'':n).replace(/[\/\\:*?"<>|\x00-\x1f]+/g,' ').replace(/\s+/g,' ').trim().replace(/^\.+|\.+$/g,''); if(!t) t='персонаж'; if(t.length>80) t=t.slice(0,80).trim(); return t; }
 function exportJson(){ const out=JSON.parse(JSON.stringify(C.lss)); out.data=JSON.stringify(C.d); const b=new Blob([JSON.stringify(out)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=fileSafe(C.d.name?.value)+' — Long Story Short.json'; a.click(); }
@@ -1650,18 +1650,18 @@ const DOM_READY=new Promise(r=>document.readyState==='loading'?document.addEvent
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>DOM_READY.then(()=>x)).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).catch(()=>{}).then(()=>DOM_READY).then(start);
 </script>
-<script src="levelup.js?v=64"></script>
-<script src="rules.js?v=64"></script>
-<script src="summons.js?v=64"></script>
-<script src="edit.js?v=64"></script>
-<script src="info.js?v=64"></script>
-<script src="create.js?v=64"></script>
-<script src="ref.js?v=64"></script>
-<script src="prof.js?v=64"></script>
-<script src="abil.js?v=64"></script>
-<script src="icons.js?v=64"></script>
-<script src="dsu.js?v=64"></script>
-<script src="catalog.js?v=64"></script>
-<script src="avatar.js?v=64"></script>
+<script src="levelup.js?v=65"></script>
+<script src="rules.js?v=65"></script>
+<script src="summons.js?v=65"></script>
+<script src="edit.js?v=65"></script>
+<script src="info.js?v=65"></script>
+<script src="create.js?v=65"></script>
+<script src="ref.js?v=65"></script>
+<script src="prof.js?v=65"></script>
+<script src="abil.js?v=65"></script>
+<script src="icons.js?v=65"></script>
+<script src="dsu.js?v=65"></script>
+<script src="catalog.js?v=65"></script>
+<script src="avatar.js?v=65"></script>
 </body>
 </html>
