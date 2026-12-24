@@ -189,3 +189,15 @@ document.addEventListener('keydown',e=>{ const el=e.target; if(e.key!=='Enter'||
   const L=[...$('sheetBody').querySelectorAll('input[type=number],input[inputmode=numeric]')].filter(x=>!x.disabled&&x.offsetParent); const i=L.indexOf(el); if(i>=0&&i<L.length-1){ e.preventDefault(); L[i+1].focus({preventScroll:true}); } },true);
 (function(){ const _o=openSheet; openSheet=function(){ const r=_o.apply(this,arguments); try{ const L=[...$('sheetBody').querySelectorAll('input[type=number]')]; L.forEach((x,i)=>{ if(!x.hasAttribute('enterkeyhint')) x.setAttribute('enterkeyhint',i<L.length-1?'next':'done'); else if(i===L.length-1&&x.getAttribute('enterkeyhint')==='next') x.setAttribute('enterkeyhint','done'); }); }catch(e){} return r; }; })();
 
+/* Р4, V3-13: окно — модальный диалог для клавиатуры и чтения с экрана: role=dialog, фокус внутрь и обратно, Esc, Tab по кругу */
+(function(){ let SH_RET=null;
+  const sh=()=>$('sheet'), open=()=>!!sh()&&sh().classList.contains('show');
+  function lab(){ const s=sh(); if(!s) return; s.setAttribute('role','dialog'); s.setAttribute('aria-modal','true'); s.tabIndex=-1; const h=$('sheetBody')?.querySelector('h3'); if(h){ h.id=h.id||'sheetTitle'; s.setAttribute('aria-labelledby',h.id); } else s.removeAttribute('aria-labelledby'); }
+  const _o=openSheet; openSheet=function(){ const was=open(); if(!was){ const a=document.activeElement; SH_RET=a&&a!==document.body&&!sh()?.contains(a)?a:null; } const r=_o.apply(this,arguments); try{ lab(); const s=sh(); if(s&&!s.contains(document.activeElement)) s.focus({preventScroll:true}); }catch(e){} return r; };
+  const _c=closeSheet; closeSheet=function(){ const r=_c.apply(this,arguments); try{ const s=sh(); if(s){ s.removeAttribute('aria-modal'); } const t=SH_RET; SH_RET=null; if(t&&document.contains(t)&&typeof t.focus==='function') t.focus({preventScroll:true}); }catch(e){} return r; };
+  document.addEventListener('keydown',e=>{ if(!open()) return;
+    if(e.key==='Escape'){ if(document.querySelector('.tpop')) return; e.preventDefault(); if(window.SHEET_STACK&&SHEET_STACK.length) sheetBack(); else closeSheet(); return; }
+    if(e.key==='Tab'){ const s=sh(); const F=[...s.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&x.offsetParent!==null); if(!F.length){ e.preventDefault(); s.focus(); return; } const a=document.activeElement, i=F.indexOf(a);
+      if(e.shiftKey&&(i<=0)){ e.preventDefault(); F[F.length-1].focus(); } else if(!e.shiftKey&&(i===F.length-1||i<0)){ e.preventDefault(); F[0].focus(); } } });
+  const st=document.createElement('style'); st.textContent='#sheet:focus{outline:none}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}'; document.head.appendChild(st);
+})();

@@ -78,6 +78,10 @@ header{position:sticky;top:0;z-index:10;background:var(--panel);box-shadow:0 2px
 .stat{border:1px solid var(--line);border-radius:var(--r);background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px}
 .stat b{font-size:18px}
 .stat small{font-size:8px;font-weight:700;color:var(--muted)}
+/* Р4, V4-2: длинные имена без пробелов (оружие, эффекты, заклинания, предметы, группы) не растягивают страницу */
+main .attack .name,main .attack .name b,main .ttl,main button.t,main .card b,main .spell b,main details summary b,#sheet .pick b,#sheet .optlist b{overflow-wrap:anywhere;min-width:0}
+main .attack,main .card{min-width:0;max-width:100%}
+#hSpd2{font-size:7px;line-height:1;margin:0;color:var(--link);white-space:nowrap;letter-spacing:0}.stat:has(#hSpd2){padding-top:0;padding-bottom:0}.stat:has(#hSpd2) b{line-height:1;font-size:15px}.stat:has(#hSpd2) small:not(#hSpd2){margin-top:0}
 .hpbox{border:2px solid var(--hp);border-radius:var(--r);color:var(--hp);display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--bg)}
 .hpbox b{font-family:ui-monospace,"SF Mono",Consolas,monospace;font-size:20px;font-weight:400}
 .hpbox small{font-size:8px;font-weight:700}
@@ -1052,7 +1056,7 @@ function spellRow(s,opts={}){
   if(s.kind==='save'){ v1='Сл '+dc+'<small>'+AB_SH[s.save]+'</small>'; cl1='val sv'; }
   let dm=s.dmg; if(dm&&s.scale){ const L=lvl(), n=L>=17?4:L>=11?3:L>=5?2:1; dm=dm.replace(/^1/,n); }
   if(dm&&agonOn(s)&&!/\+MOD/.test(dm)) dm+=sg(mod('cha')); // Мучительный взрыв: + Хар к урону выбранного заговора
-  if(dm&&s.l===0&&s.kind!=='heal'&&potentOn()&&(!s.cls?.length||s.cls.includes(cls()))&&!/\+MOD/.test(dm)) dm+=sg(mod('wis')); // F1-15: Могущественные заклинания (жрец/друид 7) — + Мдр к урону заговоров класса
+  if(dm&&s.l===0&&s.kind!=='heal'&&potentOn()&&(!s.cls?.length||s.cls.includes(cls())||(C.lss?.spells?.granted||[]).some(g=>g.id===s.id&&!g.ab&&g.source&&[C.d.info?.charSubclass?.value,...(C.ui.mc||[]).filter(m=>m.sub&&CLS[m.k]?.subs?.[m.sub]).map(m=>CLS[m.k].subs[m.sub].n)].includes(g.source)))&&!/\+MOD/.test(dm)) dm+=sg(mod('wis')); // F1-15: Могущественные заклинания (жрец/друид 7) — + Мдр к урону заговоров класса
   if(dm&&s.kind!=='heal'&&evokerOn(s)&&!/\+MOD/.test(dm)) dm+=sg(mod('int')); // F32-20: Усиленное воплощение (Воплотитель 10) — + Инт к одному броску урона
   if(dm){ dm=dm.replace(/\+MOD/g,(ab?sg(mod(ab)):'')); v2=esc(diceRu(dm))+'<small>'+esc(s.dt||'')+'</small>'; cl2='val dmg'+(s.kind==='heal'?' heal':''); }
   if(s.kind==='heal'&&v1==='—'){ v1='—'; } else if(s.eff){ v2=esc(s.eff)+'<small>'+(s.html?'длительность':'без урона')+'</small>'; cl2='val dmg util'; } /* круг 17, п.2: слова в плитке — мелким кеглем/подписью, не вылезают */
@@ -1519,7 +1523,7 @@ function bestList(){ const q=BQ.q.trim().toLowerCase(); const W=C&&C.ui.wild||{f
   let last=null; $('blist').innerHTML=L.map(c=>{ const k=key(c), hd=k!==last?'<div class="lvsep">'+esc(k)+'<span>'+L.filter(x=>key(x)===k).length+'</span></div>':''; last=k;
     const on=BQ.mode==='wild'&&W.forms.includes(c.id), op=BQ.open[c.id];
     const box=BQ.mode==='view'?'':'<button class="pkbox" onclick="bestPick(\''+jsq(c.id)+'\')" aria-label="Выбрать"><span>'+(on?'✔':BQ.mode==='pet'?'+':'')+'</span></button>';
-    return hd+'<div class="pkrow'+(on?' on':'')+'">'+box+'<button class="pkbody" onclick="BQ.open[\''+jsq(c.id)+'\']=!BQ.open[\''+jsq(c.id)+'\'];const y=$(\'sheet\').scrollTop;bestList();$(\'sheet\').scrollTop=y"><b>'+esc(c.n)+(BQ.mode==='wild'&&!wildOk(c)?' ⚠':'')+'</b><small>ПО '+CRS(c.cr)+' · КЗ '+c.ac+' · '+c.hp+' хитов · '+crSpd(c)+' · '+esc(c.en)+'</small>'+(op?'<div class="pkdesc">'+statBlock(c)+'</div>':'')+'</button></div>'; }).join('')||'<div class="empty">Ничего не найдено</div>'; }
+    return hd+'<div class="pkrow'+(on?' on':'')+'">'+box+'<button class="pkbody" onclick="BQ.open[\''+jsq(c.id)+'\']=!BQ.open[\''+jsq(c.id)+'\'];const y=$(\'sheet\').scrollTop;bestList();$(\'sheet\').scrollTop=y"><b>'+esc(c.n)+(BQ.mode==='wild'&&!wildOk(c)?' ⚠':'')+'</b><small>ПО '+CRS(c.cr)+' · КЗ '+c.ac+' · '+c.hp+' '+hpWord(c.hp)+' · '+crSpd(c)+' · '+esc(c.en)+'</small>'+(op?'<div class="pkdesc">'+statBlock(c)+'</div>':'')+'</button></div>'; }).join('')||'<div class="empty">Ничего не найдено</div>'; }
 const FAM_EN=['bat','cat','frog','hawk','lizard','octopus','owl','rat','raven','spider','weasel'], FAM_CHAIN=['imp','pseudodragon','quasit','skeleton','slaad tadpole','sphinx of wonder','sprite','venomous snake'];
 function famOk(c){ const en=String(c.en||'').toLowerCase().trim(); if(FAM_EN.includes(en)||(c.type==='зверь'&&+c.cr===0)) return true; return typeof luHasFeat==='function'&&luHasFeat('Договор цепи')&&FAM_CHAIN.includes(en); }
 function bestPick(id){ const W=C.ui.wild=C.ui.wild||{forms:[],form:null};
@@ -1529,6 +1533,7 @@ function bestPick(id){ const W=C.ui.wild=C.ui.wild||{forms:[],form:null};
 function wildPick(){ const W=C.ui.wild; openSheet('<h3>Превратиться в… <button class="done alt" onclick="closeSheet()">Отмена</button></h3>'+(W.forms.map(id=>{ const c=crById(id); return '<button class="card res" style="width:100%;text-align:left" onclick="wildOn(\''+jsq(id)+'\')"><div class="t"><b>'+esc(c.n)+'</b><small>КЗ '+c.ac+' · '+crSpd(c)+'</small></div></button>'; }).join('')||'<div class="empty">Сначала выберите известные формы</div>')+'<div class="note">По правилам 2024: вы сохраняете свои хиты и получаете временные хиты, равные уровню друида ('+lvl()+'). Облик длится часов: '+Math.floor(lvl()/2)+'.</div>'); }
 function wildOn(id){ const W=C.ui.wild; W.form=id; const v=C.d.vitality; v['hp-temp']=v['hp-temp']||{value:0}; v['hp-temp'].value=Math.max(+v['hp-temp'].value||0,lvl()); W.used=(W.used||0)+1; save(); render(); closeSheet(); toast('Вы — '+crById(id).n); }
 function wildOff(){ C.ui.wild.form=null; save(); render(); }
+function hpWord(x){ x=Math.abs(+x)||0; const a=x%10, b=x%100; return a===1&&b!==11?'хит':a>=2&&a<=4&&!(b>=12&&b<=14)?'хита':'хитов'; } /* Р4, ПВ3-4 */
 function petHp(i,d){ const p=C.ui.pets[i], max=crById(p.cid)?.hp||p.max||p.hp; p.hp=Math.max(0,Math.min(max,p.hp+d)); save(); renderFeats(); applyCollapse(); }
 function petDel(i){ if(!confirm('Убрать «'+C.ui.pets[i].name+'»?')) return; C.ui.pets.splice(i,1); save(); renderFeats(); applyCollapse(); }
 function petName(i){ const n=prompt('Имя спутника',C.ui.pets[i].name); if(n){ C.ui.pets[i].name=n; save(); renderFeats(); applyCollapse(); } }
@@ -1536,7 +1541,7 @@ function creatureSec(){ if(!CR.length) return ''; const W=C.ui.wild||{forms:[],f
   if(lvOf('druid')>=2){ const w=wildLim(), used=W.used||0;
     h+='<div class="card textcard"><b>Дикий облик</b> — использований '+Math.max(0,w.uses-used)+' / '+w.uses+' <button class="btn" style="padding:2px 8px;margin-left:6px" onclick="C.ui.wild.used=Math.max(0,(C.ui.wild.used||0)-1);save();renderFeats();applyCollapse()">+1</button><div class="muted" style="font-size:12px">ПО до '+CRS(w.cr)+(w.fly?'':', без полёта')+' · известных форм '+W.forms.length+' / '+w.known+'</div>'+
      (W.form?'<div style="margin-top:6px">Сейчас: <b>'+esc(crById(W.form)?.n||'?')+'</b> <button class="btn" onclick="wildOff()">Вернуть облик</button></div>':'')+'</div>'+
-     W.forms.map(id=>{ const c=crById(id); return c?'<button class="card res" style="width:100%;text-align:left" onclick="crShow(\''+jsq(id)+'\')"><div class="t"><b>'+esc(c.n)+(wildOk(c)?'':' ⚠')+'</b><small>ПО '+CRS(c.cr)+' · КЗ '+c.ac+' · '+c.hp+' хитов · '+crSpd(c)+'</small></div></button>':''; }).join('')+
+     W.forms.map(id=>{ const c=crById(id); return c?'<button class="card res" style="width:100%;text-align:left" onclick="crShow(\''+jsq(id)+'\')"><div class="t"><b>'+esc(c.n)+(wildOk(c)?'':' ⚠')+'</b><small>ПО '+CRS(c.cr)+' · КЗ '+c.ac+' · '+c.hp+' '+hpWord(c.hp)+' · '+crSpd(c)+'</small></div></button>':''; }).join('')+
      '<div class="grid2" style="margin:8px 0"><button class="btn" onclick="openBest(\'wild\')">Выбрать формы</button><button class="btn pri" onclick="wildPick()">Превратиться</button></div>'; }
   const P=C.ui.pets||[];
   h+=P.map((p,i)=>{ const c=crById(p.cid); return '<div class="card res"><button class="t" style="text-align:left" onclick="'+(c?'crShow(\''+jsq(p.cid)+'\')':'')+'"><b>'+esc(p.name)+'</b><small>'+esc(c?.n||'дух призыва')+' · КЗ '+(c?.ac??p.ac??'?')+(c?' · '+crSpd(c):'')+'</small></button><button class="btn" onclick="petHp('+i+',-1)">−</button><b style="min-width:52px;text-align:center" onclick="petName('+i+')">'+p.hp+'/'+(c?.hp??p.max??'?')+'</b><button class="btn" onclick="petHp('+i+',1)">+</button><button class="x" onclick="petDel('+i+')">✕</button></div>'; }).join('');
@@ -1547,18 +1552,18 @@ const DOM_READY=new Promise(r=>document.readyState==='loading'?document.addEvent
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>DOM_READY.then(()=>x)).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).catch(()=>{}).then(()=>DOM_READY).then(start);
 </script>
-<script src="levelup.js?v=50"></script>
-<script src="rules.js?v=50"></script>
-<script src="summons.js?v=50"></script>
-<script src="edit.js?v=50"></script>
-<script src="info.js?v=50"></script>
-<script src="create.js?v=50"></script>
-<script src="ref.js?v=50"></script>
-<script src="prof.js?v=50"></script>
-<script src="abil.js?v=50"></script>
-<script src="icons.js?v=50"></script>
-<script src="dsu.js?v=50"></script>
-<script src="catalog.js?v=50"></script>
-<script src="avatar.js?v=50"></script>
+<script src="levelup.js?v=51"></script>
+<script src="rules.js?v=51"></script>
+<script src="summons.js?v=51"></script>
+<script src="edit.js?v=51"></script>
+<script src="info.js?v=51"></script>
+<script src="create.js?v=51"></script>
+<script src="ref.js?v=51"></script>
+<script src="prof.js?v=51"></script>
+<script src="abil.js?v=51"></script>
+<script src="icons.js?v=51"></script>
+<script src="dsu.js?v=51"></script>
+<script src="catalog.js?v=51"></script>
+<script src="avatar.js?v=51"></script>
 </body>
 </html>
