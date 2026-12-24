@@ -855,19 +855,23 @@ function ovrHas(k){ const o=C&&C.ui&&C.ui.ovr; return !!o&&OVR_KEEP.has(k)&&o[k]
 function spdOn(k){ return !(C&&C.ui&&C.ui.spdOff&&C.ui.spdOff[k]); }
 const prof=()=>ovr('prof',+(C.d.proficiency||Math.ceil(lvl()/4)+1)+(typeof mixPB==='function'?mixPB():0));
 const bSpdKey=b=>'b:'+(b.source?.refId||b.source?.label||'?')+'|'+b.target+'|'+b.mode;
-const B=()=>(C.d.bonuses||[]).filter(b=>!b.disabled&&!featGone(b)&&!(C.ui?.spdOff&&String(b.target).startsWith('speed.')&&C.ui.spdOff[bSpdKey(b)])).map(b=>b.value&&typeof b.value==='object'?{...b,value:evalX(b.value.value??b.value.expr)}:b);
+const B=()=>(C.d.bonuses||[]).filter(b=>!b.disabled&&!featGone(b)&&!(C.ui?.spdOff&&String(b.target).startsWith('speed.')&&C.ui.spdOff[bSpdKey(b)])).map(bFix);
+/* круг 47 (F58-6, F58-7): число из файла — и объектом, и строкой; NaN дальше не идёт */
+const fNum=x=>{ if(x==null||x==='') return 0; const v=isNaN(+x)?evalQ(x)??parseFloat(x):+x; return isFinite(v)?v:0; };
+function bFix(b){ const v=b.value; if(v&&typeof v==='object') return {...b,value:fNum(v.value??v.expr)}; return typeof v==='string'&&!isFinite(+v)&&/^(add|set|upgrade)$/.test(b.mode)?{...b,value:fNum(v)}:b; }
+const bNum=b=>{ const x=bFix(b).value; return x!=null?+x||0:evalX(bExpr(b)); };
 /* F57-2: в файле число может быть строкой «30'» или объектом — файл не меняем, читаем как число */
 const spdFile=()=>{ let v=C.d.vitality?.speed?.value; if(v&&typeof v==='object') v=v.value; return (isNaN(+v)?parseFloat(v):+v)||30; };
 /* F1-8: бонус черты (source.kind='feat', создан приложением) действует, только пока черта есть в тексте листа */
 function featGone(b){ if(b.source?.kind!=='feat'||typeof luHasFeat!=='function') return false; const n=b.source.label; if(!n) return false; return !luHasFeat(n)&&!['feats','features','traits'].some(k=>(C?.d?.text?.[k]?.value?.data?.content||[]).some(x=>String(x.content?.[0]?.content?.[0]?.text||'').trim().startsWith(n+' '))); } /* здесь мягче, чем luHasFeat: переименованная игроком черта не должна терять бонус */
-function score(a){ const s0=C.d.stats?.[a]?.score; let s=s0==null||s0===''||!isFinite(+s0)?10:+s0; /* ПБ2-15: 0 — это 0 (→1), а не 10 */ const bs=B().filter(b=>b.target==='stat.'+a+'.score'); bs.forEach(b=>{ if(b.mode==='add') s+=+(b.value??evalX(b.expr)); }); bs.forEach(b=>{ if(b.mode==='set') s=Math.max(s,+b.value||0); }); return Math.min(30,Math.max(1,Math.max(s,itemSet(a)))); } /* F3: значение характеристики 1–30 */
+function score(a){ const s0=C.d.stats?.[a]?.score; let s=s0==null||s0===''||!isFinite(+s0)?10:+s0; /* ПБ2-15: 0 — это 0 (→1), а не 10 */ const bs=B().filter(b=>b.target==='stat.'+a+'.score'); bs.forEach(b=>{ if(b.mode==='add') s+=+(b.value??evalX(b.expr)); }); bs.forEach(b=>{ if(b.mode==='set') s=Math.max(s,bNum(b)); }); return Math.min(30,Math.max(1,Math.max(s,itemSet(a)))); } /* F3: значение характеристики 1–30 */
 /* F5-1: «характеристика становится N» — настроенные пояса силы великана, перчатки силы огра, амулет здоровья, обруч интеллекта; выпитое зелье силы великана (эффект). Не понижает. */
 const SET_ITEMS=[[/пояс силы холмового великана/i,'str',21],[/пояс силы (ледяного|морозного|каменного) великана/i,'str',23],[/пояс силы огненного великана/i,'str',25],[/пояс силы облачного великана/i,'str',27],[/пояс силы штормового великана/i,'str',29],[/(перчатки|рукавицы) силы огра/i,'str',19],[/амулет здоровья/i,'con',19],[/(головной )?обруч интеллекта|повязка интеллекта/i,'int',19],[/громыхающая палица|thunderous greatclub/i,'str',20]];
 const POT_SET=[[/холмового/i,21],[/(ледяного|морозного|каменного)/i,23],[/огненного/i,25],[/облачного/i,27],[/штормового/i,29]];
 function itemSet(a){ let v=0; (C.d.attunementsList||[]).forEach(x=>{ if(!attAct(x)) return; const f=SET_ITEMS.find(y=>y[0].test(x.value)); if(f&&f[1]===a) v=Math.max(v,f[2]); });
   if(a==='str') (C.ui?.fx||[]).forEach(f=>{ if(/^Зелье силы .*великана/i.test(f[0])){ const p=POT_SET.find(y=>y[0].test(f[0])); if(p) v=Math.max(v,p[1]); } }); return v; } // «становится N» (пояса, перчатки) не понижает и не складывается
 /* круг 17: откуда итоговое значение характеристики — окно характеристики и подсказка на карточке */
-function scoreWhy(a){ const out=[]; const bs=B().filter(b=>b.target==='stat.'+a+'.score'); bs.forEach(b=>{ const v=b.mode==='add'?+(b.value??evalX(b.expr)):+b.value||0; const src=b.source||{}; const KR={background:'предыстория',species:'вид',race:'вид',class:'класс',subclass:'подкласс',feat:'черта',item:'предмет'}; const l0=src.label||b.label||'бонус'; const l=(typeof luNameShow==='function'&&src.kind!=='background'?luNameShow(l0):l0)+(KR[src.kind]?' — '+KR[src.kind]:''); out.push(b.mode==='set'?[l,'становится '+v]:[l,sg(v)]); });
+function scoreWhy(a){ const out=[]; const bs=B().filter(b=>b.target==='stat.'+a+'.score'); bs.forEach(b=>{ const v=b.mode==='add'?+(b.value??evalX(b.expr)):bNum(b); const src=b.source||{}; const KR={background:'предыстория',species:'вид',race:'вид',class:'класс',subclass:'подкласс',feat:'черта',item:'предмет'}; const l0=src.label||b.label||'бонус'; const l=(typeof luNameShow==='function'&&src.kind!=='background'?luNameShow(l0):l0)+(KR[src.kind]?' — '+KR[src.kind]:''); out.push(b.mode==='set'?[l,'становится '+v]:[l,sg(v)]); });
   (C.d.attunementsList||[]).forEach(x=>{ if(!attAct(x)) return; const f=SET_ITEMS.find(y=>y[0].test(x.value)); if(f&&f[1]===a) out.push([x.value+' — предмет','становится '+f[2]]); });
   if(a==='str') (C.ui?.fx||[]).forEach(f=>{ if(/^Зелье силы .*великана/i.test(f[0])){ const p=POT_SET.find(y=>y[0].test(f[0])); if(p) out.push([f[0]+' — эффект','становится '+p[1]]); } }); return out; }
 /* круг 17, F26-6: кости в интерфейсе — «2к6+3», не «2d6+3» */
@@ -876,9 +880,11 @@ function atkWhy(total,parts){ parts=parts.slice(); if(exhP()) parts.push(['ис�
 function diceRu(t){ return String(t??'').replace(/(\d*)[dD](\d)/g,'$1к$2'); }
 const mod=a=>Math.floor((score(a)-10)/2);
 const sg=n=>(typeof n==='number'&&n<0)?'−'+(-n):(n>=0?'+':'')+n; /* круг 22: минус — знак U+2212 */
-function evalX(x){ if(x==null||x==='') return 0; if(typeof x==='number') return x;
-  let s=String(x).replace(/\[(STR|DEX|CON|INT|WIS|CHA)\]/g,(m,a)=>'('+mod(a.toLowerCase())+')').replace(/\[PROF\]/g,'('+prof()+')').replace(/\[LVL\]/g,'('+lvl()+')');
-  if(!/^[\d\s+\-*/().,]+$/.test(s.replace(/\b(max|min|floor|ceil|round)\(/g,'('))) return 0; try{ return Math.floor(Function('return '+s.replace(/\b(max|min|floor|ceil|round)\(/g,'Math.$1('))()); }catch(e){ return 0; } }
+function evalX(x){ return x==null||x===''?0:evalQ(x)??0; }
+/* F58-7: формула → число или null (не разобрана). Кроме арифметики — сравнения, «условие ? да : нет», && и || */
+function evalQ(x){ if(typeof x==='number') return isFinite(x)?x:null; if(x==null||typeof x==='object') return null;
+  let s=String(x).replace(/\[(STR|DEX|CON|INT|WIS|CHA)\]/g,(m,a)=>'('+mod(a.toLowerCase())+')').replace(/\[PROF\]/g,'('+prof()+')').replace(/\[LVL\]/g,'('+lvl()+')').replace(/−/g,'-').replace(/≥/g,'>=').replace(/≤/g,'<=');
+  if(!s.trim()||!/^[\d\s+\-*/().,<>=!?:&|]+$/.test(s.replace(/\b(max|min|floor|ceil|round)\(/g,'('))||/=>/.test(s)) return null; try{ const v=Number(Function('return ('+s.replace(/\b(max|min|floor|ceil|round)\(/g,'Math.$1(').replace(/([^<>=!])=(?!=)/g,'$1==')+'\n)')()); return isFinite(v)?Math.floor(v):null; }catch(e){ return null; } }
 function dice(x){ // "1d4+[DEX]" -> "1d4+2"
   let s=String(x||'').replace(/\[(STR|DEX|CON|INT|WIS|CHA)\]/g,(m,a)=>mod(a.toLowerCase())).replace(/\[PROF\]/g,prof()).replace(/\[LVL\]/g,lvl());
   s=s.replace(/\+\s*-/g,'-').replace(/\s/g,'');
@@ -890,7 +896,7 @@ function bsum(t){ return B().filter(b=>b.target===t&&b.mode==='add'&&bCondOk(b))
 /* Драконья стойкость/устойчивость: +1 хит за уровень ЧАРОДЕЯ (при мультиклассе — не общий уровень) */
 function bExpr(b){ const e=b.expr; if(e&&/\[LVL\]/.test(String(e))&&(C?.ui?.mc||[]).length&&/Драконья (стойкость|устойчивость)/i.test(String(b.source?.label||''))&&typeof lvOf==='function') return String(e).replace(/\[LVL\]/g,'('+lvOf('sorcerer')+')'); return e; }
 function bset(t){ const x=B().filter(b=>b.target===t&&b.mode==='set'); return x.length?+(x[x.length-1].value??evalX(x[x.length-1].expr)):null; }
-function profLv(t,base){ let p=+(base===true?1:base||0); B().filter(b=>b.target===t&&b.mode==='upgrade').forEach(b=>p=Math.max(p,+b.value)); return p; }
+function profLv(t,base){ let p=+(base===true?1:base||0); B().filter(b=>b.target===t&&b.mode==='upgrade').forEach(b=>p=Math.max(p,bNum(b))); return p; }
 const saveP=a=>profLv('prof.save.'+a,C.d.saves?.[a]?.isProf);
 /* к37, F48-2: C.ui.itemOff[предмет][вид]=1 — автоматический бонус выключен игроком */
 const itOff=(n,k,s)=>{ const o=C?.ui?.itemOff?.[String(n||'').trim()]; return !!(o&&(o[k]||(s&&o[k+'.'+s]))); }; /* s — только у одного спасброска или навыка (F49-6) */
@@ -1179,7 +1185,9 @@ function slotRows(){
   return ks.map(k=>{ const used=Math.min(sl[k],C.ui.slotsUsed[k]||0); let dots=''; for(let i=0;i<sl[k];i++) dots+='<button class="dot'+(i<used?' used':'')+'" onclick="slotTap('+k+','+i+')"></button>'; return '<div class="card slots"><span class="lv"><b>'+k+'</b> круг</span><span class="dotrow">'+dots+'</span><span class="muted" style="margin-left:auto;font-size:0.70588rem">'+(sl[k]-used)+'/'+sl[k]+'</span></div>'; }).join('');
 }
 function slotTap(k,i){ const n=slots()[k]||0, u=Math.min(n,C.ui.slotsUsed[k]||0); C.ui.slotsUsed[k]=i<u?Math.max(0,u-1):Math.min(n,u+1); save(); renderFight(); renderMagic(); applyCollapse(); }
-const rmax=r=>r.max!=null&&r.max!==''?(isNaN(+r.max)?evalX(String(r.max)):+r.max):evalX(resLvlExpr(r));
+const rmaxQ=r=>{ if(r.max!=null&&r.max!=='') return isNaN(+r.max)?evalQ(typeof r.max==='object'?r.max.value??r.max.expr:r.max):+r.max; const f=resLvlExpr(r); return f==null||f===''?0:evalQ(f); };
+/* формулу посчитать нельзя — предел неизвестен: показываем остаток из файла, а не 0 (F58-7) */
+const RFM=new WeakMap(), rmax=r=>{ const v=rmaxQ(r); if(v!=null) return v; let m=RFM.get(r); if(m==null){ m=0; try{ m=fNum(JSON.parse(C.lss?.data||'{}').resources?.[r.id]?.current); }catch(e){} } m=Math.max(m,fNum(r.current)); RFM.set(r,m); return m; };
 /* F7-3: формула ресурса класса считается от уровня этого класса (Наложение рук = 5 × уровень паладина и т. п.) */
 function resLvlExpr(r){ const f=r&&r.maxExpr; if(!f||!/\[LVL\]/.test(String(f))||!(C?.ui?.mc||[]).length||typeof LU_RES==='undefined') return f; const s=String(r.id||'').match(/^resource:subclass:(.+)$/); if(s&&typeof resSubCls==='function'){ const k=resSubCls(s[1]); return k?String(f).replace(/\[LVL\]/g,'('+lvOf(k)+')'):f; } const m=String(r.id||'').match(/^resource:class:(.+)$/); if(!m) return f;
   const ks=[cls(),...C.ui.mc.map(x=>x.k)]; const RC={'lay-on-hands':'paladin'}; const byName=/(?:Возложение рук|Наложение рук)|Наложение рук|Lay on Hands/i.test(r.name||'')?'paladin':null; const k=RC[m[1]]||byName||ks.find(k=>[...(LU_RES[k]||[]),...((typeof LU_RES2!=='undefined'&&LU_RES2[k])||[])].some(e=>e[0]===m[1])); return k?String(f).replace(/\[LVL\]/g,'('+lvOf(k)+')'):f; }
@@ -1336,7 +1344,7 @@ function addCustomSpellGo(n,l){ const id='custom'+Date.now().toString(16); SP[id
 /* текстовые блоки TipTap */
 function inl(n){ if(n.type==='text'){ let t=esc(n.text); (n.marks||[]).forEach(m=>{ if(m.type==='bold') t='<b>'+t+'</b>'; if(m.type==='italic') t='<i>'+t+'</i>'; if(m.type==='link'){ const k=(m.attrs?.href||'').split('/').filter(Boolean).pop(); t='<span class="gl" data-g="'+esc(k)+'" data-t="'+esc(n.text)+'">'+t+'</span>'; } }); return t; } if(n.type==='hardBreak') return '<br>'; if(n.type==='formula') return '<b class="fml">'+esc(fmlText(n.attrs))+'</b>'; return (n.content||[]).map(inl).join(''); }
 /* формула LSS: «(…)d10», «8+[CON]+[PROF]» → «1к10», «13»; с подписью — «Подпись 1к10» в заголовке */
-function fmlVal(f){ f=String(f||'').trim(); const m=f.match(/^(.*?)d(\d+)(.*)$/); if(m){ const n=m[1]?evalX(m[1]):1; let r=(n||1)+'к'+m[2]; if(m[3]){ const add=evalX('0'+m[3]); if(add) r+=sg(add); } return r; } return String(evalX(f)); }
+function fmlVal(f){ f=String(f||'').trim(); const m=f.match(/^(.*?)d(\d+)(.*)$/); if(m){ const n=m[1]?evalX(m[1]):1; let r=(n||1)+'к'+m[2]; if(m[3]){ const add=evalX('0'+m[3]); if(add) r+=sg(add); } return r; } const v=f===''?0:evalQ(f); return v==null?f:String(v); }
 function fmlText(a,lab){ a=a||{}; const v=fmlVal(a.formula); return a.label&&lab!==false?a.label+' '+v:v; }
 function plain(n){ if(n.type==='formula') return fmlText(n.attrs); return n.type==='text'?n.text:(n.content||[]).map(plain).join(n.type==='paragraph'?' ':' '); }
 function tagOf(a){ const s=(a.source||'')+''; if(/race|species|origin/.test(s)) return 'species'; if(/class/.test(s)) return 'class'; if(/feat/.test(s)) return 'feat'; if(/background/.test(s)) return 'bg'; return ''; }
@@ -1662,18 +1670,18 @@ const DOM_READY=new Promise(r=>document.readyState==='loading'?document.addEvent
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>DOM_READY.then(()=>x)).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).catch(()=>{}).then(()=>DOM_READY).then(start);
 </script>
-<script src="levelup.js?v=68"></script>
-<script src="rules.js?v=68"></script>
-<script src="summons.js?v=68"></script>
-<script src="edit.js?v=68"></script>
-<script src="info.js?v=68"></script>
-<script src="create.js?v=68"></script>
-<script src="ref.js?v=68"></script>
-<script src="prof.js?v=68"></script>
-<script src="abil.js?v=68"></script>
-<script src="icons.js?v=68"></script>
-<script src="dsu.js?v=68"></script>
-<script src="catalog.js?v=68"></script>
-<script src="avatar.js?v=68"></script>
+<script src="levelup.js?v=69"></script>
+<script src="rules.js?v=69"></script>
+<script src="summons.js?v=69"></script>
+<script src="edit.js?v=69"></script>
+<script src="info.js?v=69"></script>
+<script src="create.js?v=69"></script>
+<script src="ref.js?v=69"></script>
+<script src="prof.js?v=69"></script>
+<script src="abil.js?v=69"></script>
+<script src="icons.js?v=69"></script>
+<script src="dsu.js?v=69"></script>
+<script src="catalog.js?v=69"></script>
+<script src="avatar.js?v=69"></script>
 </body>
 </html>
