@@ -201,3 +201,39 @@ document.addEventListener('keydown',e=>{ const el=e.target; if(e.key!=='Enter'||
       if(e.shiftKey&&(i<=0)){ e.preventDefault(); F[F.length-1].focus(); } else if(!e.shiftKey&&(i===F.length-1||i<0)){ e.preventDefault(); F[0].focus(); } } });
   const st=document.createElement('style'); st.textContent='#sheet:focus{outline:none}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}'; document.head.appendChild(st);
 })();
+/* Р5, V3-14/V4-13/V4-14: доступность — подписи значков и клавиатура для кликабельных div/span (после каждой отрисовки и открытия окна) */
+function a11yPass(root){ if(!root||!root.querySelectorAll) return; const lab=(el,t)=>{ if(!el.hasAttribute('aria-label')&&t) el.setAttribute('aria-label',t); };
+  const ctx=el=>{ const c=el.closest('.card,.attack,.res,.row,.slots'); const b=c&&c.querySelector('b,.t b,.name b'); return b?b.textContent.replace(/\s+/g,' ').trim().slice(0,60):''; };
+  root.querySelectorAll('button.x').forEach(el=>lab(el,'Убрать'+(ctx(el)?' «'+ctx(el)+'»':'')));
+  root.querySelectorAll('.pm').forEach(el=>{ const t=el.textContent.trim(); const n=ctx(el); lab(el,(/^[−-]/.test(t)?'Уменьшить':/^\+/.test(t)?'Увеличить':t)+(/\d/.test(t)?' на '+t.replace(/[^\d]/g,''):'')+(n?' — '+n:'')); if(el.tagName!=='BUTTON'){ el.setAttribute('role','button'); if(!el.hasAttribute('tabindex')) el.tabIndex=0; } });
+  root.querySelectorAll('button.dot').forEach((el,i)=>{ const c=el.closest('.slots'); const lv=c&&c.querySelector('.lv b'); const all=c?[...c.querySelectorAll('button.dot')]:[]; lab(el,'Ячейка '+(all.indexOf(el)+1)+(lv?' ('+lv.textContent.trim()+' круг)':'')+(el.classList.contains('used')?', потрачена':', свободна')); });
+  root.querySelectorAll('.quick button').forEach(el=>{ const t=el.textContent.trim(); if(/^[+−-]\d/.test(t)) lab(el,(t[0]==='+'?'Прибавить ':'Вычесть ')+t.slice(1)); });
+  root.querySelectorAll('button:not([aria-label])').forEach(el=>{ if(!el.textContent.trim()){ const t=el.title||(el.classList.contains('avatar')?'Персонажи и настройки':el.classList.contains('ib')?'В справочнике':''); if(t) el.setAttribute('aria-label',t); } });
+  root.querySelectorAll('a:not([aria-label])').forEach(el=>{ if(!el.textContent.trim()) lab(el,el.title||'Подробнее на dnd.su'); });
+  root.querySelectorAll('[onclick]:not(button):not(a):not(input):not(select):not(label):not([tabindex])').forEach(el=>{ if(el.closest('[aria-hidden="true"]')) return; el.setAttribute('role','button'); el.tabIndex=0; if(!el.hasAttribute('aria-label')&&!el.textContent.trim()&&el.title) el.setAttribute('aria-label',el.title); }); }
+(function(){ const hav=()=>{ const a=$('avatar'); if(a) a.setAttribute('aria-label','Персонажи и настройки'); };
+  let pend=0; const run=()=>{ pend=0; try{ a11yPass(document.body); hav(); }catch(e){} };
+  try{ new MutationObserver(()=>{ if(!pend) pend=setTimeout(run,60); }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
+  const _o=openSheet; openSheet=function(){ const r=_o.apply(this,arguments); try{ a11yPass($('sheetBody')); }catch(e){} return r; };
+  document.addEventListener('keydown',e=>{ const el=e.target; if((e.key==='Enter'||e.key===' ')&&el&&el.getAttribute&&el.getAttribute('role')==='button'&&!/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(el.tagName)){ e.preventDefault(); el.click(); } }); })();
+/* Р5, V4-9/V1-67: свои окна вместо системных confirm()/prompt(). ask(текст,{yes,no,danger}) → Promise<boolean>; askText(заголовок,значение) → Promise<строка|null>.
+   Если confirm/prompt подменены (тестами) — вызывается подмена синхронно, поведение прежнее. */
+const NATIVE_CF=window.confirm, NATIVE_PR=window.prompt;
+function askBox(html,focusSel,onKey){ let b=$('askbox'); if(b) b.remove(); b=document.createElement('div'); b.id='askbox'; b.setAttribute('role','dialog'); b.setAttribute('aria-modal','true');
+  b.style.cssText='position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+  b.innerHTML='<div style="background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:420px;width:100%;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.5);max-height:80vh;overflow:auto">'+html+'</div>';
+  document.body.appendChild(b); const prev=document.activeElement; b._prev=prev; setTimeout(()=>{ const f=b.querySelector(focusSel); if(f) f.focus(); },30);
+  b.addEventListener('keydown',e=>{ if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); onKey('esc'); } else if(e.key==='Enter'&&e.target.tagName!=='TEXTAREA'&&e.target.tagName!=='BUTTON'){ e.preventDefault(); onKey('enter'); } }); return b; }
+function askClose(){ const b=$('askbox'); if(!b) return; const p=b._prev; b.remove(); try{ p&&p.focus&&p.focus(); }catch(e){} }
+function ask(msg,o){ o=o||{}; if(window.confirm!==NATIVE_CF) return Promise.resolve(!!window.confirm(String(msg)));
+  return new Promise(res=>{ const done=v=>{ askClose(); res(v); };
+    const b=askBox('<div style="white-space:pre-line;line-height:1.45;font-size:0.88235rem;overflow-wrap:anywhere">'+esc(String(msg))+'</div><div class="grid2" style="margin-top:14px"><button class="btn" data-a="no">'+esc(o.no||'Отмена')+'</button><button class="btn pri" data-a="yes" style="'+(o.danger?'background:var(--dmg);border-color:var(--dmg);color:#fff':'')+'">'+esc(o.yes||'Да')+'</button></div>','[data-a=yes]',k=>done(k==='enter'));
+    b.querySelector('[data-a=yes]').onclick=()=>done(true); b.querySelector('[data-a=no]').onclick=()=>done(false); b.onclick=e=>{ if(e.target===b) done(false); }; }); }
+function askText(title,def,o){ o=o||{}; if(window.prompt!==NATIVE_PR) return Promise.resolve(window.prompt(title,def));
+  return new Promise(res=>{ const done=v=>{ askClose(); res(v); };
+    const b=askBox('<label class="lbl" for="askin" style="display:block;font-weight:600;margin-bottom:8px">'+esc(title)+'</label><input id="askin" '+(o.num?'type="number" inputmode="numeric"':'type="text" autocapitalize="sentences"')+' style="width:100%;box-sizing:border-box" value="'+esc(def==null?'':String(def))+'"><div class="grid2" style="margin-top:14px"><button class="btn" data-a="no">Отмена</button><button class="btn pri" data-a="yes">'+esc(o.yes||'Готово')+'</button></div>','#askin',k=>done(k==='enter'?b.querySelector('#askin').value:null));
+    b.querySelector('[data-a=yes]').onclick=()=>done(b.querySelector('#askin').value); b.querySelector('[data-a=no]').onclick=()=>done(null); setTimeout(()=>{ try{ b.querySelector('#askin').select(); }catch(e){} },40); }); }
+/* синхронно при подменённых confirm/prompt (тесты), иначе — после ответа в своём окне */
+function askThen(msg,cb,o){ if(window.confirm!==NATIVE_CF){ if(window.confirm(String(msg))) cb(); return; } ask(msg,o).then(v=>{ if(v) cb(); }); }
+function askThenElse(msg,cbYes,cbNo,o){ if(window.confirm!==NATIVE_CF){ if(window.confirm(String(msg))) cbYes(); else if(cbNo) cbNo(); return; } ask(msg,o).then(v=>{ if(v) cbYes(); else if(cbNo) cbNo(); }); }
+function askTextThen(title,def,cb,o){ if(window.prompt!==NATIVE_PR){ const v=window.prompt(title,def); if(v!=null) cb(v); return; } askText(title,def,o).then(v=>{ if(v!=null) cb(v); }); }
