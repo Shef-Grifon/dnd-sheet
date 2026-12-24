@@ -1686,18 +1686,18 @@ const DOM_READY=new Promise(r=>document.readyState==='loading'?document.addEvent
 fetch('creatures.json').then(r=>r.ok?r.json():[]).then(x=>DOM_READY.then(()=>x)).then(x=>{CR=x;if(C){renderFeats();renderFight();wildBanner();applyCollapse();}}).catch(()=>{});
 Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(([a,b])=>{ CAT=Object.assign({},b,a); }).catch(()=>{}).then(()=>DOM_READY).then(start);
 </script>
-<script src="levelup.js?v=72"></script>
-<script src="rules.js?v=72"></script>
-<script src="summons.js?v=72"></script>
-<script src="edit.js?v=72"></script>
-<script src="info.js?v=72"></script>
-<script src="create.js?v=72"></script>
-<script src="ref.js?v=72"></script>
-<script src="prof.js?v=72"></script>
-<script src="abil.js?v=72"></script>
-<script src="icons.js?v=72"></script>
-<script src="dsu.js?v=72"></script>
-<script src="catalog.js?v=72"></script>
-<script src="avatar.js?v=72"></script>
+<script src="levelup.js?v=73"></script>
+<script src="rules.js?v=73"></script>
+<script src="summons.js?v=73"></script>
+<script src="edit.js?v=73"></script>
+<script src="info.js?v=73"></script>
+<script src="create.js?v=73"></script>
+<script src="ref.js?v=73"></script>
+<script src="prof.js?v=73"></script>
+<script src="abil.js?v=73"></script>
+<script src="icons.js?v=73"></script>
+<script src="dsu.js?v=73"></script>
+<script src="catalog.js?v=73"></script>
+<script src="avatar.js?v=73"></script>
 </body>
 </html>
