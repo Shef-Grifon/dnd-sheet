@@ -145,7 +145,7 @@ const _addCatItem=addCatItem; addCatItem=function(n){ if(Object.values(ITEMS).fl
   C.ui.loot=C.ui.loot||[]; const e=C.ui.loot.find(y=>y.n===n); if(e) e.qty=(+e.qty||1)+1; else C.ui.loot.push({n,qty:1,price:'',ptype:'unit',note:m[1]+' · '+m[2]+'. '+m[3]});
   let extra='';
   if(/настройк/i.test(m[1])&&!e){ const L=C.d.attunementsList=C.d.attunementsList||[]; if(!L.some(a=>a.value===n)){ L.push({id:'attunement-'+Date.now(),value:n,checked:false}); extra+=' · в списке настройки'; } }
-  const ch=String(m[3]).match(/(\d+)\s*заряд/i); if(ch&&!e){ const id='resource:item:'+n.toLowerCase().replace(/[^a-zа-яё0-9]+/gi,'-'); C.d.resources=C.d.resources||{}; if(!C.d.resources[id]){ C.d.resources[id]={id,name:'Заряды: '+n,max:+ch[1],current:+ch[1],isShortRest:false,isLongRest:true,icon:'long-rest',location:'equipment',isDeleted:false}; extra+=' · заряды в «Ресурсах»'; } }
+  const ch=String(m[3]).match(/(\d+)\s*заряд/i); if(ch&&!e){ const id='resource:item:'+n.toLowerCase().replace(/[^a-zа-яё0-9]+/gi,'-'); C.d.resources=C.d.resources||{}; if(!resOf(id)){ C.d.resources[resKey(C.d,id)]={id,name:'Заряды: '+n,max:+ch[1],current:+ch[1],isShortRest:false,isLongRest:true,icon:'long-rest',location:'equipment',isDeleted:false}; extra+=' · заряды в «Ресурсах»'; } }
   save(); renderItems(); renderFight(); applyCollapse(); toast('Добавлено: '+esc(n)+(e?' (теперь '+e.qty+')':'')+extra); };
 
 /* ---------- дополнения 2024: скакун, гигантское насекомое, спутник Повелителя зверей, заклинания-«ауры» ---------- */
